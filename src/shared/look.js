@@ -1,1 +1,1 @@
-(()=>{const ok=['night','sand','paper'],q=new URLSearchParams(location.search).get('look');let v=ok.includes(q)?q:null;try{if(v)localStorage.setItem('pgr-map-look',v);else v=localStorage.getItem('pgr-map-look')}catch{}document.documentElement.dataset.look=ok.includes(v)?v:'night'})()
+(()=>{const ok=['night','sand','paper'],q=new URLSearchParams(location.search).get('look');let v=ok.includes(q)?q:null;try{if(v)localStorage.setItem('pgr-map-look',v);else v=localStorage.getItem('pgr-map-look')}catch{}document.documentElement.dataset.look=ok.includes(v)?v:'paper'})()

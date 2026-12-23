@@ -2,7 +2,7 @@
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look, small = innerHeight < 560;
-export const LOOKS = [['night', '夜图'], ['sand', '沙盘'], ['paper', '白图']];
+export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
 export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
 const icons = await get('icons');
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
