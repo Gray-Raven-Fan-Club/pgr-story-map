@@ -10,7 +10,7 @@ let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => m
 for (const d of ['src', 'public']) fs.watch(path.join(root, d), { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });
 http.createServer(async (req, res) => { await busy; let name; try { name = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (!name.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); }
-  let file = path.resolve(out, name.slice(base.length)); if (file !== out && !file.startsWith(out + path.sep)) { res.writeHead(403); return res.end(); }
+  const top = name.startsWith(base + 'level/') && !name.endsWith('.js') ? path.join(root, 'level') : out; /* 关卡数据太大，不复制，直接从 level/ 读 */ let file = path.resolve(top === out ? out : root, name.slice(base.length)); if (file !== out && !file.startsWith(top + path.sep)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) { if (!name.endsWith('/')) { res.writeHead(302, { Location: encodeURI(name) + '/' }); return res.end(); } file = path.join(file, 'index.html'); }
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end('404'); }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).pipe(res);

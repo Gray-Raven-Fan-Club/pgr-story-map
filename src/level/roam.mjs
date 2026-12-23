@@ -1,0 +1,49 @@
+// 关卡层：镜头落地以后的一切操作都在这里，和地图无关。
+//   电脑：点一下锁定鼠标看四周，或者按住拖动；WASD 走，Shift 跑，空格/E 升，Q/C 降，滚轮拉近。
+//   触屏：左半屏摇杆走，右半屏拖动看，双指张合沿视线前后移动，右下两个按钮升降。
+import { Vector3, Quaternion, Euler } from 'three';
+import { Body, EYE } from './body.mjs';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, FOV = 55, LOOK = 1.553, STICK = 52;
+const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, RISE = { Space: 1, KeyE: 1, KeyQ: -1, KeyC: -1 };
+export function roam({ c, ui, touch, height, exit }) {
+  ui.insertAdjacentHTML('beforeend', '<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="上升">升</button><button aria-label="下降">降</button></div>');
+  const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), shove = new Vector3(), way = new Vector3();
+  const R = { on: false, body: null, yaw: 0, pitch: 0, fov: FOV, wide: FOV, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
+  let pads = new Map(), walk = null, pinch = null, push = 0, tipT = 0, tapped = 0, unlocked = -1e9, born = 0, still = null, told = false;
+  const say = (t, s = 6) => { tip.textContent = t; tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
+  const help = s => say(touch() ? '左边按住走，右边拖动看，双指张合前后移动' : '点一下画面看四周，WASD 走，Shift 跑，空格升 Q 降，滚轮拉近，Esc 回地图，H 再看提示', s);
+  // 松开所有按住的东西。切到后台、失焦、退出时都走这里
+  const release = () => { R.held.clear(); pads.clear(); walk = pinch = null; push = 0; R.lifts = 0; stick.hidden = true; for (const b of lift.children) b.classList.remove('on'); }, unlock = () => { if (R.locked) document.exitPointerLock(); };
+  const turn = (dx, dy, k = 1) => { const f = 2 * Math.tan(R.fov * Math.PI / 360) / height() * k; R.yaw += dx * f; R.pitch = clamp(R.pitch + dy * f, -LOOK, LOOK); };
+  const eat = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, on = (t, n, f, o = {}) => t.addEventListener(n, e => { if (R.on) f(e); }, { capture: true, ...o });
+  on(c, 'wheel', e => { eat(e); if (performance.now() - born < 700) return; R.wide = clamp(R.wide * Math.exp(clamp(e.deltaY * (e.deltaMode ? 32 : 1), -240, 240) * .0011), 14, 72); }, { passive: false });
+  on(c, 'dblclick', eat);
+  on(c, 'pointerdown', e => { eat(e); if (R.locked) return; try { c.setPointerCapture(e.pointerId); } catch {} const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: 0, touch: e.pointerType === 'touch' }; pads.set(e.pointerId, p); if (!p.touch) return; lift.hidden = false; hushSoon();
+    const all = [...pads].filter(([, a]) => a.touch); if (all.length === 2 && !pinch) { const [[, a], [, b]] = all, half = innerWidth / 2, both = a.x0 > half && b.x0 > half, quick = p.t - Math.min(a.t, b.t) < 160 && a.far + b.far < 12; if (both || quick) { pinch = { ids: all.map(x => x[0]), d: Math.hypot(a.x - b.x, a.y - b.y) }; walk = null; stick.hidden = true; return; } }
+    if (!walk && p.x < innerWidth * .5) { walk = { id: e.pointerId, x: 0, y: 0, run: false }; stick.style.left = clamp(p.x, 76, innerWidth) + 'px'; stick.style.top = clamp(p.y, 76, innerHeight - 76) + 'px'; p.x0 = clamp(p.x, 76, innerWidth); p.y0 = clamp(p.y, 76, innerHeight - 76); knob.style.transform = ''; stick.hidden = false; } });
+  const hushSoon = () => { if (told) return; told = true; clearTimeout(tipT); tipT = setTimeout(hush, 2500); };
+  on(c, 'pointermove', e => { eat(e); if (R.locked) return; const p = pads.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.far += Math.abs(dx) + Math.abs(dy);
+    if (pinch?.ids.includes(e.pointerId)) { const [a, b] = pinch.ids.map(i => pads.get(i)), d = Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)); push += Math.log(d / Math.max(24, pinch.d)) * 7; pinch.d = d; return; }
+    if (walk?.id === e.pointerId) { let x = p.x - p.x0, y = p.y - p.y0; const l = Math.hypot(x, y), k = l > STICK ? STICK / l : 1; walk.run = l > STICK * 1.7; stick.classList.toggle('run', walk.run); knob.style.transform = `translate(${x * k}px,${y * k}px)`; const a = clamp((l - 6) / (STICK - 6), 0, 1); walk.x = l ? x / l * a : 0; walk.y = l ? -y / l * a : 0; return; }
+    turn(dx, dy, p.touch ? 1.5 : 1.15); });
+  // 松手的事件照样传给地图：手指可能是在地图上按下的，地图要知道它抬起来了
+  const up = e => { const p = pads.get(e.pointerId); pads.delete(e.pointerId); if (walk?.id === e.pointerId) { walk = null; stick.hidden = true; } if (pinch?.ids.includes(e.pointerId)) pinch = null; if (e.type === 'pointerup' && p && !p.touch && e.button === 0 && p.far < 6 && !touch()) lock(); };
+  on(c, 'pointerup', up); on(c, 'pointercancel', up); on(c, 'lostpointercapture', up);
+  const lock = () => { try { c.requestPointerLock()?.catch?.(() => {}); } catch {} };
+  on(document, 'mousemove', e => { if (R.locked) turn(-clamp(e.movementX, -220, 220), -clamp(e.movementY, -220, 220), 1.15); });
+  document.addEventListener('pointerlockchange', () => { if (R.locked) { told = true; pads.clear(); setTimeout(() => R.on && R.locked && hush(), 2500); } else if (R.on) { unlocked = performance.now(); say('鼠标已松开，点画面继续看，再按一次 Esc 回地图', 4); } });
+  addEventListener('keydown', e => { if (!R.on || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code, own = document.activeElement?.closest?.('#dive button');
+    if (k === 'Tab' || /^F\d/.test(k) || own && (k === 'Enter' || k === 'Space')) { e.stopImmediatePropagation(); return; } eat(e); if (e.repeat) return;
+    if (k === 'Escape') { if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (k === 'KeyH') { if (tip.classList.contains('on')) hush(); else help(8); } else R.held.add(k); }, { capture: true });
+  addEventListener('keyup', e => { R.held.delete(e.code); if (/^Shift/.test(e.code)) { R.held.delete('ShiftLeft'); R.held.delete('ShiftRight'); } if (R.on) e.stopImmediatePropagation(); }, { capture: true });
+  addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+  [...lift.children].forEach((b, i) => { const set = v => { R.lifts = v ? i ? -1 : 1 : 0; b.classList.toggle('on', v); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault(); });
+  R.start = (solid, at, yaw, pitch, spec) => { release(); R.on = true; born = performance.now(); told = false; R.body = new Body(solid, spec); R.body.put(at.x, at.y, at.z); R.yaw = yaw; R.pitch = pitch; R.fov = R.wide = FOV; lift.hidden = !touch(); document.activeElement?.blur?.(); help(7); };
+  R.stop = () => { R.on = false; release(); hush(); unlock(); lift.hidden = true; };
+  R.frame = dt => { const b = R.body; let x = 0, y = 0, rise = R.lifts, fast = R.held.has('ShiftLeft') || R.held.has('ShiftRight'); for (const k of R.held) { if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } if (RISE[k]) rise += RISE[k]; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (walk) { x += walk.x; y += walk.y; fast ||= walk.run; }
+    const s = (fast ? RUN : WALK) * (b.fly ? 1.7 : 1), sn = Math.sin(R.yaw), cs = Math.cos(R.yaw); wish.set((x * cs - y * sn) * s, 0, (-x * sn - y * cs) * s); b.fast = fast;
+    q.setFromEuler(E.set(R.pitch, R.yaw, 0)); let mv = null; if (Math.abs(push) > 1e-3) { const g = push * (1 - Math.exp(-dt * 10)); push -= g; way.set(0, 0, -1).applyQuaternion(q); if (!b.fly && Math.abs(way.y) < .55) way.setY(0).normalize(); mv = shove.copy(way).multiplyScalar(clamp(g, -.6, .6)); }
+    b.step(dt, wish, clamp(rise, -1, 1), mv); R.fov += (R.wide - R.fov) * (1 - Math.exp(-dt * 12)); };
+  return R;
+}
+export { FOV, EYE };
