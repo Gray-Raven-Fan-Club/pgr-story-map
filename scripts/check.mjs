@@ -1,4 +1,4 @@
-// node scripts/check.mjs   提交前的检查：数据对不对得上、有没有混进不能公开的东西、能不能构建。
+// node scripts/check.mjs   提交前的检查：数据对不对得上、有没有混进密钥和没登记的文件、能不能构建。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,12 +7,14 @@ import { make, ENTRIES } from './build.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
-// 一、不能公开的东西
-const PICS = new Set(['public/geo/field.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin']);
-for (const f of files) { if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
-  else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|glb|gltf|fbx|obj|lm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
-  if (/^(local|private)\//.test(f)) bad.push(`本机素材不能提交：${f}`);
-  if (/\.(mjs|js|json|md|html|css|yml)$/.test(f)) { const s = fs.readFileSync(path.join(root, f), 'utf8'); ok(!/[A-Z]:[\\/](Users|0-Project|Game|pgr)/i.test(s), `写了自己电脑上的路径：${f}`); ok(!/-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|\bsk-[A-Za-z0-9_-]{32,}/.test(s), `像是密钥：${f}`); } }
+// 一、文件。游戏模型和它的贴图可以提交；语音、字体、视频、压缩包、密钥和本机路径不行。
+const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
+const PICS = new Set(['public/geo/field.png', 'public/geo/field2.png', 'public/geo/field3.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin']);
+for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
+  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
+  else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
+  if (/^(local|private)\//.test(f)) bad.push(`local 和 private 只放在本机，模型要公开请放 public/lm：${f}`);
+  if (/\.(mjs|js|json|md|html|css|yml|gltf|mtl)$/.test(f)) { const s = fs.readFileSync(path.join(root, f), 'utf8'); ok(!/[A-Z]:[\\/](Users|0-Project|Game|pgr)/i.test(s), `写了自己电脑上的路径：${f}`); ok(!/-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|\bsk-[A-Za-z0-9_-]{32,}/.test(s), `像是密钥：${f}`); } }
 
 // 二、数据互相对得上
 const story = J('story'), earth = J('earth'), other = J('other'), people = J('people'), route = J('route'), days = J('days'), boards = J('boards'), nodes = new Set(story.nodes.map(n => n.id)), eras = new Set(story.eras.map(e => e.id)), places = new Set([...earth, ...other].map(p => p.id)), who = new Set(people.people.map(p => p.id)), groups = new Set(people.groups.map(g => g.id));
@@ -24,6 +26,8 @@ for (const l of people.links) { ok(who.has(l.a) && who.has(l.b), `关系 ${l.a}�
 for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id}`); for (const g of c.groups) for (const s of g.stops) ok(!s.id || places.has(s.id), `${c.name} 的路线指向没有的地点 ${s.id}`); }
 for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
 ok(!Object.keys(story.faces).length && !story.nodes.some(n => n.cover), 'story.json 里带了头像或封面的地址');
+
+{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].map(p => p.lm).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm.gz', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
 
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);

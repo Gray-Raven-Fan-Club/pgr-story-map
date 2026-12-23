@@ -6,7 +6,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) =
 const half = h => { const s = h & 0x8000 ? -1 : 1, e = h >> 10 & 31, m = h & 1023; return s * (e ? 2 ** (e - 15) * (1 + m / 1024) : m / 1024 * 2 ** -14); };
 
 const COMMON = /* glsl */`
-precision highp float; uniform sampler2D uHgt, uFld; uniform vec2 uSize; uniform float uRise, uTime; uniform vec3 uFog; uniform vec2 uFogAt; uniform vec3 uEye, uSun;
+precision highp float; uniform sampler2D uHgt, uFld, uFld2, uFld3; uniform vec2 uSize; uniform float uRise, uTime; uniform vec3 uFog; uniform vec2 uFogAt; uniform vec3 uEye, uSun;
 vec2 toUv(vec2 p){ return p / uSize + .5; }
 float hgt(vec2 p){ return texture(uHgt, toUv(p)).r; }
 float hash(vec2 p){ uvec2 q = uvec2(ivec2(floor(p)) + 32768); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = (h ^ (h >> 15)) * 2246822519u; h ^= h >> 13; return float(h & 0xffffffu) / 16777215.; }
@@ -16,6 +16,13 @@ vec3 fogged(vec3 c, vec3 p){ float d = distance(p, uEye), e = max(abs(p.x)/uSize
 `;
 
 const FRAG = COMMON + `float line(float d, float w){ float a = fwidth(d) + 1e-5; return 1. - smoothstep(w*.5 - a*.5, w*.5 + a, abs(d)); }
+// uFld2：湖（岸线为 0，水里为负）、海岸（近处的精细版）、海深（0 浅 1 深）
+float coast(vec3 f, vec3 g){ float a = (g.g*255. - 128.) / 64.; return mix(a, (f.r - .5) * 32., smoothstep(1.1, 1.8, abs(a))); }
+// 河：uFld3 存着到最近河线的向量和半宽。四个角都挨着河时才插值，免得两条河中间冒出假的线。
+float stream(vec2 p, float a){ vec2 sz = vec2(textureSize(uFld3, 0)), t = toUv(p) * sz - .5; ivec2 i = ivec2(floor(t)); vec2 f = fract(t); vec2 v = vec2(0.); float w = 0., far = 0.; for(int k=0;k<4;k++){ ivec2 q = ivec2(k & 1, k >> 1); vec3 s = texelFetch(uFld3, i + q, 0).rgb; vec2 u = (s.rg*255. - 128.) / 40.; far = max(far, dot(u,u)); vec2 g = mix(1. - f, f, vec2(q)); float h = g.x*g.y; v += u*h; w += s.b*h; } w *= .425; float d = length(v); return (1. - smoothstep(max(w, a*.45) - a*.5, max(w, a*.45) + a*.5, d)) * clamp(w / a * 1.5 + .12, 0., 1.) * step(far, 3.6); }
+float river(vec2 p, vec3 g, float land){ float a = max(length(fwidth(p)) * .6, .02), d = (g.r*255. - 64.) / 32.; return max(1. - smoothstep(-.5*a, .5*a, d), stream(p, a)) * land; }
+float isobath(float d, float n){ float v = d*n, a = max(fwidth(v), 1e-5); return (1. - smoothstep(.5*a, 1.6*a, abs(fract(v + .5) - .5))) * (1. - smoothstep(.07, .22, a)); }
+float swell(vec2 p){ float t = uTime*.35; return noise(p*.16 + vec2(t, t*.6)*.5) + noise(p*vec2(.5,.9) - vec2(t*.5, t*.8))*.4 - .7; } // 约 -.7 到 .7，很慢地动
 `;
 
 /* 三套风格。依据：
@@ -36,15 +43,15 @@ export const STYLES = {
 const LOOK = {
   sand: /* glsl */`
 vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
-  vec3 f = texture(uFld, toUv(p.xz)).rgb; float sd = (f.r - .5) * 32., r = hash(cell);
+  vec3 f = texture(uFld, toUv(p.xz)).rgb, g2 = texture(uFld2, toUv(p.xz)).rgb; float sd = coast(f, g2), r = hash(cell), deep = texture(uFld2, toUv(cell)).b;
   float land = smoothstep(-.12, .12, sd);
   float grit = fbm(p.xz * .22) * .13;
   vec3 top = mix(vec3(.60,.665,.68), vec3(.93,.96,.965), clamp(.12 + r*.5 + p.y*.045, 0., 1.)) - grit * .8;
   top *= .84 + .32 * f.b;
-  vec3 sea = mix(vec3(.115,.265,.275), vec3(.20,.415,.42), r*r) - grit*.3;
+  vec3 sea = mix(vec3(.245,.50,.50), vec3(.075,.195,.215), smoothstep(.08, .85, deep)) * (.86 + .3*r) - grit*.3; sea *= 1. + .10 * swell(p.xz) * (1. - side);
   float ripple = line(sd + 1.6, .10) * .5 + line(sd + 3.4, .08) * .28;
   sea += vec3(.16,.42,.42) * ripple;
-  float river = 1. - smoothstep(.0, .055, f.g); top = mix(top, vec3(.25,.47,.50), river * .55 * step(.6, sd));
+  top = mix(top, vec3(.19,.42,.46), river(p.xz, g2, smoothstep(.0, .12, sd)) * .8 * (1. - side));
   vec3 c = mix(sea, top, land);
   c = mix(c, vec3(.05,.12,.13), line(sd, min(.16, 2.2*fwidth(sd))) * .85);
   float lit = .55 + .55 * max(dot(n, uSun), 0.);
@@ -54,15 +61,15 @@ vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
 }`,
   paper: /* glsl */`
 vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
-  vec3 f = texture(uFld, toUv(p.xz)).rgb; float sd = (f.r - .5) * 32., land = smoothstep(-.06, .06, sd);
+  vec3 f = texture(uFld, toUv(p.xz)).rgb, g2 = texture(uFld2, toUv(p.xz)).rgb; float sd = coast(f, g2), land = smoothstep(-.03, .03, sd);
   float stain = fbm(p.xz * .021 + 3.) , grit = fbm(p.xz * .9);
   float lit = clamp(dot(n, uSun), 0., 1.);
   vec3 c = mix(vec3(.80,.83,.845), vec3(.965,.975,.975), lit * 1.15) - (1. - f.b * 1.6) * .10;
   c -= stain * .07 + (grit - .5) * .035;
-  vec3 sea = vec3(.80,.83,.845) - stain * .06 - (grit-.5)*.02; sea -= vec3(.11,.09,.08) * exp(sd * .16);
+  vec3 sea = mix(vec3(.845,.873,.885), vec3(.665,.715,.745), smoothstep(.12, .95, g2.b)) - stain * .06 - (grit-.5)*.02; sea -= vec3(.10,.08,.07) * exp(sd * .5); sea = mix(sea, vec3(.50,.57,.61), isobath(g2.b, 7.) * .28); sea += .012 * swell(p.xz);
   sea = mix(sea, vec3(.60,.66,.69), line(sd + 1.5, .07) * .7 + line(sd + 3.6, .06) * .4 + line(sd+6.5, .05)*.22);
   float cd = p.y / 1.15, ca = max(fwidth(cd), 1e-5); float con = (1. - smoothstep(.5*ca, 1.5*ca, abs(fract(cd + .5) - .5))) * smoothstep(.2, .8, p.y) * smoothstep(.0008, .004, ca) * (1. - smoothstep(.25,.5,ca)); c = mix(c, vec3(.36,.41,.44), con * .30);
-  c = mix(c, vec3(.55,.61,.65), (1. - smoothstep(.0,.05,f.g)) * step(.5, sd) * .6);
+  c = mix(c, vec3(.42,.50,.55), river(p.xz, g2, land) * .85);
   c = mix(sea, c, land); c = mix(c, vec3(.03,.035,.04), line(sd, min(.17, 2.4*fwidth(sd))) * .95);
   vec2 g = p.xz / 100.; float grid = max(line(fract(g.x+.5)-.5, .003), line(fract(g.y+.5)-.5, .003)); c = mix(c, vec3(.45,.52,.55), grid * .22);
   vec2 q = abs(fract(g + .5) - .5) * 100.; float plus = step(min(q.x,q.y), .28) * step(max(q.x,q.y), 3.); c = mix(c, vec3(.12), plus * .55);
@@ -70,14 +77,15 @@ vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
 }`,
   night: /* glsl */`
 vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
-  vec3 f = texture(uFld, toUv(p.xz)).rgb; float sd = (f.r - .5) * 32., land = smoothstep(-.05, .05, sd);
+  vec3 f = texture(uFld, toUv(p.xz)).rgb, g2 = texture(uFld2, toUv(p.xz)).rgb; float sd = coast(f, g2), land = smoothstep(-.03, .03, sd);
   float lit = max(dot(n, uSun), 0.); float grit = fbm(p.xz * .06);
-  vec3 sea = mix(vec3(.040,.066,.150), vec3(.085,.135,.29), grit * .8); 
+  vec3 sea = mix(vec3(.095,.165,.37), vec3(.024,.040,.105), smoothstep(.1, .85, g2.b)) * (.8 + .4*grit); sea += vec3(.10,.17,.40) * isobath(g2.b, 7.) * .30; sea *= 1. + .16 * swell(p.xz);
   vec3 c = mix(vec3(.11,.095,.085), vec3(.44,.33,.13), lit * .75 + f.b * .35 - .12) * (.55 + .7 * grit);
   c += vec3(.75,.50,.08) * exp(-max(sd,0.) * .55) * .42;
   float cd = p.y / 1.3, ca = max(fwidth(cd), 1e-5), con = (1. - smoothstep(.5*ca, 1.5*ca, abs(fract(cd + .5) - .5))) * smoothstep(.3, 1., p.y) * smoothstep(.0008, .004, ca) * (1. - smoothstep(.25,.5,ca)); c += vec3(.55,.40,.12) * con * .20;
   sea += vec3(.10,.17,.40) * exp(sd * .35) * .6;
-  float g2 = max(line(fract(p.x/25.+.5)-.5,.006), line(fract(p.z/25.+.5)-.5,.006)); sea += vec3(.06,.10,.22) * g2 * .8; c += vec3(.25,.17,.03) * g2 * .3;
+  float gr = max(line(fract(p.x/25.+.5)-.5,.006), line(fract(p.z/25.+.5)-.5,.006)); sea += vec3(.06,.10,.22) * gr * .5; c += vec3(.25,.17,.03) * gr * .3;
+  float rv = river(p.xz, g2, land); c = mix(c, vec3(.13,.25,.60), rv * .9) + vec3(.02,.05,.14) * rv * land;
   c = mix(sea, c, land);
   c += vec3(1.,.90,.22) * line(sd - .02, min(.13, 3.*fwidth(sd))) + vec3(1.,.66,.10) * line(sd - .85, .09) * .55 + vec3(.9,.7,.1) * exp(-abs(sd) * 2.6) * .16;
   vec2 q = abs(fract(p.xz / 50. + .5) - .5) * 50.; float plus = step(min(q.x,q.y), .16) * step(max(q.x,q.y), 1.7); c += mix(vec3(.24,.40,.85), vec3(.35,.45,.8), land) * plus * .55;
@@ -100,17 +108,17 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); gl.setPixelRatio(dpr);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
-  const fTex = await new T.TextureLoader().loadAsync(ROOT + 'geo/field.png'); fTex.flipY = false; fTex.minFilter = fTex.magFilter = T.LinearFilter; fTex.generateMipmaps = false; fTex.colorSpace = T.NoColorSpace; onProgress(2);
-  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
+  const fTex = await new T.TextureLoader().loadAsync(ROOT + 'geo/field.png'); fTex.flipY = false; fTex.minFilter = fTex.magFilter = T.LinearFilter; fTex.generateMipmaps = false; fTex.colorSpace = T.NoColorSpace; const f2Tex = board ? fTex : await new T.TextureLoader().loadAsync(ROOT + 'geo/field2.png'); f2Tex.flipY = false; f2Tex.minFilter = f2Tex.magFilter = T.LinearFilter; f2Tex.generateMipmaps = false; f2Tex.colorSpace = T.NoColorSpace; const f3Tex = board ? fTex : await new T.TextureLoader().loadAsync(ROOT + 'geo/field3.png'); f3Tex.flipY = false; if (!board) f3Tex.minFilter = f3Tex.magFilter = T.NearestFilter; f3Tex.generateMipmaps = false; f3Tex.colorSpace = T.NoColorSpace; onProgress(2);
+  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: f2Tex }, uFld3: { value: f3Tex }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
 
   // 有地标的地方先压平，免得模型半截埋在山里。
   const spots = board ? places : places.filter(p => p.lat != null).map(p => { const [x, z] = at(p.lat, p.lon); return Object.assign(p, { x: x + (p.dx || 0), z: z + (p.dz || 0), r: p.r || 13 }); }); // dx、dz：几处挤在同一座城里，摆开一点才看得清
   // 挨得近的地标按比例收小，最多长到碰着邻居为止。
   if (!board) for (const p of spots) if (p.lm) { p.r0 = p.r; p.cap = Math.min(p.r * 1.95, ...spots.filter(o => o !== p && o.lm).map(o => Math.hypot(o.x - p.x, o.z - p.z) * p.r / (p.r + (o.r0 || o.r)) * 1.02)); } for (const p of spots) if (p.cap) p.r = Math.max(7, Math.min(p.r, p.cap));
-  const flat = spots.filter(p => p.lm); for (const p of flat) { if (board) { p.y = p.alt || .5; continue; } const hs = Array.from({ length: 12 }, (_, a) => Math.max(0, height(p.x + Math.cos(a * .5236) * p.r * .7, p.z + Math.sin(a * .5236) * p.r * .7))), c = height(p.x, p.z); p.y = Math.max(c > 1 ? Math.max(...hs, c) : hs.reduce((a, b) => a + b) / 12, .2) + .5; /* 陆上取最高处，海上取平均，免得埋进山或架在半空 */ }
-  const ground = (x, z) => { let h = height(x, z); for (const p of flat) { const k = 1 - smooth((Math.hypot(x - p.x, z - p.z) - p.r * 1.02) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
+  const flat = spots.filter(p => p.lm); for (const p of flat) { if (board) { p.y = p.alt || .06; continue; } const hs = Array.from({ length: 12 }, (_, a) => Math.max(0, height(p.x + Math.cos(a * .5236) * p.r * .7, p.z + Math.sin(a * .5236) * p.r * .7))), c = height(p.x, p.z); p.y = Math.max(c > 1 ? Math.max(...hs, c) : hs.reduce((a, b) => a + b) / 12, .2) + .5; /* 陆上取最高处，海上取平均，免得埋进山或架在半空 */ }
+  const ground = (x, z) => { let h = height(x, z); for (const p of flat) { const k = 1 - smooth((Math.hypot(x - p.x, z - p.z) - p.r * 1.16) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
   const NF = Math.max(1, flat.length); U.uFlat = { value: flat.length ? flat.map(p => new T.Vector4(p.x, p.z, p.r, p.y)) : [new T.Vector4(1e6, 1e6, 1, 0)] };
-  const LIFT = `uniform vec4 uFlat[${NF}]; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<${NF};i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.02) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
+  const LIFT = `uniform vec4 uFlat[${NF}]; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<${NF};i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.16) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
 
   const world = new T.Group(); scene.add(world);
   if (board) world.add(await stage(STAGE[board], styleId, { U, COMMON, FRAG, ROOT, geo, small }));
@@ -118,7 +126,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
     const r = S.hex, dx = r * Math.sqrt(3), dz = r * 1.5, nx = Math.ceil(W / dx) + 1, nz = Math.ceil(H / dz) + 1, off = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = (i + (j & 1) / 2) * dx - W / 2, z = j * dz - H / 2; let h = 0, sea = 0; for (let a = 0; a < 7; a++) { const g = height(clamp(x + (a < 6 ? Math.cos(a * 1.0472) * r * .6 : 0), -W / 2, W / 2), clamp(z + (a < 6 ? Math.sin(a * 1.0472) * r * .6 : 0), -H / 2, H / 2)); h += g; if (g < 0) sea++; } h /= 7;
       for (const p of flat) if (Math.hypot(x - p.x, z - p.z) < p.r + r * .8) { h = p.y; sea = -1; }
-      const n = sea < 0 ? 0 : Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1; off.push(x, sea > 5 ? -1.4 - n * 3.4 : h * 1.2 + .7 + n * n * 2.1, z, n); }
+      const n = sea < 0 ? 0 : Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1; off.push(x, sea > 5 ? -1.2 + h * 1.3 - n * 1.1 : h * 1.2 + .7 + n * n * 2.1, z, n); }
     const g = new T.InstancedBufferGeometry(), P = [], N = [], E = [], I = [], bev = .955, ring = (rad, y, n, e) => { const k = P.length / 3; for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3 + Math.PI / 6; P.push(Math.cos(t) * r * rad, y, Math.sin(t) * r * rad); N.push(...n(t)); E.push(e); } return k; };
     const c = P.length / 3; P.push(0, 0, 0); N.push(0, 1, 0); E.push(0); const t0 = ring(bev, 0, () => [0, 1, 0], 1); for (let a = 0; a < 6; a++) I.push(c, t0 + (a + 1) % 6, t0 + a);
     for (let a = 0; a < 6; a++) { const p = [a, a + 1].map(k => k * Math.PI / 3 + Math.PI / 6), m = (p[0] + p[1]) / 2; for (const [r0, y0, r1, y1, nn] of [[bev, 0, .985, -.32, .7], [.985, -.32, .985, -26, 0]]) { const k = P.length / 3; for (const [rr, yy] of [[r0, y0], [r1, y1]]) for (const t of p) { P.push(Math.cos(t) * r * rr, yy, Math.sin(t) * r * rr); const l = Math.hypot(1, nn); N.push(Math.cos(m) / l, nn / l, Math.sin(m) / l); E.push(nn ? 1 : 2); } I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
@@ -154,13 +162,25 @@ void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec
   const cells = (img, cell, from, n) => { const c = new OffscreenCanvas(cell, cell), x = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(cell * cell * 4 * n); for (let i = 0; i < n; i++) { x.clearRect(0, 0, cell, cell); x.drawImage(img, i % 8 * from, (i >> 3) * from, from, from, 0, 0, cell, cell); data.set(x.getImageData(0, 0, cell, cell).data, i * cell * cell * 4); } img.close();
     const tex = new T.DataArrayTexture(data, cell, cell, n); tex.format = T.RGBAFormat; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; return tex; };
   const pic = async f => createImageBitmap(await (await fetch(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const loadLm = async p => { const [buf, img] = await Promise.all([fetch(`${ROOT}lm/${p.lm}.lm`).then(r => r.arrayBuffer()), pic(`${ROOT}lm/${p.lm}.webp`)]);
+  // 模型贴地部分从上往下看的轮廓，糊开成一张 64 格的小图。
+  const foot = (pos, k, ix) => { const n = 64, a = new Float32Array(n * n), at = v => (v * k / 2.7 + .5) * n; for (let i = 0; i < ix.length; i += 3) { const p = ix[i] * 4, q = ix[i + 1] * 4, r = ix[i + 2] * 4; if (Math.min(pos[p + 1], pos[q + 1], pos[r + 1]) * k > .07) continue; for (let s = 0; s < 6; s++) { const u = [.33, .6, .2, .2, .05, .48][s], v = [.33, .2, .6, .2, .48, .05][s], w = 1 - u - v, x = at(pos[p] * u + pos[q] * v + pos[r] * w) | 0, y = at(pos[p + 2] * u + pos[q + 2] * v + pos[r + 2] * w) | 0; if (x >= 0 && y >= 0 && x < n && y < n) a[y * n + x] = 1; } }
+    for (let t = 0; t < 3; t++) for (const [dx, dy] of [[1, 0], [0, 1]]) { const b = a.slice(); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let e = -1; e < 2; e++) { const X = x + e * dx, Y = y + e * dy; if (X >= 0 && Y >= 0 && X < n && Y < n) s += b[Y * n + X]; } a[y * n + x] = s / 3; } }
+    const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) d[i * 4] = a[i] * 255; const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; };
+  const loadLm = async p => { const [buf, img] = await Promise.all([fetch(`${ROOT}lm/${p.lm}.lm.gz`).then(r => { if (!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), pic(`${ROOT}lm/${p.lm}.webp`)]);
     const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const pos = new Int16Array(buf, o, h.n * 4); o += h.n * 8; const uv = new Float32Array(buf, o, h.n * 2); o += h.n * 8; const lit = h.lit && new Uint8Array(buf, o, h.n * 4); if (lit) o += h.n * 4; const ix = h.wide ? new Uint32Array(buf, o, h.i) : new Uint16Array(buf, o, h.i);
     const g = new T.BufferGeometry(); g.setAttribute('aP', new T.BufferAttribute(pos, 4)); g.setAttribute('aT', new T.BufferAttribute(uv, 2)); if (lit) g.setAttribute('aL', new T.BufferAttribute(lit, 4, true)); g.setIndex(new T.BufferAttribute(ix, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, h.top / 2, 0), 1.3 + h.top / 2);
     const tex = cells(img, small ? 128 : h.cell, h.cell, h.layers), nrm = lit && cells(await pic(`${ROOT}lm/${p.lm}.n.webp`), 128, h.ncell, h.layers);
-    const m = new T.Mesh(g, lit ? litMat(tex, nrm, h, h.scale, p.lift) : lmMat(tex, h.scale, p.light, p.lift)); m.scale.setScalar(p.r * (p.k || 1)); m.position.set(p.x, p.y + (p.up || 0) + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05), p.z); m.rotation.y = (p.turn || 0) * D; p.tall = Math.min(h.top, 1.6); p.mesh = m; p.born = performance.now(); m.visible = p.show !== false; world.add(m); return m; };
-  const baseMat = STAGE[board] !== 'space' && { slab: [[.96, .97, .97], [.06, .07, .08]], ring: [[.06, .09, .19], [1, .84, .2]] }[S.base];
-  if (baseMat) for (const p of flat) { const g = S.base === 'slab' ? new T.CylinderGeometry(p.r * 1.07, p.r * 1.07, 1.1, 6, 1).rotateY(Math.PI / 6) : new T.CylinderGeometry(p.r * 1.08, p.r * 1.08, .5, 64, 1); const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, uA: { value: new T.Vector3(...baseMat[0]) }, uB: { value: new T.Vector3(...baseMat[1]) } }, vertexShader: `out vec3 vP; out vec3 vN; out vec3 vL; void main(){ vL = position; vN = normal; vec4 w = modelMatrix * vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: FRAG + `uniform vec3 uA, uB; in vec3 vP; in vec3 vN; in vec3 vL; out vec4 o; void main(){ float r = length(vL.xz) / ${(p.r * 1.08).toFixed(2)}; vec2 q = abs(vec2(vL.x, vL.z)); float hx = ${S.base === 'slab' ? `max(q.y, q.y*.5 + q.x*.866) / ${(p.r * 1.07 * .866).toFixed(2)}` : 'r'}; vec3 c = vN.y > .5 ? mix(uA, uB, smoothstep(.955, .97, hx) * (1. - smoothstep(.985,.995,hx) * ${S.base === 'slab' ? '1.' : '0.'})) : mix(uA*.7, uB, .8); o = vec4(fogged(c, vP), 1.); }` })); m.position.set(p.x, p.y - (S.base === 'slab' ? .5 : .2), p.z); p.base = m; world.add(m); }
+    const m = new T.Mesh(g, lit ? litMat(tex, nrm, h, h.scale, p.lift) : lmMat(tex, h.scale, p.light, p.lift)); m.scale.setScalar(p.r * (p.k || 1)); m.position.set(p.x, p.y + (p.up || 0) + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05), p.z); m.rotation.y = (p.turn || 0) * D; if (p.base) p.base.material.uniforms.uFoot.value = foot(pos, h.scale / 32767, ix); p.tall = Math.min(h.top, 1.6); p.mesh = m; p.born = performance.now(); m.visible = p.show !== false; world.add(m); return m; };
+  // 地标直接站在地面上：一圈线标出范围，模型贴地的地方有一片影子。影子按模型贴地部分的轮廓算（foot），太阳方向和地形一致。
+  const none = new T.DataTexture(new Uint8Array(4), 1, 1, T.RGBAFormat); none.needsUpdate = true;
+  const RING = { night: `float e = fwidth(d) + 1e-4; ring = 1. - smoothstep(.012, .012 + e, abs(d - 1.1)); float t = abs(fract(atan(vL.y, vL.x) / 1.5708) - .5); ring = max(ring, (1. - smoothstep(.02, .02 + e, abs(d - 1.15))) * step(.44, t)); line = vec3(1., .84, .2); fill = vec3(.03,.045,.10); k = .42 * (1. - smoothstep(1.08, 1.1, d));`,
+    paper: `vec2 q = abs(vL.yx); float h = max(q.x, q.x*.5 + q.y*.8660254), e = fwidth(h) + 1e-4; ring = 1. - smoothstep(.011, .011 + e, abs(h - 1.02)); line = vec3(.05,.055,.065); fill = vec3(.97,.98,.98); k = .5 * (1. - smoothstep(1.01, 1.02, h));`, sand: '' }[styleId];
+  if (STAGE[board] !== 'space') for (const p of flat) { const t = (p.turn || 0) * D; const m = new T.Mesh(new T.PlaneGeometry(p.r * 2.7, p.r * 2.7).rotateX(-Math.PI / 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { ...U, uFoot: { value: none }, uR: { value: p.r }, uTurn: { value: new T.Vector2(Math.cos(t), Math.sin(t)) } }, vertexShader: `uniform float uR; out vec3 vP; out vec2 vL; void main(){ vL = position.xz / uR; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: FRAG + `uniform sampler2D uFoot; uniform vec2 uTurn; in vec3 vP; in vec2 vL; out vec4 o; float foot(vec2 p){ p = vec2(p.x*uTurn.x - p.y*uTurn.y, p.x*uTurn.y + p.y*uTurn.x); return texture(uFoot, p / 2.7 + .5).r; }
+void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill = vec3(0.); ${RING}
+  float sh = max(foot(vL) * ${styleId === 'paper' ? '.42' : '.62'}, foot(vL + uSun.xz * .13) * ${styleId === 'paper' ? '.30' : '.45'}) * (1. - smoothstep(1.2, 1.34, d));
+  vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a); }` }));
+    m.position.set(p.x, p.y + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05) + .03, p.z); m.renderOrder = 1; p.base = m; world.add(m); }
   // 离开场视野近的先搭好就开图，其余的在后台一座座立起来。
   const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r);
   const rest = Promise.all(Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await loadLm(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })); if (first) await ready;

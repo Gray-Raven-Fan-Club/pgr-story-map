@@ -1,7 +1,7 @@
 node_modules/
 dist/
 .preview*/
-# 从游戏里取出来的东西只留在自己电脑上
+# 只留在自己电脑上的东西。要公开的模型放 public/lm/
 /local/
 /private/
 *.log
