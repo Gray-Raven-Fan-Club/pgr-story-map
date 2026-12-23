@@ -6,6 +6,11 @@
       "name": "levels-01.tar",
       "bytes": 23633920,
       "sha256": "5a9c0943f5b24705c9a52be257b3962b935be83a9e66e75295dc5f644e89d8a7"
+    },
+    {
+      "name": "levels-02.tar",
+      "bytes": 187852800,
+      "sha256": "69198e4ffe8da2c0a6ca29fa4ee719e23846878ab41f8cc0e0ee5b0b087037e1"
     }
   ]
 }
