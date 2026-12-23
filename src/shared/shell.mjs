@@ -23,7 +23,8 @@ export const leave = [];
 export function setLook(v) { if (v === look) return; for (const f of leave) f(); try { localStorage.setItem('pgr-map-look', v); } catch { /* 只影响这一次 */ } const u = new URL(location); u.searchParams.delete('look'); u.searchParams.delete('still'); history.replaceState(null, '', u); location.reload(); }
 
 export async function story() {
-  const raw = await get('story'), nodes = new Map(raw.nodes.map(n => [n.id, n])), eraOf = new Map(raw.eras.map(e => [e.id, e])), run = new Set();
+  const raw = await get('story'); for (const n of raw.nodes) if (n.cover) n.cover = BASE + n.cover; for (const n in raw.faces) raw.faces[n] = BASE + raw.faces[n];
+  const nodes = new Map(raw.nodes.map(n => [n.id, n])), eraOf = new Map(raw.eras.map(e => [e.id, e])), run = new Set();
   const events = raw.events.map((e, i) => ({ ...e, i, era: eraOf.get(e.era), now: e.now.map(id => nodes.get(id)), from: e.from.map(id => nodes.get(id)) }));
   let choice = 'all', upto = Infinity; const set = v => { choice = v; upto = v === 'all' ? Infinity : v === 'none' ? -1 : nodes.get(v)?.order ?? -1; }; try { set(localStorage.getItem('pgr-samples-read') || 'all'); } catch { /* 同上 */ }
   // 剧透规则和年表一致：读过相关的一章才显示标题，全读过才显示经过。
@@ -38,7 +39,7 @@ export async function story() {
 }
 export function face(name, src, c = '') { const b = el('span', 'face ' + c); if (src) { const i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); b.textContent = name[0]; }; b.append(i); } else b.textContent = name[0]; return b; }
 
-export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
+export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['words', '台词', 'quotes', BASE + 'words/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
 export const READY = new Set(PAGES.map(p => p[0]));
 export function shell(page, { tools = [], data = null } = {}) {
   const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', '主导航');

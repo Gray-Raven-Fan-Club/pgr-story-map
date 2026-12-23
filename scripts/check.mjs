@@ -7,11 +7,11 @@ import { make, ENTRIES } from './build.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
-// 一、文件。游戏模型和它的贴图可以提交，登记过的开源字体也可以；语音、别的字体、视频、压缩包、密钥和本机路径不行。
+// 一、文件。游戏模型和它的贴图、人物头像、章节封面可以提交，登记过的开源字体也可以；语音、别的字体、视频、压缩包、密钥和本机路径不行。
 const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm2?|far|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
-const PICS = new Set(['public/geo/field.webp', 'public/geo/field2.webp', 'public/geo/field3.webp']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
+const PICS = new Set(['public/geo/field.webp', 'public/geo/field2.webp', 'public/geo/field3.webp', 'public/data/art.webp']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
-  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
+  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
   else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
   if (/^(local|private)\//.test(f)) bad.push(`local 和 private 只放在本机，模型要公开请放 public/lm：${f}`);
   if (/\.(mjs|js|json|md|html|css|yml|gltf|mtl)$/.test(f)) { const s = fs.readFileSync(path.join(root, f), 'utf8'); ok(!/[A-Z]:[\\/](Users|0-Project|Game|pgr)/i.test(s), `写了自己电脑上的路径：${f}`); ok(!/-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|\bsk-[A-Za-z0-9_-]{32,}/.test(s), `像是密钥：${f}`); } }
@@ -20,12 +20,13 @@ for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.
 const story = J('story'), earth = J('earth'), other = J('other'), people = J('people'), route = J('route'), days = J('days'), boards = J('boards'), nodes = new Set(story.nodes.map(n => n.id)), eras = new Set(story.eras.map(e => e.id)), places = new Set([...earth, ...other].map(p => p.id)), who = new Set(people.people.map(p => p.id)), groups = new Set(people.groups.map(g => g.id));
 const once = (a, t) => { const s = new Set(); for (const x of a) { ok(!s.has(x.id), `${t}编号重复：${x.id}`); s.add(x.id); } }; once(story.nodes, '章节'); once(story.events, '事件'); once([...earth, ...other], '地点'); once(people.people, '人物');
 for (const e of story.events) { ok(eras.has(e.era), `事件 ${e.id} 的年代不存在`); for (const n of [...e.now, ...e.from]) ok(nodes.has(n), `事件 ${e.id} 指向没有的章节 ${n}`); ok(e.now.length + e.from.length, `事件 ${e.id} 没写出自哪一章`); for (const p of e.places) ok(places.has(p), `事件 ${e.id} 指向没有的地点 ${p}`); }
-for (const p of earth) { ok(['stated', 'inferred', 'region'].includes(p.sure) || p.lat == null, `地点 ${p.id} 没写位置有多确定`); ok(p.lat == null || Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180, `地点 ${p.id} 的坐标不对`); ok(p.why, `地点 ${p.id} 没写依据`); ok(!p.first || nodes.has(p.first), `地点 ${p.id} 指向没有的章节`); ok(!p.cite?.quote, `地点 ${p.id} 带了原文，只留出处编号`); }
-for (const p of people.people) { ok(nodes.has(p.first), `人物 ${p.name} 指向没有的章节`); ok(!p.group || groups.has(p.group), `人物 ${p.name} 的组织不存在`); ok(!p.cite, `人物 ${p.name} 带了原文`); }
+for (const p of earth) { ok(['stated', 'inferred', 'region'].includes(p.sure) || p.lat == null, `地点 ${p.id} 没写位置有多确定`); ok(p.lat == null || Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180, `地点 ${p.id} 的坐标不对`); ok(p.why, `地点 ${p.id} 没写依据`); ok(!p.first || nodes.has(p.first), `地点 ${p.id} 指向没有的章节`); }
+for (const p of people.people) { ok(nodes.has(p.first), `人物 ${p.name} 指向没有的章节`); ok(!p.group || groups.has(p.group), `人物 ${p.name} 的组织不存在`); }
 for (const l of people.links) { ok(who.has(l.a) && who.has(l.b), `关系 ${l.a}–${l.b} 有一头不存在`); ok(nodes.has(l.from), `关系 ${l.a}–${l.b} 指向没有的章节`); }
 for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id}`); for (const g of c.groups) for (const s of g.stops) ok(!s.id || places.has(s.id), `${c.name} 的路线指向没有的地点 ${s.id}`); }
 for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
-ok(!Object.keys(story.faces).length && !story.nodes.some(n => n.cover), 'story.json 里带了头像或封面的地址');
+const words = J('words'), art = J('art'), pic = new Set(files.map(f => f.replace(/^public\//, ''))); for (const [n, f] of Object.entries(story.faces)) ok(pic.has(f), `${n} 的头像文件不在：${f}`); for (const n of story.nodes) ok(!n.cover || pic.has(n.cover), `${n.name} 的封面文件不在：${n.cover}`);
+for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.text || '').slice(0, 12)}”没写出自哪一章或谁说的`); for (const k in art.items) ok(places.has(k), `剧情画面指向没有的地点 ${k}`);
 
 { const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].map(p => p.lm).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
 

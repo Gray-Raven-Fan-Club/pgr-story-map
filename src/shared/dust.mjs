@@ -1,4 +1,4 @@
-// 首页右上的粒子：聚成一个形状，过一会儿散开，再聚起来。形状在 data/dust.json 里，公开版只有一个地球。
+// 首页右上的粒子：聚成一处关卡模型，过一会儿散开，再聚成下一处。形状在 data/dust.json 里。
 import { look, small } from './shell.mjs';
 const C = { night: [[91, 128, 214], [255, 224, 96]], sand: [[98, 160, 160], [246, 252, 252]], paper: [[120, 134, 139], [10, 11, 13]] }[look];
 export async function dust(canvas, onShape) {
