@@ -51,7 +51,7 @@ npm run dev
 
 更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)。
 
-想做模型的，先下载[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/releases/tag/models-20261223)：里面有脚本、切割参数和导出好的关卡，不用自己解包客户端。
+想做模型的，跟着 **[做一座地标](docs/做一座地标.md)** 从头走一遍：怎么找到游戏里的场景、怎么切、怎么补光影、怎么放到地图上。要用的工具和关卡场景在[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/releases/tag/models-20261223)，不用自己解包客户端。
 
 ## 许可证
 
