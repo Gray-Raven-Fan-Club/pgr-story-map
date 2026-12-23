@@ -8,7 +8,7 @@ const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => {
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
 // 一、文件。游戏模型和它的贴图可以提交，登记过的开源字体也可以；语音、别的字体、视频、压缩包、密钥和本机路径不行。
-const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
+const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm2?|far|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
 const PICS = new Set(['public/geo/field.png', 'public/geo/field2.png', 'public/geo/field3.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
   else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
@@ -27,7 +27,7 @@ for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id
 for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
 ok(!Object.keys(story.faces).length && !story.nodes.some(n => n.cover), 'story.json 里带了头像或封面的地址');
 
-{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].map(p => p.lm).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm.gz', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
+{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].map(p => p.lm).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
 
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);
