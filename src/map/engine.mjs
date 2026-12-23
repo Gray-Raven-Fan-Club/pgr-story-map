@@ -33,10 +33,10 @@ float swell(vec2 p){ float t = uTime*.35; return noise(p*.16 + vec2(t, t*.6)*.5)
    night 据点战 BgBfrt / UiStronghold 的夜色海岸线 */
 export const STYLES = {
   sand: { name: '六边沙盘', bg: [.145, .235, .245], fog: [700, 3600], hex: 15,
-    lm: { sat: .92, gain: [1.25, 1.25, 1.25], sky: [.74, .82, .85], sun: [1.1, 1.06, .98], shade: [.4, .48, .52] }, lit: { key: 1, sat: .95, tint: [.98, 1.01, 1.02], glow: 1 },
+    lm: { sat: .92, gain: [1.25, 1.25, 1.25], sky: [.74, .82, .85], sun: [1.1, 1.06, .98], shade: [.5, .57, .6] }, lit: { key: 1, sat: .95, tint: [.98, 1.01, 1.02], glow: 1 },
     ink: { name: '#0e1719', halo: 'rgba(222,232,233,.92)', faint: '#24434a', sea: '#a9cfd1' }, base: 'hex' },
   paper: { name: '白色关卡图', bg: [.865, .885, .89], fog: [900, 4200],
-    lm: { sat: .78, gain: [1.12, 1.12, 1.12], sky: [.72, .74, .76], sun: [.86, .84, .8], shade: [.32, .34, .37] }, lit: { key: 1.15, sat: .6, tint: [1, 1.005, 1.015], glow: .9 },
+    lm: { sat: .78, gain: [1.12, 1.12, 1.12], sky: [.86, .88, .9], sun: [.78, .76, .72], shade: [.44, .46, .49] }, lit: { key: 1.15, sat: .6, tint: [1, 1.005, 1.015], glow: .9 },
     ink: { name: '#08090b', halo: 'rgba(243,246,246,.95)', faint: '#59646a', sea: '#7b8b92' }, base: 'slab' },
   night: { name: '夜色战区', bg: [.028, .042, .085], fog: [800, 3800],
     lm: { sat: .8, gain: [1.4, 1.48, 1.65], sky: [.42, .55, .9], sun: [1.15, .92, .5], shade: [.1, .15, .32] }, lit: { key: .8, sat: 1, tint: [.95, .98, 1.08], glow: 1.6 },
@@ -152,7 +152,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   const CELL = `vec3 cell(float w, vec2 t, out float l, out float a){ l = floor(w / 256.); a = (w - l*256.) / 255.; if(l < 0.) l += 256.; float k = floor(l / 64.); l -= k * 64.; return vec3(t * (k < .5 ? 2. : k < 1.5 ? 16. : k < 2.5 ? 256. : 8192.), l); }`;
   const lmMat = (tex, n, light, lift = 1) => new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...U, uTex: { value: tex }, uK: { value: n }, uSat: { value: S.lm.sat }, uGain: { value: new T.Vector3(...S.lm.gain).multiplyScalar(lift) }, uSky: { value: tint(S.lm.sky, light?.[1], .3) }, uSunC: { value: tint(S.lm.sun, light?.[0]) }, uShade: { value: new T.Vector3(...S.lm.shade) }, uOn: { value: 1 }, uHot: { value: 0 } },
     vertexShader: `precision highp float; in vec4 aP; in vec2 aT; uniform float uK, uOn; out vec3 vP; out vec3 vT; out float vA; out float vH; ${CELL} void main(){ float l; vT = cell(aP.w, aT, l, vA); vec3 q = aP.xyz / 32767. * uK; q.y *= uOn; vH = q.y; vec4 w = modelMatrix * vec4(q, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: FRAG + `precision highp sampler2DArray; uniform sampler2DArray uTex; uniform float uSat, uHot, uOn; uniform vec3 uGain, uSky, uSunC, uShade; in vec3 vP; in vec3 vT; in float vA; in float vH; out vec4 o; void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(n, uEye - vP) < 0.) n = -n; float ao = pow(vA, 1.35); vec3 c = t.rgb; float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, uSat) * uGain; vec3 L = mix(uShade, uSky, ao * (.55 + .45 * n.y)) + uSunC * max(dot(n, uSun), 0.) * smoothstep(.25, .8, vA); c *= L; c *= mix(.72, 1., smoothstep(0., .12, vH)); c += uHot * vec3(.10); o = vec4(fogged(c, vP), 1.); }` });
+    fragmentShader: FRAG + `precision highp sampler2DArray; uniform sampler2DArray uTex; uniform float uSat, uHot, uOn; uniform vec3 uGain, uSky, uSunC, uShade; in vec3 vP; in vec3 vT; in float vA; in float vH; out vec4 o; void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(n, uEye - vP) < 0.) n = -n; float ao = pow(vA, 1.35); vec3 c = t.rgb; float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, uSat) * uGain; vec3 L = mix(uShade, uSky, ao * (.66 + .34 * n.y)) + uSunC * max(dot(n, uSun), 0.) * smoothstep(.25, .8, vA); c *= L; c *= mix(.72, 1., smoothstep(0., .12, vH)); c += uHot * vec3(.10); o = vec4(fogged(c, vP), 1.); }` });
   // 有关卡光影的地标，按客户端 XScenePBR 的算式画（依据：客户端着色器里的 GLSL，不是目测）：
   //   漫反射 = 底色 ×（1 - 金属）×（主光 × n·l + 环境光与光影图按关卡给的比例混合）；高光用 GGX；反射取关卡自己的环境立方体图（压成二阶球谐）；
   //   阴影不是把主光去掉，而是整体乘 mix(阴影色, 1, …)；自发光最后加；曲线是后处理里的 (1 - e^(-3.25·s))^1.81，s 是伽马值。
