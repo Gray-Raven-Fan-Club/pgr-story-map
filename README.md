@@ -1,6 +1,6 @@
-# 战双剧情地图
+# 战双世界地图
 
-把《战双帕弥什》剧情里的地点、年代和人物放到一张能转动的地图上。玩家自制，非官方。
+可视化《战双帕弥什》剧情里的地点、3D建模、年代和人物放到一张能转动的地图上。
 
 **在线看：<https://gray-raven-fan-club.github.io/pgr-story-map/>**
 
@@ -17,7 +17,7 @@
 
 三套样子可以换：白图（默认）、夜图、沙盘。电脑、手机横屏和竖屏都有专门的排版。
 
-## 在自己电脑上跑
+## 构建
 
 需要 [Node.js](https://nodejs.org/) 22 以上。
 
@@ -31,7 +31,7 @@ npm run dev
 
 提交前跑一遍 `npm run check`。它会查数据编号对不对得上、有没有混进密钥和没登记的文件、能不能构建。
 
-## 一起做
+## 加入
 
 会写代码、会画图、熟剧情，或者只是愿意挑错，都可以来。具体有哪些事、怎么做，看 **[参与说明](CONTRIBUTING.md)**。
 
@@ -63,7 +63,7 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 
 ## 来源和权利
 
-- 页面结构和操作方式学自 [LotrProject](https://lotrproject.com/)。本项目与它和它的作者无关，没有使用它的代码、图片和文字。
+- 本项目借鉴了 [LotrProject](https://lotrproject.com/)。
 - 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
 - 地形用 NOAA 的 ETOPO5，海岸线、湖泊和河流用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
 - [three.js](https://threejs.org/)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
