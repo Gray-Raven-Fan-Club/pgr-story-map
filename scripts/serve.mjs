@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { make } from './build.mjs';
 
-const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, '.preview'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), base = arg('base', '/'), local = process.argv.includes('--local');
+const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local');
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local })).catch(e => console.error('没做成：', e.message)); await redo();
 for (const d of ['src', 'public']) fs.watch(path.join(root, d), { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });
