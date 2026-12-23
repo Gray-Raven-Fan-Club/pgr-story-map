@@ -1,6 +1,7 @@
 // 立体地图：镜头、地形、地标、文字层。风格只改颜色和地形的画法，操作和布局都一样。
 import * as T from 'three';
 import { streamer } from './lm.mjs';
+import { unpackHeight } from './height.mjs';
 import { stage, STAGE } from './boards.mjs';
 const ROOT = BASE;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t));
@@ -100,7 +101,10 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   const Y = lat => 1.25 * Math.asinh(Math.tan(.8 * lat * D)) / D * 10;
   const at = (lat, lon) => [((lon - LON0 + 360) % 360) * 10 - W / 2, TOP - Y(lat) - H / 2];
   const back = (x, z) => [Math.atan(Math.sinh((TOP - z - H / 2) / 10 * D / 1.25)) / .8 / D, ((x + W / 2) / 10 + LON0 + 540) % 360 - 180];
-  const raw = board ? new Uint16Array(NX * NY) : new Uint16Array(await new Response((await fetch(ROOT + 'geo/height.bin.gz')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  // 高度和三张地形图同时下，哪张先到都行。
+  const field = (n, near) => new T.TextureLoader().loadAsync(ROOT + `geo/field${n}.webp`).then(t => { t.flipY = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; return t; });
+  const fields = Promise.all(board ? [field('')] : [field(''), field('2'), field('3', true)]); fields.catch(() => {});
+  const raw = board ? new Uint16Array(NX * NY) : unpackHeight(new Uint8Array(await new Response((await fetch(ROOT + 'geo/height.bin.gz')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), NX, NY);
   onProgress(1);
   const height = board ? () => 0 : (x, z) => { const u = clamp((x / W + .5) * NX - .5, 0, NX - 1.01), v = clamp((z / H + .5) * NY - .5, 0, NY - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, g = (p, q) => half(raw[q * NX + p]); return mix(mix(g(i, j), g(i + 1, j), a), mix(g(i, j + 1), g(i + 1, j + 1), a), b); };
 
@@ -109,7 +113,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); gl.setPixelRatio(dpr);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
-  const fTex = await new T.TextureLoader().loadAsync(ROOT + 'geo/field.png'); fTex.flipY = false; fTex.minFilter = fTex.magFilter = T.LinearFilter; fTex.generateMipmaps = false; fTex.colorSpace = T.NoColorSpace; const f2Tex = board ? fTex : await new T.TextureLoader().loadAsync(ROOT + 'geo/field2.png'); f2Tex.flipY = false; f2Tex.minFilter = f2Tex.magFilter = T.LinearFilter; f2Tex.generateMipmaps = false; f2Tex.colorSpace = T.NoColorSpace; const f3Tex = board ? fTex : await new T.TextureLoader().loadAsync(ROOT + 'geo/field3.png'); f3Tex.flipY = false; if (!board) f3Tex.minFilter = f3Tex.magFilter = T.NearestFilter; f3Tex.generateMipmaps = false; f3Tex.colorSpace = T.NoColorSpace; onProgress(2);
+  const [fTex, f2Tex = fTex, f3Tex = fTex] = await fields; onProgress(2);
   const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: f2Tex }, uFld3: { value: f3Tex }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
 
   // 有地标的地方先压平，免得模型半截埋在山里。
