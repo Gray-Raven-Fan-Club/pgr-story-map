@@ -2,6 +2,7 @@
   "name": "pgr-story-map",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "战双帕弥什剧情地图：地点、年表、行踪和人物关系。玩家自制，非官方。",
   "scripts": {
