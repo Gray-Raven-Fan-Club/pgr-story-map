@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.preview*/
+# 从游戏里取出来的东西只留在自己电脑上
+/local/
+/private/
+*.log
+.env*
+.DS_Store
+Thumbs.db

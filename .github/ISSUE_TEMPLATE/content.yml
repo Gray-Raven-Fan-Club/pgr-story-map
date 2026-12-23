@@ -1,0 +1,20 @@
+name: 内容有误
+description: 位置、时间、人物、路线、错字
+labels: [内容]
+body:
+  - type: markdown
+    attributes: { value: "这里所有人都能看到，请不要写个人信息，也不要贴大段原文。" }
+  - type: input
+    id: where
+    attributes: { label: 哪里不对, placeholder: 例如：地图上的九龙，或者第 12 章的路线 }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: 应该是什么 }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: 依据在哪一章, placeholder: 例如：第 12 章 12-4 开头；不确定就写不确定 }
+  - type: dropdown
+    id: help
+    attributes: { label: 你想自己改吗, options: [麻烦帮忙改, 我来改] }

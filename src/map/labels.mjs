@@ -1,0 +1,41 @@
+// 地名和据点标记，画在单独一层平面画布上：不随镜头变形，互相避让。
+// 大区名：每个备几处落点，哪处不压地标就放哪处。
+const BIG = [['北极航线联合', [72, 78], [64, 82], [67, 108], [75, 104]], ['环大西洋经济共同体', [55, -42], [22, -46], [59, -44], [14, -36]]], SEA = [['大西洋', 8, -27], ['太平洋', 12, 158], ['印度洋', -22, 78], ['北冰洋', 79, 160], ['南大洋', -54, 40]];
+const F = { zh: '"PGR Mid","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', bold: '"PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', thin: '"PGR Light","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif' };
+export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank }) {
+  const x = canvas.getContext('2d'), I = m.S.ink; let W = 0, H = 0, k = 1, hot = null, hits = [], keep = [], seen = -1e9;
+  const fit = () => { k = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
+  document.fonts.load('16px "PGR Bold"', '九'); document.fonts.load('16px "PGR Mid"', '九'); document.fonts.load('16px "PGR Light"', '九');
+  const list = m.places.map(p => ({ p, a: 0, rank: p.lm ? 0 : p.sure === 'stated' ? 1 : 2 })).sort((a, b) => a.rank - b.rank || b.p.r - a.p.r);
+  const text = (s, px, py, fill, halo, w = 3.5) => { if (halo) { x.lineWidth = w; x.lineJoin = 'round'; x.strokeStyle = halo; x.strokeText(s, px, py); } x.fillStyle = fill; x.fillText(s, px, py); };
+  const spaced = (s, px, py, gap, fill, halo) => { const cs = [...s], tot = cs.reduce((a, c) => a + x.measureText(c).width + gap, -gap); let q = px - tot / 2; for (const c of cs) { text(c, q, py, fill, halo, 3); q += x.measureText(c).width + gap; } return tot; };
+  // 据点标记：三套各按游戏里的样子。
+  const pin = { 
+    sand(px, py, on, sure) { const r = on ? 11 : 7.5, c = on ? '#f2453d' : '#2f9be8'; x.save(); x.translate(px, py); x.scale(1, .72); x.fillStyle = on ? 'rgba(242,69,61,.28)' : 'rgba(47,155,232,.25)'; x.beginPath(); x.arc(0, 0, r * 1.75, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.setLineDash([r * .95, r * .3]); x.beginPath(); x.arc(0, 0, r * .72, 0, 7); x.stroke(); x.setLineDash(sure === 'region' ? [4, 4] : []); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1; x.beginPath(); x.arc(0, 0, r * 1.75, 0, 7); x.stroke(); x.restore(); },
+    paper(px, py, on, sure) { const r = on ? 7 : 5; x.save(); x.translate(px, py); x.fillStyle = on ? '#12cfc8' : '#0a0b0d'; x.fillRect(-r, -r, r * 2, r * 2); x.lineWidth = 1.5; x.strokeStyle = '#fff'; x.strokeRect(-r, -r, r * 2, r * 2); x.strokeStyle = '#0a0b0d'; x.lineWidth = 1; x.setLineDash(sure === 'region' ? [3, 3] : []); x.strokeRect(-r - 3.5, -r - 3.5, r * 2 + 7, r * 2 + 7); x.fillStyle = '#fff'; x.fillRect(-1.5, -1.5, 3, 3); x.restore(); },
+    night(px, py, on, sure) { const r = on ? 11 : 7; x.save(); x.translate(px, py); x.fillStyle = on ? '#e3203c' : 'rgba(12,16,34,.85)'; x.fillRect(-r + 2, -r + 2, r * 2 - 4, r * 2 - 4); x.strokeStyle = on ? '#fff' : '#ffd83a'; x.lineWidth = 1.5; const l = r * .55; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.moveTo(a * r, b * (r - l)); x.lineTo(a * r, b * r); x.lineTo(a * (r - l), b * r); x.stroke(); } x.fillStyle = on ? '#fff' : sure === 'region' ? 'rgba(255,216,58,.45)' : '#ffd83a'; x.save(); x.rotate(Math.PI / 4); x.fillRect(-2.2, -2.2, 4.4, 4.4); x.restore(); x.restore(); },
+  }[look];
+  const plate = {
+    sand(s, px, py, w, fs, on) { const h = fs + 9; x.fillStyle = on ? '#e63c36' : 'rgba(14,24,27,.92)'; x.fillRect(px, py - h / 2, w + 16, h); x.fillStyle = on ? '#fff' : '#36c5c0'; x.fillRect(px, py - h / 2, 3, h); text(s, px + 9, py + .5, '#f4f8f8'); return [w + 16, h]; },
+    paper(s, px, py, w, fs, on) { const h = fs + 8; x.fillStyle = on ? '#12cfc8' : '#0a0b0d'; x.fillRect(px, py - h / 2, w + 14, h); text(s, px + 7, py + .5, on ? '#04201f' : '#fff'); return [w + 14, h]; },
+    night(s, px, py, w, fs, on) { const h = fs + 9; if (on) { x.fillStyle = '#e3203c'; x.fillRect(px, py - h / 2, w + 14, h); } text(s, px + 7, py + .5, on ? '#fff' : '#ffeaa0', on ? null : I.halo, 4); if (!on) { x.strokeStyle = 'rgba(255,216,58,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 6, py + h / 2 - 1); x.lineTo(px + w + 8, py + h / 2 - 1); x.stroke(); } return [w + 14, h]; },
+  }[look];
+  return { x, more: [],
+    events(a, b) { return this.more.find(h => a > h[0] && a < h[2] && b > h[1] && b < h[3])?.[5] || null; },
+    hover(a, b) { const h = this.at(a, b); if (h !== hot) { hot = h; onHover(h); } },
+    at(a, b) { let best = null; for (const h of [...hits, ...this.more]) if (a > h[0] - 5 && a < h[2] + 5 && b > h[1] - 5 && b < h[3] + 5) best = h[4]; return best; },
+    draw(dt) { x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.textBaseline = 'middle'; x.textAlign = 'left'; const seas = [], edge = H < 560 ? 66 : 88, rise = m.U.uRise.value, far = m.cur.dist, used = []; hits = []; if (blank()) return; if (!(performance.now() - seen < 400)) { seen = performance.now(); keep = [...document.querySelectorAll('#head h1,#head .seg,#head .maps')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]); } used.push(...keep); // 标题和切换条底下不放名牌
+      const free = (r, pad = 3) => used.every(u => r[2] + pad < u[0] || r[0] - pad > u[2] || r[3] + pad < u[1] || r[1] - pad > u[3]);
+      // 大区和海名：远看才有，拉近就淡掉。
+      const big = m.board ? 1 : Math.min(1, Math.max(0, (far - 500) / 500)); if (big > .02 && layers.big) { x.globalAlpha = big; x.font = `${Math.round(17 + 5 * big)}px ${F.thin}`; for (const [s, la, lo] of m.board ? [] : SEA) { const [a, b] = m.at(la, lo), [px, py, z] = m.project(a, 0, b); if (z < 1 && px > 60 && px < W - 40 && py > 60 && py < H - 60) { const w = spaced(s, px, py, 16, I.sea) / 2; seas.push([px - w, py - 13, px + w, py + 13]); } }  }
+      for (const l of list) { const p = l.p, lifted = p.lm, on = p === picked() || p === hot, y = p.top ? p.top * rise : Math.max(0, m.ground(p.x, p.z)) * rise + 1, [px, py0, z] = m.project(p.x, y, p.z), gr = p.mesh ? p.mesh.scale.x * .8 : 0, py = p.mesh ? Math.min(py0, m.project(p.x - Math.sin(m.cur.az) * gr, p.y + p.tall * gr * .35, p.z - Math.cos(m.cur.az) * gr)[1]) : py0, fs = (p.lm ? 14 : p.sure === 'region' ? 12 : 13) * Math.min(1.22, Math.max(.86, Math.pow(700 / far, .2)));
+        const lay = p.lm ? layers.lm : layers.pin; let want = lay && !p.dark && z < 1 && px > 84 && px < W - 6 && py > 6 && py < H - 6 && (on || l.rank === 0 || far < (l.rank <= 1 ? 2400 : 1300)); x.font = `${fs}px ${F.zh}`; const w = x.measureText(p.name).width; let bx, by, box; 
+        if (lifted) { bx = px - w / 2 - 8; by = py - 15; box = [bx, by - fs / 2 - 5, bx + w + 16, by + fs / 2 + 5]; } else { bx = px + (look === 'sand' ? 13 : 11); by = py; box = [px - 10, py - fs / 2 - 5, bx + w + 14, py + fs / 2 + 5]; }
+        if (box[0] < edge) want = false; if (want && !on && !free(box)) want = false; if (want) used.push(box); l.a += ((want ? 1 : 0) - l.a) * (1 - Math.exp(-dt * 7)); if (l.a < .02) continue; x.globalAlpha = l.a;
+        if (lifted) { x.strokeStyle = look === 'night' ? 'rgba(255,216,58,.8)' : look === 'paper' ? '#0a0b0d' : '#e8f1f1'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px, py + 5); x.stroke(); plate(p.name, bx, by, w, fs, on); } else { pin(px, py, on, p.sure); if (look === 'sand' || on) plate(p.name, bx, by, w, fs, on); else text(p.name, bx, by, I.name, I.halo); }
+        if (l.a > .5) hits.push([...box, p]); }
+      used.push(...seas);
+      if (big > .02 && layers.big && !quiet()) { const fs = (H < 560 ? 15 : 18) + 4 * big; x.font = `${Math.round(fs)}px ${F.bold}`; const gap = H < 560 ? 5 : 9;
+        for (const [s, ...spots] of m.board ? m.zones : BIG) for (const [la, lo] of spots) { const [a, b] = m.board ? [la, lo] : m.at(la, lo), [qx, py, z] = m.project(a, 0, b), w = x.measureText(s).width / 2 + s.length * gap / 2, px = m.board ? qx - w : qx, r = [px - w, py - fs / 2, px + w, py + fs / 2]; if (z < 1 && r[0] > 90 && r[2] < W - 8 && py > 40 && py < H - 70 && free(r, 5)) { x.globalAlpha = big; spaced(s, px, py, gap, I.faint, I.halo); used.push(r); break; } } }
+      x.globalAlpha = 1; } };
+}

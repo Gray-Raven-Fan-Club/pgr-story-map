@@ -1,0 +1,16 @@
+{
+  "name": "pgr-story-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "战双帕弥什剧情地图：地点、年表、行踪和人物关系。玩家自制，非官方。",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test:browser": "node scripts/test-browser.mjs"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" },
+  "engines": { "node": ">=22" }
+}

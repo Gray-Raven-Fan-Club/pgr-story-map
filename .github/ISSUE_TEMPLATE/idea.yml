@@ -1,0 +1,11 @@
+name: 想法或认领
+description: 想加点什么，或者想认领一件事
+labels: [想法]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: 想做什么 }
+    validations: { required: true }
+  - type: dropdown
+    id: who
+    attributes: { label: 谁来做, options: [我来做, 希望有人做, 一起做] }

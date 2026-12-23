@@ -1,0 +1,31 @@
+// node scripts/check.mjs   提交前的检查：数据对不对得上、有没有混进不能公开的东西、能不能构建。
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { make, ENTRIES } from './build.mjs';
+const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
+
+// 一、不能公开的东西
+const PICS = new Set(['public/geo/field.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin']);
+for (const f of files) { if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
+  else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|glb|gltf|fbx|obj|lm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
+  if (/^(local|private)\//.test(f)) bad.push(`本机素材不能提交：${f}`);
+  if (/\.(mjs|js|json|md|html|css|yml)$/.test(f)) { const s = fs.readFileSync(path.join(root, f), 'utf8'); ok(!/[A-Z]:[\\/](Users|0-Project|Game|pgr)/i.test(s), `写了自己电脑上的路径：${f}`); ok(!/-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|\bsk-[A-Za-z0-9_-]{32,}/.test(s), `像是密钥：${f}`); } }
+
+// 二、数据互相对得上
+const story = J('story'), earth = J('earth'), other = J('other'), people = J('people'), route = J('route'), days = J('days'), boards = J('boards'), nodes = new Set(story.nodes.map(n => n.id)), eras = new Set(story.eras.map(e => e.id)), places = new Set([...earth, ...other].map(p => p.id)), who = new Set(people.people.map(p => p.id)), groups = new Set(people.groups.map(g => g.id));
+const once = (a, t) => { const s = new Set(); for (const x of a) { ok(!s.has(x.id), `${t}编号重复：${x.id}`); s.add(x.id); } }; once(story.nodes, '章节'); once(story.events, '事件'); once([...earth, ...other], '地点'); once(people.people, '人物');
+for (const e of story.events) { ok(eras.has(e.era), `事件 ${e.id} 的年代不存在`); for (const n of [...e.now, ...e.from]) ok(nodes.has(n), `事件 ${e.id} 指向没有的章节 ${n}`); ok(e.now.length + e.from.length, `事件 ${e.id} 没写出自哪一章`); for (const p of e.places) ok(places.has(p), `事件 ${e.id} 指向没有的地点 ${p}`); }
+for (const p of earth) { ok(['stated', 'inferred', 'region'].includes(p.sure) || p.lat == null, `地点 ${p.id} 没写位置有多确定`); ok(p.lat == null || Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180, `地点 ${p.id} 的坐标不对`); ok(p.why, `地点 ${p.id} 没写依据`); ok(!p.first || nodes.has(p.first), `地点 ${p.id} 指向没有的章节`); ok(!p.cite?.quote, `地点 ${p.id} 带了原文，只留出处编号`); }
+for (const p of people.people) { ok(nodes.has(p.first), `人物 ${p.name} 指向没有的章节`); ok(!p.group || groups.has(p.group), `人物 ${p.name} 的组织不存在`); ok(!p.cite, `人物 ${p.name} 带了原文`); }
+for (const l of people.links) { ok(who.has(l.a) && who.has(l.b), `关系 ${l.a}–${l.b} 有一头不存在`); ok(nodes.has(l.from), `关系 ${l.a}–${l.b} 指向没有的章节`); }
+for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id}`); for (const g of c.groups) for (const s of g.stops) ok(!s.id || places.has(s.id), `${c.name} 的路线指向没有的地点 ${s.id}`); }
+for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
+ok(!Object.keys(story.faces).length && !story.nodes.some(n => n.cover), 'story.json 里带了头像或封面的地址');
+
+// 三、能构建，网页引用的文件都在
+const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);
+  for (const f of files.filter(f => /^src\/.*\.html$/.test(f))) { const s = fs.readFileSync(path.join(out, f.slice(4)), 'utf8'); for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"#?]*)/g)) { ok(u.startsWith('/x/'), `${f} 的地址没换开头：${u}`); const t = path.join(out, u.slice(3)); ok(fs.existsSync(t), `${f} 引用了没有的文件：${u}`); } } } catch (e) { bad.push('没做成：' + e.message); } finally { fs.rmSync(path.dirname(out), { recursive: true, force: true }); }
+if (bad.length) { console.error(bad.slice(0, 40).map(t => '✗ ' + t).join('\n')); console.error(`共 ${bad.length} 处要改`); process.exit(1); } console.log(`检查通过：${files.length} 个文件，${story.events.length} 件事，${earth.length + other.length} 个地点，${people.people.length} 个人物`);

@@ -1,0 +1,59 @@
+# 战双剧情地图
+
+把《战双帕弥什》剧情里的地点、年代和人物放到一张能转动的地图上。玩家自制，非官方。
+
+**在线看：<https://gray-raven-fan-club.github.io/pgr-story-map/>**
+
+> 全文剧透。没读完的话，先在左下角“菜单 → 读到哪里”选好进度，后面的内容会自动收起。
+
+| 页面 | 能做什么 |
+| --- | --- |
+| 地图 | 五张图：地面、近地轨道、月面、别的世界、位置不详。点地名看介绍和依据 |
+| 年表 | 从大低谷到二周目，点一件事，地图飞过去 |
+| 跟着读 | 一章章翻，看各拨人从哪里走到哪里 |
+| 关系、人物 | 谁和谁有关，走过哪些地方 |
+| 统计、几步之内、元素表、今天 | 几种换个角度看剧情的小玩法 |
+
+三套样子可以换：夜图、沙盘、白图。电脑和手机横屏能用；竖屏还没有专门排版。
+
+## 在自己电脑上跑
+
+需要 [Node.js](https://nodejs.org/) 22 以上。
+
+```
+npm ci --ignore-scripts
+node node_modules/esbuild/install.js
+npm run dev
+```
+
+然后打开 <http://127.0.0.1:4173/>。改了 `src` 或 `public` 里的文件，刷新页面就能看到。
+
+提交前跑一遍 `npm run check`。它会查数据编号对不对得上、有没有混进不能公开的文件、能不能构建。
+
+## 一起做
+
+会写代码、会画图、熟剧情，或者只是愿意挑错，都可以来。具体有哪些事、怎么做，看 **[参与说明](CONTRIBUTING.md)**。
+
+- QQ 群：1141312257
+- [报错或提建议](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/issues/new/choose)
+
+## 文件在哪
+
+| 位置 | 内容 |
+| --- | --- |
+| `public/data/` | 剧情数据：地点、事件、路线、人物、日子。改内容主要改这里 |
+| `public/geo/` | 地形和海岸线，由公开地理数据算出 |
+| `src/map/` | 地图：地形、镜头、地名、面板、路线 |
+| `src/docs/` | 人物、关系、统计等页面 |
+| `src/shared/` | 左栏、菜单、换样子、阅读进度 |
+| `scripts/` | 构建、预览、检查 |
+
+更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[内容规则](docs/内容规则.md)、[本机素材](docs/本机素材.md)。
+
+## 来源和权利
+
+- 页面结构和操作方式学自 [LotrProject](https://lotrproject.com/)。本项目与它和它的作者无关，没有使用它的代码、图片和文字。
+- 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
+- 地形用 NOAA 的 ETOPO5，海岸线、湖泊和河流用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
+- [three.js](https://threejs.org/)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
+- 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。仓库和网站里没有游戏的模型、贴图、语音、字体和台词原文，也请不要提交这些内容。

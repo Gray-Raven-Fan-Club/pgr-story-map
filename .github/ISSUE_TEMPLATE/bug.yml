@@ -1,0 +1,15 @@
+name: 网页出问题
+description: 打不开、卡、点不动、排版乱
+labels: [网页]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: 出了什么问题, placeholder: 做了什么，看到了什么 }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: 设备和浏览器, placeholder: 例如：Windows 11，Chrome；小米 14，自带浏览器横屏 }
+    validations: { required: true }
+  - type: input
+    id: url
+    attributes: { label: 当时的网址 }

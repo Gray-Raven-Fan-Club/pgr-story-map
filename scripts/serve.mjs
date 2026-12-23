@@ -1,0 +1,17 @@
+// node scripts/serve.mjs [--port=4173] [--local]   本机预览，只监听 127.0.0.1；改了 src 或 public 会自动重做，刷新页面就能看到。
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { make } from './build.mjs';
+
+const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, '.preview'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), base = arg('base', '/'), local = process.argv.includes('--local');
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
+let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local })).catch(e => console.error('没做成：', e.message)); await redo();
+for (const d of ['src', 'public']) fs.watch(path.join(root, d), { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });
+http.createServer(async (req, res) => { await busy; let name; try { name = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
+  if (!name.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); }
+  let file = path.resolve(out, name.slice(base.length)); if (file !== out && !file.startsWith(out + path.sep)) { res.writeHead(403); return res.end(); }
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) { if (!name.endsWith('/')) { res.writeHead(302, { Location: encodeURI(name) + '/' }); return res.end(); } file = path.join(file, 'index.html'); }
+  if (!fs.existsSync(file)) { res.writeHead(404); return res.end('404'); }
+  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).pipe(res);
+}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}${base}`));
