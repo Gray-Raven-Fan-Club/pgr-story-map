@@ -1,7 +1,9 @@
 // 每页共用：左栏、总菜单、三版风格切换、剧情数据、读到哪里。
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const look = document.documentElement.dataset.look, small = innerHeight < 560;
+export const look = document.documentElement.dataset.look;
+// small：手机横着拿；tall：手机竖着拿。转动手机时会跟着变。
+const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
 export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
 const icons = await get('icons');
@@ -9,6 +11,8 @@ export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
 export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b.type = 'button'; if (label) { b.title = label; b.setAttribute('aria-label', label); } b.onclick = run; return b; };
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
+// 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
+export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
 export const readUrl = n => READER && n?.movie ? `${READER}/movie/${n.movie}?mode=theater` : null;
 
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
@@ -37,14 +41,14 @@ export function face(name, src, c = '') { const b = el('span', 'face ' + c); if 
 export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
 export const READY = new Set(PAGES.map(p => p[0]));
 export function shell(page, { tools = [], data = null } = {}) {
-  const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.setAttribute('aria-label', '主导航');
-  const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
+  const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', '主导航');
+  const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
   const home = link('logo', BASE); home.setAttribute('aria-label', '首页'); home.title = '首页';
   const menu = el('div', 'menu sheet'); menu.id = 'menu'; menu.hidden = true;
   const open = btn('item', '', () => toggle(), icon('list'), el('span', '', '菜单')); open.setAttribute('aria-expanded', 'false');
   const toggle = (v = menu.hidden) => { menu.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); };
   const next = LOOKS[(LOOKS.findIndex(l => l[0] === look) + 1) % LOOKS.length];
-  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, btn('item', '换成' + next[1] + '版', () => setLook(next[0]), icon('palette'), el('span', '', '换风格')));
+  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, btn('item skin', '换成' + next[1] + '版', () => setLook(next[0]), icon('palette'), el('span', '', '换风格')));
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
   if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = c === 1 ? '一周目' : '二周目'; for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
   menu.append(el('div', 'row', el('span', '', '风格'), el('div', 'seg', LOOKS.map(([v, n]) => { const b = btn('', '', () => setLook(v), n); b.setAttribute('aria-pressed', v === look); return b; }))));
@@ -53,3 +57,4 @@ export function shell(page, { tools = [], data = null } = {}) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };
 }
+

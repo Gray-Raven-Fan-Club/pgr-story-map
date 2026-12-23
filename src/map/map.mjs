@@ -3,7 +3,7 @@ import { ink } from './labels.mjs';
 import { trail, COLORS } from './trail.mjs';
 import { panels } from './panels.mjs';
 import { MAPS, bid } from '../shared/maps.mjs';
-import { $, el, btn, icon, link, face, copy, say, look, LOOKS, setLook, leave, small, get, story, shell, readUrl } from '../shared/shell.mjs';
+import { $, el, btn, icon, link, face, copy, say, look, LOOKS, setLook, leave, small, tall, get, story, shell, readUrl } from '../shared/shell.mjs';
 const q = new URLSearchParams(location.search), page = document.documentElement.dataset.page || 'map', still = q.has('still') || sessionStorage.getItem('pgr-map-cam');
 const [earth, other, follow, d, boards] = await Promise.all([get('earth'), get('other'), get('route'), story(), get('boards')]);
 if (!GAME) for (const p of [...earth, ...Object.values(boards).flatMap(b => b.places)]) for (const k of ['lm', 'dx', 'dz', 'note', 'stage']) delete p[k]; // 没有模型就不用摆开，也不提模型
@@ -12,13 +12,17 @@ const info = new Map([...earth, ...other].map(p => [p.id, p])), board = boards[b
 const places = board ? board.places.map(mine) : earth.filter(p => p.lat != null);
 const T = (id, name, ico) => ({ id, name, icon: ico, run: () => panel.toggle(id) }), { rail } = shell(page, { data: d, tools: [T('events', '事件', 'flag-banner'), T('search', '搜索', 'magnifying-glass'), ...board ? [] : [T('route', '路线', 'path')], T('layer', '图层', 'stack'), T('about', '说明', 'info')] });
 
-const load = $('#load'), bar = $('#load i'), m = await open($('#gl'), { style: look, small, places, still, board: board && bid, home: board ? [...board.home.slice(0, 2), board.home[2] * (small ? 1.06 : 1), board.home[3]] : small ? [46, 22, 1700] : [38, 24, 1700, .46], onProgress: n => { if (!load.isConnected) return; bar.style.width = n / 4 * 100 + '%'; $('#load p').textContent = ['正在打开地图', '正在铺开地面', '正在画出轮廓', '正在搭建地标', '准备好了'][n | 0]; } });
+// 竖着拿时画面窄，镜头按地标左右占多宽来定远近。
+const upright = b => { const x0 = Math.min(...b.places.map(p => p.x - (p.r || 20))), x1 = Math.max(...b.places.map(p => p.x + (p.r || 20))); return [(x0 + x1) / 2, b.home[1], (x1 - x0) * 1.2 / (2 * .3443 * innerWidth / innerHeight), b.home[3]]; };
+const load = $('#load'), bar = $('#load i'), m = await open($('#gl'), { style: look, small: small || tall, places, still, board: board && bid, home: board ? tall ? upright(board) : [...board.home.slice(0, 2), board.home[2] * (small ? 1.06 : 1), board.home[3]] : tall ? [40, 30, 2100] : small ? [46, 22, 1700] : [38, 24, 1700, .46], onProgress: n => { if (!load.isConnected) return; bar.style.width = n / 4 * 100 + '%'; $('#load p').textContent = ['正在打开地图', '正在铺开地面', '正在画出轮廓', '正在搭建地标', '准备好了'][n | 0]; } });
 load.classList.add('off'); setTimeout(() => load.remove(), 900);
 m.byId = new Map(places.map(p => [p.id, p])); m.other = new Map([...info].filter(([id]) => !m.byId.has(id))); m.zones = board?.zones || [];
 const line = trail(m, d.faces), layers = { lm: true, pin: true, big: true, ev: page === 'time' };
 // 左右各被占去多少，画面就往另一边让。
-m.sides = () => [rail.offsetWidth + (panel.now ? (small ? 290 : 340) : 0), picked ? (small ? 322 : 374) : small && followed ? 316 : document.body.classList.contains('aside') ? 230 : 0];
-const shift = () => { const [a, b] = m.sides(); m.view.off = (b - a) / 2; for (const t of rail.querySelectorAll('[data-n]')) t.setAttribute('aria-pressed', panel.now === t.dataset.n); if (followed || walker) line.fit(); };
+m.sides = () => tall ? [0, 0] : [rail.offsetWidth + (panel.now ? (small ? 290 : 340) : 0), picked ? (small ? 322 : 374) : small && followed ? 316 : document.body.classList.contains('aside') ? 230 : 0];
+// 竖着拿时底下被占去多少，画面就往上让；上面留给标题的是 90。
+m.cover = () => rail.offsetHeight + (panel.now ? $('#panel').offsetHeight : picked ? card.offsetHeight + 68 : followed ? deck.offsetHeight : 54);
+const shift = () => { if (tall && panel.now && picked) { closeCard(); return; } const [a, b] = m.sides(); m.view.off = (b - a) / 2; m.view.down = tall ? (m.cover() - 90) / 2 : 0; for (const t of rail.querySelectorAll('[data-n]')) t.setAttribute('aria-pressed', panel.now === t.dataset.n); if (followed || walker) line.fit(); };
 const flyHome = () => m.go({ ...m.HOME, az: 0 }), turn = d => m.go({ az: m.goal.az + d }, 5), zoom = k => { m.goal.dist *= k; m.move(5); };
 let solid = true; const slider = el('input'); slider.type = 'range'; slider.min = 0; slider.max = 78; slider.value = 41; slider.setAttribute('aria-label', '倾斜');
 slider.oninput = () => { m.goal.pol = slider.value * Math.PI / 180; m.move(7); };
@@ -38,7 +42,7 @@ const card = $('#card'); let picked = null, nowEvent = null, followed = null, wa
 const hash = h => history[h && !location.hash && !history.state?.open ? 'pushState' : 'replaceState'](h && !location.hash ? { open: 1 } : history.state, '', location.pathname + location.search + (h ? '#' + h : '')), forget = () => { if (!location.hash && history.state?.open) history.back(); }, here = h => location.origin + location.pathname + '#' + h;
 const closeCard = () => { if (!picked) return; picked = nowEvent = null; panel.mark(null); card.classList.remove('in'); document.body.classList.remove('open'); setTimeout(() => { if (!picked) card.hidden = true; }, 350); hash(followed ? 'follow-' + followed.id : walker ? 'who-' + encodeURIComponent(walker) : ''); shift(); }, shut = () => { closeCard(); forget(); };
 const flyTo = p => { const f = { x: p.x, z: p.z, dist: p.lm ? p.r * 6.2 : 260 }; m.go({ ...f, pol: Math.max(m.goal.pol, .98) }); };
-function put(what, eye, title, ...k) { picked = what; card.replaceChildren(btn('x', '关闭', shut, icon('x')), el('p', 'eye', eye), el('h2', title.length > 9 ? 'long' : '', title), el('div', 'in-card', ...k.filter(n => n?.className !== 'row')), k.find(n => n?.className === 'row') || ''); card.scrollTop = 0; card.hidden = false; void card.offsetWidth; card.classList.add('in'); document.body.classList.add('open'); if (small) panel.close(); shift(); }
+function put(what, eye, title, ...k) { picked = what; card.replaceChildren(btn('x', '关闭', shut, icon('x')), el('p', 'eye', eye), el('h2', title.length > 9 ? 'long' : '', title), el('div', 'in-card', ...k.filter(n => n?.className !== 'row')), k.find(n => n?.className === 'row') || ''); card.scrollTop = 0; card.hidden = false; void card.offsetWidth; card.classList.add('in'); document.body.classList.add('open'); if (small || tall) panel.close(); shift(); }
 const more = (title, items) => items.length ? el('section', 'more', el('h3', '', title), ...items) : '';
 const evBtn = e => btn('hit', '', () => show.event(e), el('span', '', el('b', '', e.title), el('small', '', e.when))), chBtn = c => btn('hit', '', () => route.chapter(c.id), icon('book-open'), el('span', '', el('b', '', c.name)));
 const show = {
@@ -82,6 +86,7 @@ c.addEventListener('pointermove', e => { const es = !pts.size && names.events(e.
 document.body.classList.toggle('board', !!board); { const s = el('div', 'maps', Object.entries(MAPS).map(([k, v]) => { const a = link('', v[1], v[0]); if (k === bid) a.setAttribute('aria-current', 'page'); return a; })); $('#head').append(s); }
 const dms = (v, a, b) => `${v >= 0 ? a : b} ${Math.abs(v).toFixed(1)}°`;
 let old = ''; m.frame.push(dt => { names.draw(dt); dots(names.x); line.draw(names.x, dt); $('#compass svg').style.transform = `rotate(${m.cur.az}rad)`; const [la, lo] = m.back(m.cur.x, m.cur.z), s = `${dms(la, '北纬', '南纬')}　${dms(lo, '东经', '西经')}`; if (!board && s !== old) $('#where').textContent = old = s; if (document.activeElement !== slider) slider.value = m.goal.pol * 180 / Math.PI; const up = m.goal.pol > .3; lift.setAttribute('aria-pressed', up); seg[0].setAttribute('aria-pressed', up); seg[1].setAttribute('aria-pressed', !up); });
+addEventListener('resize', () => setTimeout(shift, 60));
 leave.push(() => sessionStorage.setItem('pgr-map-cam', JSON.stringify(m.goal)));
 
 // 网址里写了什么就打开什么。

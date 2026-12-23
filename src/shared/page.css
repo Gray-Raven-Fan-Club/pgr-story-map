@@ -23,3 +23,6 @@ strong{font-weight:400;font-family:"PGR Latin","PGR Bold","PingFang SC","Microso
 
 /* 没有封面图时，书目那一行少一列 */
 .books a.plain{grid-template-columns:1fr auto}
+
+/* 手机竖着拿：先看到球和标题，往下翻是各个入口。 */
+@media(max-width:600px) and (orientation:portrait){body.doc{padding-bottom:var(--foot)}.wrap{padding-left:24px;padding-right:24px}.doc h1{font-size:36px}.doc h2{font-size:27px}.doc .kin h1{font-size:24px}.intro{font-size:18px}.hero{min-height:calc(100vh - 150px);min-height:calc(100svh - 150px);justify-content:flex-end;padding-top:46vh;padding-bottom:28px}.hero h1{word-break:keep-all}.emblem{width:92px;height:92px;margin-bottom:18px}.emblem .logo{width:48px;height:48px;display:block}#dust{left:0;width:100vw;height:48vh}.shape{top:calc(48vh - 30px);right:24px}.books a{grid-template-columns:96px 1fr auto;gap:14px}.books img{width:96px}.books a.plain{grid-template-columns:1fr auto}.sec{padding-top:48px}footer{margin-top:56px;padding-bottom:28px}}
