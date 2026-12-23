@@ -27,5 +27,10 @@
 {"id":"super-earth","name":"超级地球","full":"超级地球","map":"beyond","kind":"region","desc":"大统领与揍击俱乐部所在的世界。","why":"联动世界。","first":"canpian-extra-232"},
 {"id":"generation-ship","name":"亚恩塔尼亚号世代飞船","full":"亚恩塔尼亚号世代飞船","map":"beyond","kind":"ship","desc":"载着十四万人的世代飞船，航线上有摩涅塔星。","why":"出现在亚蒂里天文基地的幻梦里，不是地球上的地点。","first":"huiyang-6"},
 {"id":"atlantic-union","name":"环大西洋经济共同体","full":"环大西洋经济共同体","map":"region","kind":"region","desc":"四大经济体之一，洛普拉多斯、大西洋之眼、珀迪斯塔港都归它管。","why":"只能确定辖地在大西洋两岸，没写边界；坐标取大西洋中部。","first":"shengge-6"},
-{"id":"arctic-union","name":"北极航线联合","full":"北极航线联合","map":"region","kind":"region","desc":"四大经济体之一，占据北极圈一带的港口与冰原。","why":"领地横跨极地，靠北冰洋，含新摩尔曼斯克一带，没写边界；坐标取巴伦支海以东示意。","first":"xuanwo-1"}
+{"id":"arctic-union","name":"北极航线联合","full":"北极航线联合","map":"region","kind":"region","desc":"四大经济体之一，占据北极圈一带的港口与冰原。","why":"领地横跨极地，靠北冰洋，含新摩尔曼斯克一带，没写边界；坐标取巴伦支海以东示意。","first":"xuanwo-1"},
+{"id":"babylonia-theatre","name":"空中花园大剧院","full":"空中花园大剧院","map":"orbit","kind":"facility","desc":"赛琳娜的歌剧《阿卡狄亚大撤退》首演的剧院。","why":"名字里就是空中花园。","first":"xuanwo-31"},
+{"id":"data-space","name":"升格网络的数据空间","full":"升格网络的数据空间","map":"beyond","kind":"facility","desc":"露娜被囚禁的数据空间，环旋中央悬着一只沙漏；她打到这里，击碎了它。","why":"正文写明是升格网络的数据空间。","first":"bihuan-2"},
+{"id":"church-core","name":"灰塔地下的核心","full":"灰塔地下的核心","map":"beyond","kind":"facility","desc":"七实看到的未来里，机械教会本部地下的灰塔核心；她在这里发现被机械体拘束着的人类。","why":"正文写在机械教会本部地下；这一章是七实看到的未来。","first":"mingtu-1"},
+{"id":"leftheim-fort","name":"莱夫特海姆要塞","full":"莱夫特海姆要塞","map":"beyond","kind":"base","desc":"七实看到的未来里人类仅剩的据点，她到时已是满地遗骸的战场。","why":"正文写出要塞名；这一章是七实看到的未来。","first":"mingtu-1"},
+{"id":"maze","name":"谜境","full":"谜境","map":"beyond","kind":"facility","desc":"情人节的虚拟迷宫，入口挂着“谜境誓彩”，指挥官和同伴结伴走进去，尽头有舞台和海滩。","why":"正文写海滩和海都是虚拟的。","first":"youxi-pgr-6102"}
 ]
