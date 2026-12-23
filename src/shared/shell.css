@@ -1,3 +1,7 @@
+@font-face{font-family:"PGR Mid";src:url(/fonts/noto-sans-sc-mid.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"PGR Bold";src:url(/fonts/noto-sans-sc-bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"PGR Light";src:url(/fonts/noto-sans-sc-light.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"PGR Latin";src:url(/fonts/chakra-petch.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
 *{box-sizing:border-box;margin:0}html{height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "PGR Latin","PGR Mid","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}body{min-height:100%}[hidden]{display:none!important}a{color:inherit;text-decoration:none}a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}select,input{font:inherit;color:inherit}
 :root{--rail:84px;--ease:cubic-bezier(.2,.7,.1,1)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

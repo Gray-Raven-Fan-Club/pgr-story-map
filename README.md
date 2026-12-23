@@ -43,6 +43,7 @@ npm run dev
 | --- | --- |
 | `public/data/` | 剧情数据：地点、事件、路线、人物、日子。改内容主要改这里 |
 | `public/geo/` | 地形和海岸线，由公开地理数据算出 |
+| `public/fonts/` | 开源字体，只留了用得到的字，许可证放在一起 |
 | `src/map/` | 地图：地形、镜头、地名、面板、路线 |
 | `src/docs/` | 人物、关系、统计等页面 |
 | `src/shared/` | 左栏、菜单、换样子、阅读进度 |
@@ -62,4 +63,5 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 - 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
 - 地形用 NOAA 的 ETOPO5，海岸线、湖泊和河流用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
 - [three.js](https://threejs.org/)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
-- 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标模型和贴图取自游戏关卡，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音、字体和台词原文，也请不要提交这些内容。
+- 字体：[Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) 和 [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch)，都是 SIL OFL 1.1。
+- 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标模型和贴图取自游戏关卡，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音、游戏自带的字体和台词原文，也请不要提交这些内容。

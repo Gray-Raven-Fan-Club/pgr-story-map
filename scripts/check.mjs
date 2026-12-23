@@ -7,9 +7,9 @@ import { make, ENTRIES } from './build.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
-// 一、文件。游戏模型和它的贴图可以提交；语音、字体、视频、压缩包、密钥和本机路径不行。
+// 一、文件。游戏模型和它的贴图可以提交，登记过的开源字体也可以；语音、别的字体、视频、压缩包、密钥和本机路径不行。
 const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
-const PICS = new Set(['public/geo/field.png', 'public/geo/field2.png', 'public/geo/field3.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin']);
+const PICS = new Set(['public/geo/field.png', 'public/geo/field2.png', 'public/geo/field3.png']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
   else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
   else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
