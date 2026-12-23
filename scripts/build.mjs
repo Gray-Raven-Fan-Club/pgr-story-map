@@ -1,12 +1,14 @@
-// node scripts/build.mjs [--base=/pgr-story-map/] [--out=dist] [--local]
+// node scripts/build.mjs [--base=/pgr-story-map/] [--out=dist] [--reader=https://…] [--local]
 // 把 src 和 public 做成一个可以直接放到静态托管上的文件夹。模型放在 public/lm，会一起发布；--local 再叠上 local/ 里还没提交的模型。
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+// 章节名点开后去哪里读正文。传 --reader= 留空就不放链接。
+export const READER = 'https://pgr.050818.xyz';
 export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs'];
-export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = '' } = {}) {
+export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = READER } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
   fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
@@ -18,4 +20,4 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
   fs.writeFileSync(path.join(out, '.nojekyll'), ''); return out;
 }
 if (process.argv[1] === import.meta.filename) { const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-  const out = await make({ base: arg('base', '/'), out: path.resolve(root, arg('out', 'dist')), local: process.argv.includes('--local'), reader: arg('reader', '') }), files = walk(out); console.log(`做好了：${out}，${files.length} 个文件，${(files.reduce((s, f) => s + fs.statSync(f).size, 0) / 1e6).toFixed(1)} MB`); }
+  const out = await make({ base: arg('base', '/'), out: path.resolve(root, arg('out', 'dist')), local: process.argv.includes('--local'), reader: arg('reader', READER) }), files = walk(out); console.log(`做好了：${out}，${files.length} 个文件，${(files.reduce((s, f) => s + fs.statSync(f).size, 0) / 1e6).toFixed(1)} MB`); }

@@ -13,6 +13,7 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
+export const out = a => { a.target = '_blank'; a.rel = 'noopener'; return a; };
 export const readUrl = n => READER && n?.movie ? `${READER}/movie/${n.movie}?mode=theater` : null;
 
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
@@ -50,7 +51,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   const toggle = (v = menu.hidden) => { menu.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); };
   const next = LOOKS[(LOOKS.findIndex(l => l[0] === look) + 1) % LOOKS.length];
   rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, btn('item skin', '换成' + next[1] + '版', () => setLook(next[0]), icon('palette'), el('span', '', '换风格')));
-  menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
+  menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; }), READER ? out(link('', READER, icon('book-open'), el('span', '', '读剧情正文'))) : ''));
   if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = c === 1 ? '一周目' : '二周目'; for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
   menu.append(el('div', 'row', el('span', '', '风格'), el('div', 'seg', LOOKS.map(([v, n]) => { const b = btn('', '', () => setLook(v), n); b.setAttribute('aria-pressed', v === look); return b; }))));
   document.body.append(menu);
