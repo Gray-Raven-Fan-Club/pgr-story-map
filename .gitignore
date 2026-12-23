@@ -2,6 +2,7 @@ node_modules/
 dist/
 .preview*/
 # 只留在自己电脑上的东西。要公开的模型放 public/lm/
+/level
 /local/
 /private/
 *.log

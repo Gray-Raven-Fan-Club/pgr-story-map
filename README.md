@@ -51,7 +51,7 @@ npm run dev
 | `src/shared/` | 左栏、菜单、换样子、阅读进度 |
 | `scripts/` | 构建、预览、检查 |
 
-更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)。
+更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)、[关卡](docs/关卡.md)。
 
 想做模型的，跟着 **[做一座地标](docs/做一座地标.md)** 从头走一遍：怎么找到游戏里的场景、怎么切、怎么补光影、怎么放到地图上。要用的工具和关卡场景在[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/releases/tag/models-20261223)（国内可以用[夸克网盘](https://pan.quark.cn/s/d4e688324bd0)，内容一样，要登录夸克），不用自己解包客户端。每座地标取自哪一关、哪些地点还缺模型，见[地标来源](docs/地标来源.md)。
 
@@ -66,6 +66,6 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 - 本项目借鉴了 [LotrProject](https://lotrproject.com/)。
 - 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
 - 地形用 NOAA 的 ETOPO5，海岸线、湖泊和河流用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
-- [three.js](https://threejs.org/)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
+- [three.js](https://threejs.org/)（MIT）、[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
 - 字体：[Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) 和 [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch)，都是 SIL OFL 1.1。
-- 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标模型和贴图、人物头像、章节封面、剧情画面和引用的台词都取自游戏，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音和游戏自带的字体，也请不要提交这些内容。
+- 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标模型和贴图、走进关卡用的整关模型、贴图和着色器、人物头像、章节封面、剧情画面和引用的台词都取自游戏，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音和游戏自带的字体，也请不要提交这些内容。
