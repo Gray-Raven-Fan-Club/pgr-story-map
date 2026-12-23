@@ -24,11 +24,12 @@ for (const p of earth) { ok(['stated', 'inferred', 'region'].includes(p.sure) ||
 for (const p of people.people) { ok(nodes.has(p.first), `人物 ${p.name} 指向没有的章节`); ok(!p.group || groups.has(p.group), `人物 ${p.name} 的组织不存在`); }
 for (const l of people.links) { ok(who.has(l.a) && who.has(l.b), `关系 ${l.a}–${l.b} 有一头不存在`); ok(nodes.has(l.from), `关系 ${l.a}–${l.b} 指向没有的章节`); }
 for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id}`); for (const g of c.groups) for (const s of g.stops) ok(!s.id || places.has(s.id), `${c.name} 的路线指向没有的地点 ${s.id}`); }
+for (const p of [...earth, ...Object.values(boards).flatMap(b => b.places)]) for (const v of p.views || []) { ok(v.id && v.name && v.lm, `${p.id} 的“另外几处”缺 id、name 或 lm`); ok(!places.has(v.id), `${p.id} 的 ${v.id} 和已有地点重名`); ok(!v.first || nodes.has(v.first), `${v.id} 指向没有的章节 ${v.first}`); }
 for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
 const words = J('words'), art = J('art'), pic = new Set(files.map(f => f.replace(/^public\//, ''))); for (const [n, f] of Object.entries(story.faces)) ok(pic.has(f), `${n} 的头像文件不在：${f}`); for (const n of story.nodes) ok(!n.cover || pic.has(n.cover), `${n.name} 的封面文件不在：${n.cover}`);
 for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.text || '').slice(0, 12)}”没写出自哪一章或谁说的`); for (const k in art.items) ok(places.has(k), `剧情画面指向没有的地点 ${k}`);
 
-{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].map(p => p.lm).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
+{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p.lm, ...(p.views || []).map(v => v.lm)]).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
 
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);

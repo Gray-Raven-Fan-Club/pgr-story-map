@@ -32,5 +32,6 @@
 {"id":"data-space","name":"升格网络的数据空间","full":"升格网络的数据空间","map":"beyond","kind":"facility","desc":"露娜被囚禁的数据空间，环旋中央悬着一只沙漏；她打到这里，击碎了它。","why":"正文写明是升格网络的数据空间。","first":"bihuan-2"},
 {"id":"church-core","name":"灰塔地下的核心","full":"灰塔地下的核心","map":"beyond","kind":"facility","desc":"七实看到的未来里，机械教会本部地下的灰塔核心；她在这里发现被机械体拘束着的人类。","why":"正文写在机械教会本部地下；这一章是七实看到的未来。","first":"mingtu-1"},
 {"id":"leftheim-fort","name":"莱夫特海姆要塞","full":"莱夫特海姆要塞","map":"beyond","kind":"base","desc":"七实看到的未来里人类仅剩的据点，她到时已是满地遗骸的战场。","why":"正文写出要塞名；这一章是七实看到的未来。","first":"mingtu-1"},
-{"id":"maze","name":"谜境","full":"谜境","map":"beyond","kind":"facility","desc":"情人节的虚拟迷宫，入口挂着“谜境誓彩”，指挥官和同伴结伴走进去，尽头有舞台和海滩。","why":"正文写海滩和海都是虚拟的。","first":"youxi-pgr-6102"}
+{"id":"maze","name":"谜境","full":"谜境","map":"beyond","kind":"facility","desc":"情人节的虚拟迷宫，入口挂着“谜境誓彩”，指挥官和同伴结伴走进去，尽头有舞台和海滩。","why":"正文写海滩和海都是虚拟的。","first":"youxi-pgr-6102"},
+{"id":"church-frigate","name":"机械教会的护卫舰","full":"机械教会的护卫舰","map":"orbit","kind":"ship","desc":"机械教会用来突袭空中花园的护卫舰，光辉行进者和哈卡玛都在舰上。","why":"正文写它穿过平流层后向空中花园静默潜行，没有轨道参数。","first":"mingtu-2"}
 ]
