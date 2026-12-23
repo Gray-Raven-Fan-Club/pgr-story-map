@@ -16,7 +16,7 @@ export function trail(m, faces) {
   addEventListener('resize', () => { spread(); measure(); });
   const spot = s => { const p = placed(s.id); if (p) { const g = Math.max(0, m.ground(p.x, p.z)) + 1, [x, y, z] = m.project(p.x, p.mesh ? p.y : g, p.z); return { x, y, ok: z < 1 }; } const b = chips.get(s.id || s.name)?.box; return b ? { x: diagram ? b.x + b.width / 2 : b.x, y: b.y + b.height / 2, ok: true, chip: true } : null; };
   const api = {
-    get diagram() { return diagram && groups.length > 0; }, get on() { return groups.length > 0; }, get done() { return t >= stages; }, set hot(v) { hot = v; }, placed,
+    get diagram() { return diagram && groups.length > 0; }, get on() { return groups.length > 0; }, get done() { return t >= stages; }, has: id => groups.some(g => g.stops.some(s => s.id === id)), set hot(v) { hot = v; }, placed,
     clear() { groups = []; chips.clear(); box.hidden = true; box.replaceChildren(); heads.replaceChildren(); document.body.classList.remove('diagram', 'aside'); },
     // list：[{who, chars, stops:[{id,name}]}]
     set(list, { still = false, extra = true } = {}) { api.clear(); stages = Math.max(...list.map(g => g.stops.length), 1); groups = list.map((g, i) => { const src = g.chars?.map(c => faces[c]).find(Boolean), f = el('b', ''), h = el('div', 'head', f, el('span', '', g.who)); if (src) { const im = el('img'); im.src = src; im.alt = ''; f.append(im); } else f.textContent = g.who[0]; h.style.setProperty('--c', COLORS[i % 4]); heads.append(h); return { ...g, i, head: h }; });
