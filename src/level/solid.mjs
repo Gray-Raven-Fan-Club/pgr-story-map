@@ -3,7 +3,8 @@ import { BufferGeometry, BufferAttribute, Ray, Vector3, Sphere, Box3, Line3, Dou
 import { MeshBVH } from 'three-mesh-bvh';
 export class Solid {
   constructor({ s, pos }) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); this.bvh = MeshBVH.deserialize(s, g, { setIndex: true }); this.ray = new Ray(); this.t = new Vector3(); this.ball = new Sphere(); }
-  hit(o, d, far = 1e3) { this.ray.origin.copy(o); this.ray.direction.copy(d); return this.bvh.raycastFirst(this.ray, DoubleSide, 0, far); }
+  // plate：游戏里能站、但没有画出来的地板 [x0, x1, z0, z1, 高度]
+  hit(o, d, far = 1e3) { this.ray.origin.copy(o); this.ray.direction.copy(d); const h = this.bvh.raycastFirst(this.ray, DoubleSide, 0, far), p = this.plate; if (p && d.y < -.9 && o.y > p[4]) { const l = (p[4] - o.y) / d.y, x = o.x + d.x * l, z = o.z + d.z * l; if (l <= far && (!h || l < h.distance) && x > p[0] && x < p[1] && z > p[2] && z < p[3]) return { distance: l, point: new Vector3(x, p[4], z), face: { normal: new Vector3(0, 1, 0) } }; } return h; }
   ground(p, up = .5, far = 60) { this.g ??= new Vector3(); this.g.copy(p).y += up; const h = this.hit(this.g, DOWN, far); return h ? h.point.y : null; }
   // 把半径 r 的小球推出墙面，推几次取稳定位置
   push(p, r) { const v = this.t, D = this.d ??= new Vector3(); let any = false; for (let k = 0; k < 4; k++) { this.ball.set(p, r); let deep = 0; this.bvh.shapecast({ intersectsBounds: b => b.intersectsSphere(this.ball), intersectsTriangle: t => { t.closestPointToPoint(p, v); const l = v.distanceTo(p); if (l < r && l > 1e-5 && r - l > deep) { deep = r - l; D.copy(p).sub(v).divideScalar(l); } } }); if (!deep) break; p.addScaledVector(D, deep + 1e-3); any = true; } return any; }
