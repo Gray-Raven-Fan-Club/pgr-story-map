@@ -11,6 +11,14 @@ export function parse(buf) {
   const ix = get('x', h.i, z, 'TRIANGLES'); g.setIndex(new T.BufferAttribute(h.wide ? new Uint32Array(ix) : new Uint16Array(ix), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, h.top / 2, 0), 1.3 + h.top / 2);
   return { h, g, part };
 }
+// 一条射线打在模型的哪里：o 起点、d 方向，都在模型自己的坐标里。返回走多远，没打中是无穷大
+export function strike(g, k, o, d) {
+  const P = g.getAttribute('aP').array, I = g.index.array, s = k / 32767, ox = o.x / s, oy = o.y / s, oz = o.z / s, { x: dx, y: dy, z: dz } = d; let best = Infinity;
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 4, b = I[i + 1] * 4, c = I[i + 2] * 4, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, vx = P[c] - ax, vy = P[c + 1] - ay, vz = P[c + 2] - az;
+    const hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; if (det === 0) continue; const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue;
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue; const t = (vx * qx + vy * qy + vz * qz) / det; if (t > 0 && t < best) best = t; }
+  return best * s;
+}
 export const bitmap = blob => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 // 贴图格子切成数组贴图。每做几毫秒就让一次路，免得转镜头时卡一下。
 export async function cells(img, cell, from, n) {

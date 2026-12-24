@@ -1,5 +1,5 @@
 // 左边滑出来的面板：事件、搜索、路线、图层、说明。
-import { el, pic, btn, icon, link, off, face, readHome, copy, small, keyList, thanks, AUTHOR, GROUP, $ } from '../shared/shell.mjs';
+import { input, el, pic, btn, icon, link, off, face, readHome, copy, small, keyList, thanks, AUTHOR, GROUP, $ } from '../shared/shell.mjs';
 import { MAP, LEVEL } from '../shared/keys.mjs';
 import { MAPS, bid } from '../shared/maps.mjs';
 const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', BLURB = `战双的剧情，现在能在地图上看了。
@@ -28,7 +28,7 @@ export function panels(ctx) {
     marks: () => frame('地图', '标注', '有些地方正文没写在哪。选一个，再到地图上点出你觉得它该在的位置。标的位置只存在这个浏览器里，复制链接可以发给别人看。', ...ctx.marks().panel()),
     layer() { const sw = ([k, t]) => { const i = el('input'); i.type = 'checkbox'; i.checked = ctx.layers[k]; i.onchange = () => { ctx.layers[k] = i.checked; ctx.redraw(); }; return el('label', 'sw', i, el('span', '', t)); }, fold = (t, ps) => ps.length ? el('details', '', el('summary', '', t), ...ps.map(p => btn('hit', '', () => show.place(p), icon(p.on ? 'planet' : 'question'), el('span', '', el('b', '', p.name), el('small', '', p.desc))))) : ''; const others = [...m.other.values()].filter(p => !p.dark);
       return frame('地图', '图层', '', el('div', 'evs', el('section', '', el('h3', '', '显示什么'), ...[...GAME ? [['lm', '关卡地标']] : [], ...m.board && GAME ? [] : [['pin', GAME ? '其他地点' : '地点']], ['big', m.board ? '分组名' : '大区和海名'], ['ev', '事件的点']].map(sw)), el('section', '', el('h3', '', '不在图上的地方'), ...Object.entries(MAPS).filter(([k]) => k !== bid).map(([k, t]) => fold(t[0], others.filter(p => p.on === k))), fold('正文没写在哪里', others.filter(p => !p.on))))); },
-    about() { const p = (...t) => el('p', '', ...t), h = t => el('h3', '', t), way = m.touch ? 'touch' : 'pc';
+    about() { const p = (...t) => el('p', '', ...t), h = t => el('h3', '', t), way = input.touch ? 'touch' : 'pc';
       return frame('地图', '说明', '', el('div', 'prose', h('这是什么'), p('玩家自己做的《战双帕弥什》剧情地图。剧情里去过的城市、基地和海上设施，正文写了在哪的就放在哪。可以转着看，可以顺着年表走，也可以挑一章，看每拨人从哪里走到哪里。'), ...READER ? [p('这里不放正文。带书本图标的“去读这一章的剧情”，会在新标签页打开剧情站的那一章。'), readHome('site')] : [], h('怎么看地图'), keyList(MAP[way]), ...GAME ? [h('走进关卡以后'), keyList(LEVEL[way])] : [],
         h('画面从哪来'), ...GAME ? [p('地图上的立体地标，大部分切自游戏里的关卡。游戏里没有对应关卡的，有一部分是玩家自己建的模型，卡片上都注明了。两样都没有的地点只画标记。'), p('走进去看到的就是游戏里的那一关，场景、贴图和光影都取自游戏。人物、怪物和战斗特效没有放。')] : [p('这个公开版不含游戏模型，地点只画标记。')], p('头像、封面、剧情画面和台词来自游戏。地形用美国海洋和大气管理局的 ETOPO5，海岸、河流和湖泊用 Natural Earth。'), h('位置从哪来'), p('每个地点都从剧情正文里找。正文写明的、按正文推出来的、只知道大致方位的，卡片上分开标明。查不到的不放在图上。'),
         h('联系和参与'), p('发现哪里不对、有想法，直接找作者。熟剧情、会画图、会做模型、会写代码，或者只想挑错，都欢迎来。'), el('div', 'join', btn('', '复制作者的 QQ 号', () => copy(AUTHOR, 'QQ 号已复制'), el('span', '', '联系作者：QQ ', el('span', 'copyable', AUTHOR)), icon('copy')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), el('span', '', '一起做：QQ 群 ', el('span', 'copyable', GROUP)), icon('copy')), off('', REPO, 'GitHub 仓库', icon('arrow-square-out')), btn('', '复制介绍，转发时用', () => copy(BLURB, '介绍已复制，可以直接粘贴'), '复制介绍，发给朋友', icon('share-network'))), h('致谢'), ...thanks())); },
