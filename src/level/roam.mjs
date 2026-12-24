@@ -9,9 +9,11 @@ export function roam({ c, ui, touch, height, exit }) {
   ui.insertAdjacentHTML('beforeend', '<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="上升">升</button><button aria-label="下降">降</button></div>');
   const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), shove = new Vector3(), way = new Vector3();
   const R = { on: false, body: null, yaw: 0, pitch: 0, fov: FOV, wide: FOV, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
-  let pads = new Map(), walk = null, pinch = null, push = 0, tipT = 0, tapped = 0, unlocked = -1e9, born = 0, still = null, told = false;
+  let pads = new Map(), walk = null, pinch = null, push = 0, tipT = 0, tapped = 0, unlocked = -1e9, born = 0, told = false, stuck = 0, hinted = -1e9;
   const say = (t, s = 6) => { tip.textContent = t; tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
   const help = s => say(touch() ? '左边按住走，右边拖动看，双指张合前后移动' : '点一下画面看四周，WASD 走，Shift 跑，空格升 Q 降，滚轮拉近，Esc 回地图，H 再看提示', s);
+  // 按着方向却走不动：说清楚是到边了，还是被挡住了、怎么过去
+  const nudge = (b, dt, l, x0, z0, rise) => { const gone = Math.hypot(b.eye.x - x0, b.eye.z - z0), top = rise > 0 && b.fly && b.edge && Math.abs(b.v.y) < 1; stuck = top || l > .5 && gone < dt * .4 ? stuck + dt : 0; if (stuck < .5 || performance.now() - hinted < 9000 || !b.edge && b.fly) return; stuck = 0; hinted = performance.now(); told = true; say(b.edge ? '到这一关的边上了' : touch() ? '前面走不过去，按住“升”飞过去' : '前面走不过去，按住空格飞过去', 4); };
   // 松开所有按住的东西。切到后台、失焦、退出时都走这里
   const release = () => { R.held.clear(); pads.clear(); walk = pinch = null; push = 0; R.lifts = 0; stick.hidden = true; for (const b of lift.children) b.classList.remove('on'); }, unlock = () => { if (R.locked) document.exitPointerLock(); };
   const turn = (dx, dy, k = 1) => { const f = 2 * Math.tan(R.fov * Math.PI / 360) / height() * k; R.yaw += dx * f; R.pitch = clamp(R.pitch + dy * f, -LOOK, LOOK); };
@@ -38,12 +40,12 @@ export function roam({ c, ui, touch, height, exit }) {
   addEventListener('keyup', e => { R.held.delete(e.code); if (/^Shift/.test(e.code)) { R.held.delete('ShiftLeft'); R.held.delete('ShiftRight'); } if (R.on) e.stopImmediatePropagation(); }, { capture: true });
   addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   [...lift.children].forEach((b, i) => { const set = v => { R.lifts = v ? i ? -1 : 1 : 0; b.classList.toggle('on', v); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault(); });
-  R.start = (solid, at, yaw, pitch, spec) => { release(); R.on = true; born = performance.now(); told = false; R.body = new Body(solid, spec); R.body.put(at.x, at.y, at.z); R.yaw = yaw; R.pitch = pitch; R.fov = R.wide = FOV; lift.hidden = !touch(); document.activeElement?.blur?.(); help(7); };
+  R.start = (solid, at, yaw, pitch, spec) => { release(); R.on = true; born = performance.now(); told = false; stuck = 0; hinted = -1e9; R.body = new Body(solid, spec); R.body.put(at.x, at.y, at.z); R.yaw = yaw; R.pitch = pitch; R.fov = R.wide = FOV; lift.hidden = !touch(); document.activeElement?.blur?.(); help(7); };
   R.stop = () => { R.on = false; release(); hush(); unlock(); lift.hidden = true; };
   R.frame = dt => { const b = R.body; let x = 0, y = 0, rise = R.lifts, fast = R.held.has('ShiftLeft') || R.held.has('ShiftRight'); for (const k of R.held) { if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } if (RISE[k]) rise += RISE[k]; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (walk) { x += walk.x; y += walk.y; fast ||= walk.run; }
     const s = (fast ? RUN : WALK) * (b.fly ? 1.7 : 1), sn = Math.sin(R.yaw), cs = Math.cos(R.yaw); wish.set((x * cs - y * sn) * s, 0, (-x * sn - y * cs) * s); b.fast = fast;
     q.setFromEuler(E.set(R.pitch, R.yaw, 0)); let mv = null; if (Math.abs(push) > 1e-3) { const g = push * (1 - Math.exp(-dt * 10)); push -= g; way.set(0, 0, -1).applyQuaternion(q); if (!b.fly && Math.abs(way.y) < .55) way.setY(0).normalize(); mv = shove.copy(way).multiplyScalar(clamp(g, -.6, .6)); }
-    b.step(dt, wish, clamp(rise, -1, 1), mv); R.fov += (R.wide - R.fov) * (1 - Math.exp(-dt * 12)); };
+    const x0 = b.eye.x, z0 = b.eye.z; b.step(dt, wish, clamp(rise, -1, 1), mv); if (dt > 0) nudge(b, dt, Math.hypot(wish.x, wish.z), x0, z0, rise); R.fov += (R.wide - R.fov) * (1 - Math.exp(-dt * 12)); };
   return R;
 }
 export { FOV, EYE };

@@ -61,7 +61,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   // 每帧由地图引擎调用：先摆镜头，再决定画什么。返回 true 表示地图这帧不用画
   const pose = (cam, dt) => { if (!S.on) return; if (!S.ready) { S.s = 0; return; }
     if (S.leaving) { S.t += dt / 2.6; S.s = S.leaving * (1 - smooth(0, 1, S.t)); } else { S.s += (S.goal - S.s) * (1 - Math.exp(-dt * (S.goal === 1 ? 3 : 5))); if (Math.abs(S.goal - S.s) < 2e-3) S.s = S.goal; }
-    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { mid: [L.c[0], 0, L.c[1]], dome: [[L.low, L.r], [L.top, L.r]], top: L.top, low: L.low, deep: L.eye[1] - 1, drop: 6, lift: 5 }); } if (S.s <= 0 && S.goal === 0) { end(); return; }
+    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }); } if (S.s <= 0 && S.goal === 0) { end(); return; }
     m.view.off = m.view.down = 0;
     if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.q.copy(R.q); A.fov = R.fov; }
     else { path(S.s, P); const b = smooth(S.leaving ? .5 : .7, 1, S.s); A.p.copy(P.p).lerp(free.p, b); if (S.leaving) A.p.y += 4 * b * (1 - b) * Math.min(10, L.roof ?? 10); A.q.copy(P.q).slerp(free.q, b); A.fov = mix(cam.fov, free.fov, b); }
