@@ -284,3 +284,17 @@ body.dive > #ink { cursor: default; touch-action: none; }
 @media(orientation:landscape) and (max-height:560px){#tour.way-line .back{display:block;position:absolute;inset:0}#tour.way-line .stage figure>img[src*="/stops/"]{position:absolute;inset:0;transform:translateX(max(-14vw,-120px));background:none;-webkit-mask-image:linear-gradient(90deg,transparent 9%,#000 20%,#000 80%,transparent 91%);mask-image:linear-gradient(90deg,transparent 9%,#000 20%,#000 80%,transparent 91%)}}
 /* 标位置时收起切换条，免得压住选图的按钮 */
 body:has(#marking:not([hidden])) #ways{display:none}
+
+/* 看线走：不在图上的人写在左上角，说明他们在哪 */
+#tour .away{position:absolute;left:calc(12px + env(safe-area-inset-left));top:52px;display:grid;justify-items:start;gap:4px;pointer-events:none;max-width:calc(100% - 24px)}
+#tour.onpic .away{display:none}
+.away p{display:flex;align-items:center;gap:6px;margin:0;padding:2px 8px 2px 2px;font-size:var(--t2);line-height:1.3;background:color-mix(in srgb,var(--s-bg) 82%,transparent);border-radius:16px;color:var(--s-ink)}
+.away b{font-weight:400}
+.away span:not(.face){color:var(--s-soft)}
+.away .face{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:var(--c);color:#fff;overflow:hidden;box-sizing:border-box;font-size:var(--t1)}
+.away .face+.face{margin-left:-12px}
+/* 看线走：地点说明不盖住这一站的文字。横屏只占左边，电脑叠在卡片上方 */
+@media(orientation:landscape) and (max-height:560px){body[data-way=line].touring #peek:not(.photo){right:calc(var(--by,384px) - 40px)}}
+@media(min-width:601px) and (min-height:561px){body[data-way=line].touring #peek:not(.photo){bottom:calc(var(--over,276px) + 12px);max-height:calc(100vh - var(--over,276px) - 80px)}}
+.covered #heads{display:none}
+body:has(#ways) #tour .away{top:104px}
