@@ -16,11 +16,11 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   const NEAR = m.board ? 45 : 60, UP = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), quiet = matchMedia('(prefers-reduced-motion: reduce)'), V = a => new T.Vector3(...a);
   // going：已经开始飞了；bend：退回来时从人在的地方拐上原路，要多早拐
   const S = { s: 0, goal: 0, t: 0, going: false, bend: .7, walk: false, ready: false, fail: '', on: false, leaving: 0, p: null }; let idle = 0, L = null, kit = null, lv = null, solid = null, R = null, saveOff = null, home = null, homeT = 0, cutting = false, stall = 0, seen = -1, drop = 0;
-  const ui = el('div'), veil = el('div', 'veil'), back = btn('back', '', () => leave(), icon('caret-left'), '回地图'), wideBtn = fullBtn('full') || el('i'); ui.id = 'dive';
+  const ui = el('div'), veil = el('div', 'veil'), back = btn('back', '', () => leave(), icon('caret-left'), '回地图'), corner = el('div', 'corner', fullBtn('full')); ui.id = 'dive';
   const askName = el('b'), ask = btn('go sheet', '', () => askFor && go(askFor), icon('person-simple-walk'), el('span', '', askName, el('small', '', m.touch ? '再张开一次，或点这里' : '再滚一下，或点这里')), el('i'));
   const ring = el('div', 'ring', el('div', 'turn'), el('div', 'logo')), who = el('b'), step = el('p', 'step'), size = el('small'), again = btn('again', '', () => load(), '重试'), wait = el('div', 'wait sheet', ring, who, step, size, el('div', 'do', again, btn('', '', () => leave(), '不进了')));
   ring.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="bed">${[0, 1, 2].map(seg).join('')}</g><g class="done">${[0, 1, 2].map(seg).join('')}</g></svg>`); for (const e of ring.querySelectorAll('.bed path')) e.setAttribute('stroke-dasharray', '94 300'); const arcs = [...ring.querySelectorAll('.done path')];
-  step.setAttribute('role', 'status'); size.setAttribute('aria-hidden', 'true'); for (const e of [wait, ask, back, wideBtn]) e.hidden = true; ui.append(veil, ask, wait, back, wideBtn); body.append(ui);
+  step.setAttribute('role', 'status'); size.setAttribute('aria-hidden', 'true'); for (const e of [wait, ask, back, corner]) e.hidden = true; ui.append(veil, ask, wait, back, corner); body.append(ui);
   // 正在换到另一处的，等换完再进，免得进错关卡
   const spec = p => p && !p.turning && p.show !== false && p.mesh && levels[p.lm], hot = g => { let best = null, bd = 1.8; for (const p of m.places) if (spec(p)) { const d = Math.hypot(g[0] - p.x, g[1] - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return best; }, nameOf = p => p.view?.name || p.name;
   let look, land, mid, endD, pol1, az1, askFor = null; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = FOV; };
@@ -75,7 +75,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     // 等下载时慢慢转着看，免得像卡住了
     if (!S.going) { S.s = 0; if (!S.ready || !there()) { if (!quiet.matches && !still) m.goal.az += dt * .07; return; } S.going = true; S.goal = 1; S.t = 0; S.d0 = Math.max(20, m.cur.dist); m.goal.az = m.cur.az; if (quiet.matches) swap(() => { if (S.on && !S.leaving) S.s = S.t = 1; }); }
     if (S.leaving) { S.t += dt / BACK; S.s = S.leaving * (1 - smooth(0, 1, S.t)); } else if (S.goal < 1) S.s = S.goal; else if (S.s < 1 && !quiet.matches) { S.t = Math.min(1, S.t + dt / FLY); S.s = smooth(0, 1, S.t); }
-    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }); } if (S.s <= 0 && S.leaving) { end(); return; }
+    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { wheel: last, mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }); } if (S.s <= 0 && S.leaving) { end(); return; }
     if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.q.copy(R.q); A.fov = R.fov; }
     else { path(S.s, P); const b = smooth(S.leaving ? S.bend : .7, 1, S.s); A.p.copy(P.p).lerp(free.p, b); if (S.leaving && S.bend < .7) A.p.y += 4 * b * (1 - b) * Math.min(10, L.roof ?? 10); A.q.copy(P.q).slerp(free.q, b); A.fov = mix(cam.fov, free.fov, b); }
     const v = lv.cam, h = A.p.distanceTo(look); v.position.copy(A.p); v.quaternion.copy(A.q); v.fov = A.fov; v.aspect = cam.aspect; v.view = cam.view ? { ...cam.view } : null; v.near = S.walk ? .08 : clamp(h * .02, .08, 4); v.far = Math.max(1200, lv.reach * 2.5 + h); v.updateProjectionMatrix();
@@ -87,7 +87,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     put(step, slow ? '网有点慢，还在下' : S.ready ? '准备好了' : STEPS[q.n]); put(size, q.n === 2 ? q.all ? `${Math.round(clamp(q.got / q.all, 0, 1) * 100)}%` : '' : q.all ? `${MB(Math.min(q.got, q.all))} / ${MB(q.all)} MB` : q.got ? MB(q.got) + ' MB' : ''); };
   const draw = dt => { const w = S.on && !S.going; if (wait.hidden === w) wait.hidden = !w; if (w) report();
     askFor = !S.on && m.goal.dist <= NEAR * 1.02 && m.cur.dist < NEAR * 1.15 ? hot([m.cur.x, m.cur.z]) : null; ask.hidden = !askFor; if (askFor) { put(askName, '走进' + nameOf(askFor)); ask.style.bottom = foot() + 'px'; ask.style.setProperty('--x', -m.view.off + 'px'); ask.style.setProperty('--p', performance.now() - last > 1500 ? 0 : clamp(push / PUSH, 0, 1)); }
-    const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !inside || !!S.leaving; wideBtn.hidden = back.hidden;
+    const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !inside || !!S.leaving; corner.hidden = back.hidden;
     if (!S.going || S.s <= 0) return false; const p = S.p;
     govern(dt); lv.size(m.vw.w, m.vw.h, m.gl.getPixelRatio() * pace.scale); const s = S.s, show = smooth(.0, .2, s), sky = S.walk ? 1 : smooth(.32, .5, s), open = smooth(.24, .5, s);
     lv.skyShow.value = sky; lv.post.fin.uniforms.alone.value = sky; lv.clipR.value = open >= 1 ? 1e6 : mix(L.R, lv.reach, open * open); lv.clipY.value = open >= 1 ? -1e6 : L.y0 - .03 * L.R - open * lv.reach;

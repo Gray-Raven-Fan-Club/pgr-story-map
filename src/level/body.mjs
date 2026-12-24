@@ -21,17 +21,17 @@ export class Body {
     const g = this.floor(f, STEP, this.spec.drop); if (g === null) return false; if (g > f.y && this.solid.hit(this.a.set(f.x, f.y + STEP, f.z), UP, EYE - STEP + .1 + g - f.y)) return false;
     if (Math.abs(g - f.y) > .01 && this.wedged(f, g)) return false; // 换了高度，那里也得站得下，不然进去就动不了
     this.feet.x = f.x; this.feet.z = f.z; this.g = g; return true; }
-  // wish：想要的速度（米每秒，世界坐标）；rise：-1 降、0、1 升；shove：这一帧额外的位移（双指张合用）
-  step(dt, wish, rise = 0, shove = null) { this.edge = false; const v = this.v, moving = wish.x || wish.z || rise, k = 1 - Math.exp(-dt * (moving ? 9 : 12));
-    if (rise > 0 && !this.fly) { this.fly = true; v.y = 0; } if (shove && Math.abs(shove.y) > .55 * shove.length() && shove.y > 0) this.fly = true;
+  // wish：想要的速度（米每秒，世界坐标）；rise：-1 降、0、1 升
+  step(dt, wish, rise = 0) { this.edge = false; const v = this.v, moving = wish.x || wish.z || rise, k = 1 - Math.exp(-dt * (moving ? 9 : 12));
+    if (rise > 0 && !this.fly) { this.fly = true; v.y = 0; }
     v.x += (wish.x - v.x) * k; v.z += (wish.z - v.z) * k; if (!moving && Math.hypot(v.x, v.z) < .02) v.x = v.z = 0;
-    if (this.fly) { v.y += (rise * this.spec.lift * (this.fast ? 2 : 1) - v.y) * k; if (Math.abs(v.y) < .01 && !rise) v.y = 0; const a = this.eye, was = a.clone(), to = a.clone().addScaledVector(v, dt); if (shove) to.add(shove); this.edge = this.fence(to); const n = this.solid.move(a, to, R + .05); this.fence(n);
+    if (this.fly) { v.y += (rise * this.spec.lift * (this.fast ? 2 : 1) - v.y) * k; if (Math.abs(v.y) < .01 && !rise) v.y = 0; const a = this.eye, was = a.clone(), to = a.clone().addScaledVector(v, dt); this.edge = this.fence(to); const n = this.solid.move(a, to, R + .05); this.fence(n);
       this.feet.set(n.x, n.y - EYE, n.z); const g = this.floor(this.feet, EYE - .05, this.spec.drop + 200), down = n.y < was.y - 1e-5 || rise < 0;
       if (g === null) n.y = Math.max(n.y, Math.min(was.y, this.spec.deep)); else if (n.y < g + EYE) { const head = this.t.set(n.x, g + EYE, n.z), free = head.y < this.spec.top && Math.hypot(n.x - this.spec.mid[0], n.z - this.spec.mid[2]) < this.dome(head.y) && !this.solid.hit(n, UP, g + EYE - n.y + R); if (down && free && !this.#cross(was, n) && !this.wedged(n, g)) { this.fly = false; this.air = false; v.y = 0; this.feet.y = g; this.safe.set(n.x, g, n.z); a.x = n.x; a.z = n.z; a.y = n.y; return this.#settle(dt); } if (free) n.y += (g + EYE - n.y) * (1 - Math.exp(-dt * 14)); }
       // 最后的位置要在穹顶里，而且和原来的在墙的同一侧，否则这一帧不动
       this.fence(n); if (this.#cross(was, n)) n.copy(was);
-      if (dt > 0) { for (const c of 'xz') { const real = (n[c] - was[c] - (shove?.[c] || 0)) / dt; if (Math.abs(real) < Math.abs(v[c])) v[c] = v[c] * .5 + real * .5; } } a.copy(n); this.feet.y = n.y - EYE; return; }
-    let dx = v.x * dt + (shove?.x || 0), dz = v.z * dt + (shove?.z || 0); const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / .14)); this.g = undefined;
+      if (dt > 0) { for (const c of 'xz') { const real = (n[c] - was[c]) / dt; if (Math.abs(real) < Math.abs(v[c])) v[c] = v[c] * .5 + real * .5; } } a.copy(n); this.feet.y = n.y - EYE; return; }
+    let dx = v.x * dt, dz = v.z * dt; const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / .14)); this.g = undefined;
     if (L > 1e-5) { dx /= n; dz /= n; let stuck = 0; for (let i = 0; i < n; i++) { let ok = this.#try(dx, dz); if (!ok) for (const w of SLIDE) { const c = Math.cos(w), s = Math.sin(w); if (ok = this.#try((dx * c - dz * s) * c, (dx * s + dz * c) * c)) break; } if (ok) this.#drop(0); else stuck++; } if (stuck === n) { v.x *= .5; v.z *= .5; if (!this.air && this.wedged(this.feet)) this.feet.copy(this.safe); } else if (!this.air && !this.wedged(this.feet)) this.safe.copy(this.feet); }
     this.#drop(dt); this.eye.x = this.feet.x; this.eye.z = this.feet.z; this.#settle(dt); }
   #cross(a, b) { const d = this.t.copy(b).sub(a), l = d.length(); return l > 1e-6 && !!this.solid.hit(a, d.divideScalar(l), l); }
