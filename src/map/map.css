@@ -265,3 +265,4 @@ body.dive > #ink { cursor: default; touch-action: none; }
 @media(max-height:560px){#follow.upright{right:12px;top:10px;bottom:10px;width:300px}#follow.upright header{padding:8px 48px 6px 14px}#follow.upright h2{font-size:20px}#follow.upright .page{padding:0}#follow.upright .turn,#follow.upright .read{height:44px;min-height:44px}.upright .graph button{min-height:48px}.upright .graph{--dot:22px;--gap:20px}.upright .graph .face{margin-top:6px}.upright .what{padding:4px 0}.upright .read svg:last-child{display:none}}
 @media(max-width:600px){#follow.upright,.open.following #follow.upright{left:0;right:0;top:auto;bottom:var(--foot);width:auto;height:56vh;height:56dvh}#follow.upright.sky{height:auto;top:72px}#follow.upright header{padding:10px 56px 8px 16px}#follow.upright .page{max-height:none;padding:0}}
 .following:has(#follow.upright) #head .sub{display:none}
+.following:not(.walking) #ways{display:none} /* 切换条只在走的时候要用，整章页底下有按钮，别压住 */
