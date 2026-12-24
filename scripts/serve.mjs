@@ -13,5 +13,5 @@ http.createServer(async (req, res) => { await busy; let name; try { name = decod
   const top = name.startsWith(base + 'level/') && !name.endsWith('.js') ? path.join(root, 'level') : out; /* 关卡数据太大，不复制，直接从克隆读 */ let file = path.resolve(top === out ? out : root, name.slice(base.length)); if (file !== out && !file.startsWith(top + path.sep)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) { if (!name.endsWith('/')) { res.writeHead(302, { Location: encodeURI(name) + '/' }); return res.end(); } file = path.join(file, 'index.html'); }
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end('404'); }
-  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).pipe(res);
+  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).on('error', () => res.destroy()).pipe(res); // 正好赶上重做，文件被换掉了
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}${base}`));

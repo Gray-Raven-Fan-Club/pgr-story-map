@@ -11,7 +11,7 @@ const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'
 const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm2?|far|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
 const PICS = new Set(['public/geo/field.webp', 'public/geo/field2.webp', 'public/geo/field3.webp', 'public/data/art.webp']), BINS = new Set(['public/geo/height.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
-  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/(night|sand|paper)-[a-z]+\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
+  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/((night|sand|paper)-[a-z]+|inside)\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
   else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
   ok(!/\.(lvl|avif|tar)$/i.test(f), `整关模型不进仓库，见 docs/关卡.md：${f}`);
   if (/^(local|private)\//.test(f)) bad.push(`local 和 private 只放在本机，模型要公开请放 public/lm：${f}`);
