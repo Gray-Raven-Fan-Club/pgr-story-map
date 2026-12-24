@@ -15,6 +15,9 @@ export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = hr
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
 export const readUrl = n => READER && n?.movie ? `${READER}/movie/${n.movie}?mode=theater` : null;
 
+// 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
+addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && matchMedia('(pointer: coarse)').matches && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
+
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
 
