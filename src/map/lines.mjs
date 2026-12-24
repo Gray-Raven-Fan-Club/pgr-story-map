@@ -8,12 +8,13 @@ export const apart = g => /往事|过去|旧事|的未来|另一世界/.test(g.w
 
 // pic(i) 第几拨人的头像；key(s) 这一站是哪一处；jump(s) 跳到这一站
 export function lines({ pic, key, jump }) {
-  const node = el('div', 'lines'), belt = node.appendChild(el('div', 'belt')); node.setAttribute('role', 'slider'); node.setAttribute('aria-label', '剧情先后，拖动跳到别的站'); node.tabIndex = 0;
+  const tag = el('p', 'where'), node = el('div', 'lines'), belt = node.appendChild(el('div', 'belt')); node.setAttribute('role', 'slider'); node.setAttribute('aria-label', '剧情先后，拖动跳到别的站'); node.tabIndex = 0;
   let groups = [], cols = [], W = 0, cw = 0, ys = [], heads = [], clip = null, dots = [], shift = 0, only = null, row = 0, posed = null;
   const PAD = 24, X = c => PAD + c * cw, at = (i, c) => { const a = clamp(Math.floor(c), 0, cols.length - 1), b = Math.min(cols.length - 1, a + 1), u = c - a, e = u * u * (3 - 2 * u); return ys[i][a] + (ys[i][b] - ys[i][a]) * e; };
   // 每一列上，同在一处的几拨人靠到最上面那条线旁边
   const spread = () => { const now = groups.map(() => null); ys = groups.map(() => []); const first = groups.map((_, i) => cols.findIndex(s => s.i === i)), last = groups.map((_, i) => cols.findLastIndex(s => s.i === i)); cols.forEach((s, c) => { now[s.i] = s; const by = new Map(); groups.forEach((g, i) => { ys[i][c] = 16 + i * row; if (now[i] && !apart(g) && c >= first[i] && c <= last[i]) { const k = key(now[i].stops[0]); by.set(k, [...by.get(k) || [], i]); } }); for (const is of by.values()) is.forEach((i, n) => { ys[i][c] = 16 + is[0] * row + n * 7; }); }); return [first, last]; };
-  const api = { node, get cols() { return cols; },
+  const api = { node, tag, // tag：拖的时候手会挡住卡片，在画面上写明拖到了谁、哪一站
+     get cols() { return cols; },
     // 重新排：all 是按先后排好的所有站
     set(gs, all, solo) { groups = gs; cols = all; only = solo; clip = posed = null; },
     lay() { W = node.clientWidth; if (!W || !cols.length) return; row = groups.length > 1 ? innerHeight < 560 ? 23 : 19 : 0; cw = clamp((W - PAD * 2) / Math.max(1, cols.length - 1), 17, 60); const [first, last] = spread(), H = 34 + (groups.length - 1) * row, w = Math.ceil(PAD * 2 + cw * (cols.length - 1)); node.style.height = H + 'px'; belt.style.width = w + 'px';
@@ -26,8 +27,8 @@ export function lines({ pic, key, jump }) {
       groups.forEach((g, i) => { const t = only == null || i === only ? T[i] : cols.reduce((n, s, j) => n + (s.i === i && j <= c + .01), -1), mine = cols.filter(s => s.i === i), k0 = clamp(Math.floor(t), 0, mine.length - 1), k1 = Math.min(mine.length - 1, k0 + 1), v = Math.max(0, t) - k0, h = cols.indexOf(mine[k0]) + (cols.indexOf(mine[k1]) - cols.indexOf(mine[k0])) * v, f = heads[i]; f.style.transform = `translate(${X(h).toFixed(1)}px,${at(i, h).toFixed(1)}px)`; f.classList.toggle('live', i === who); f.classList.toggle('idle', t < 0); });
       const w = belt.offsetWidth; shift = w > W ? clamp(X(c) - W / 2, 0, w - W) : 0; belt.style.transform = `translateX(${-shift}px)`; node.setAttribute('aria-valuetext', (b && u > .5 ? b : a).name); } };
   // 手指按住拖：先看横的位置。只看一拨人时，点到别人的线就换成看他
-  let id = null, was = null, held = 0; const near = e => { const r = node.getBoundingClientRect(), x = e.clientX - r.left + held, y = e.clientY - r.top; let c = clamp(Math.round((x - PAD) / cw), 0, cols.length - 1), s = cols[c]; if (only != null && s?.i !== only) { const mine = cols.map((q, j) => [q, Math.abs(X(j) - x) + (q.i === only ? 0 : Math.abs(ys[q.i][j] - y) < row / 2 && was == null ? 8 : 1e4)]); s = mine.sort((a, b) => a[1] - b[1])[0][0]; } return s; };
-  const to = e => { const s = near(e); if (s && s !== was) { was = s; jump(s); } };
-  node.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; node.setPointerCapture(id); was = null; held = shift; to(e); }); node.addEventListener('pointermove', e => { if (id === e.pointerId) to(e); }); for (const n of ['pointerup', 'pointercancel']) node.addEventListener(n, e => { if (id === e.pointerId) id = null; });
+  let id = null, was = null, held = 0, gone = 0; const near = e => { const r = node.getBoundingClientRect(), x = e.clientX - r.left + held, y = e.clientY - r.top; let c = clamp(Math.round((x - PAD) / cw), 0, cols.length - 1), s = cols[c]; if (only != null && s?.i !== only) { const mine = cols.map((q, j) => [q, Math.abs(X(j) - x) + (q.i === only ? 0 : Math.abs(ys[q.i][j] - y) < row / 2 && was == null ? 8 : 1e4)]); s = mine.sort((a, b) => a[1] - b[1])[0][0]; } return s; };
+  const to = e => { const s = near(e); if (s && s !== was) { was = s; tag.replaceChildren(el('span', '', s.who), el('b', '', s.name)); jump(s); } };
+  node.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; node.setPointerCapture(id); was = null; held = shift; to(e); clearTimeout(gone); }); node.addEventListener('pointermove', e => { if (id === e.pointerId) { to(e); tag.classList.add('in'); } }); for (const n of ['pointerup', 'pointercancel']) node.addEventListener(n, e => { if (id === e.pointerId) { id = null; gone = setTimeout(() => tag.classList.remove('in'), 500); } });
   return api;
 }
