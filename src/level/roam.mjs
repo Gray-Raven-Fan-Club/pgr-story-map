@@ -7,13 +7,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, F
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, RISE = { Space: 1, KeyE: 1, KeyQ: -1, KeyC: -1 };
 export function roam({ c, ui, touch, height, exit }) {
   ui.insertAdjacentHTML('beforeend', '<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="上升">升</button><button aria-label="下降">降</button></div>');
-  const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), shove = new Vector3(), way = new Vector3();
+  const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), shove = new Vector3(), way = new Vector3(), spot = new Vector3();
   const R = { on: false, body: null, yaw: 0, pitch: 0, fov: FOV, wide: FOV, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
   let pads = new Map(), walk = null, pinch = null, push = 0, tipT = 0, tapped = 0, unlocked = -1e9, born = 0, told = false, stuck = 0, hinted = -1e9;
   const say = (t, s = 6) => { tip.textContent = t; tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
   const help = s => say(touch() ? '左边按住走，右边拖动看，双指张合前后移动' : '点一下画面看四周，WASD 走，Shift 跑，空格升 Q 降，滚轮拉近，Esc 回地图，H 再看提示', s);
-  // 按着方向却走不动：说清楚是到边了，还是被挡住了、怎么过去
-  const nudge = (b, dt, l, x0, z0, rise) => { const gone = Math.hypot(b.eye.x - x0, b.eye.z - z0), top = rise > 0 && b.fly && b.edge && Math.abs(b.v.y) < 1; stuck = top || l > .5 && gone < dt * .4 ? stuck + dt : 0; if (stuck < .5 || performance.now() - hinted < 9000 || !b.edge && b.fly) return; stuck = 0; hinted = performance.now(); told = true; say(b.edge ? '到这一关的边上了' : touch() ? '前面走不过去，按住“升”飞过去' : '前面走不过去，按住空格飞过去', 4); };
+  // 按着方向却走不动：说清楚是到边了，还是被挡住了、怎么过去。看半秒里一共挪了多远，贴着墙时原地的细微抖动不算在走
+  const nudge = (b, dt, l, rise) => { const want = l > .5 || rise && b.fly; if (!want || b.air || b.eye.distanceTo(spot) > .35) { spot.copy(b.eye); stuck = 0; return; } stuck += dt; if (stuck < .6 || performance.now() - hinted < 6000) return; stuck = 0; hinted = performance.now(); told = true; const up = touch() ? '“升”' : '空格';
+    say(b.edge ? '到这一关的边上了' : !b.fly ? `前面走不过去，按住${up}飞过去` : rise > 0 ? '头顶有东西挡着，往后退一点再升' : `前面有东西挡着，按住${up}再高一点，或换个方向`, 4); };
   // 松开所有按住的东西。切到后台、失焦、退出时都走这里
   const release = () => { R.held.clear(); pads.clear(); walk = pinch = null; push = 0; R.lifts = 0; stick.hidden = true; for (const b of lift.children) b.classList.remove('on'); }, unlock = () => { if (R.locked) document.exitPointerLock(); };
   const turn = (dx, dy, k = 1) => { const f = 2 * Math.tan(R.fov * Math.PI / 360) / height() * k; R.yaw += dx * f; R.pitch = clamp(R.pitch + dy * f, -LOOK, LOOK); };
@@ -45,7 +46,7 @@ export function roam({ c, ui, touch, height, exit }) {
   R.frame = dt => { const b = R.body; let x = 0, y = 0, rise = R.lifts, fast = R.held.has('ShiftLeft') || R.held.has('ShiftRight'); for (const k of R.held) { if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } if (RISE[k]) rise += RISE[k]; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (walk) { x += walk.x; y += walk.y; fast ||= walk.run; }
     const s = (fast ? RUN : WALK) * (b.fly ? 1.7 : 1), sn = Math.sin(R.yaw), cs = Math.cos(R.yaw); wish.set((x * cs - y * sn) * s, 0, (-x * sn - y * cs) * s); b.fast = fast;
     q.setFromEuler(E.set(R.pitch, R.yaw, 0)); let mv = null; if (Math.abs(push) > 1e-3) { const g = push * (1 - Math.exp(-dt * 10)); push -= g; way.set(0, 0, -1).applyQuaternion(q); if (!b.fly && Math.abs(way.y) < .55) way.setY(0).normalize(); mv = shove.copy(way).multiplyScalar(clamp(g, -.6, .6)); }
-    const x0 = b.eye.x, z0 = b.eye.z; b.step(dt, wish, clamp(rise, -1, 1), mv); if (dt > 0) nudge(b, dt, Math.hypot(wish.x, wish.z), x0, z0, rise); R.fov += (R.wide - R.fov) * (1 - Math.exp(-dt * 12)); };
+    b.step(dt, wish, clamp(rise, -1, 1), mv); if (dt > 0) nudge(b, dt, Math.hypot(wish.x, wish.z), rise); R.fov += (R.wide - R.fov) * (1 - Math.exp(-dt * 12)); };
   return R;
 }
 export { FOV, EYE };
