@@ -9,7 +9,8 @@
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs",
-    "test:browser": "node scripts/test-browser.mjs"
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:model": "node scripts/model/test.mjs"
   },
   "dependencies": { "three": "0.188.0", "three-mesh-bvh": "0.10.1" },
   "devDependencies": { "esbuild": "0.28.2" },
