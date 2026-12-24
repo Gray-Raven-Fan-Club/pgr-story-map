@@ -24,7 +24,7 @@ jobs:
       - run: npm ci --ignore-scripts && node node_modules/esbuild/install.js
       - run: npm run check
       - run: node scripts/levels.mjs
-      - run: node scripts/build.mjs --base=/pgr-story-map/ --levels
+      - run: node scripts/build.mjs --base=/pgr-story-map/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist, include-hidden-files: true }
