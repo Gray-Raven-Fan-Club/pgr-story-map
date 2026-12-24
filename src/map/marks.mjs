@@ -1,9 +1,9 @@
 // 玩家自己标位置：选一个地点，在地图上点出觉得它该在的位置，它的模型就立到那里。
 // 正文没写在哪里的、已经在图上的都能标。已经在图上的，原来那座留在原位，标上“原位置”，两处之间连一条线；新立的只是副本，m.byId 里始终是原来那座。
-// 只存在这个浏览器里（localStorage）。要给别人看就复制链接，写法在 marks-text.mjs。
-import { el, btn, icon, copy, say, look, small, tall } from '../shared/shell.mjs';
+// 只存在这个浏览器里（localStorage）。要给别人看就复制链接，或者复制成文字贴到群里，两种写法都在 marks-text.mjs。
+import { el, btn, icon, copy, say, look, small, tall, GROUP } from '../shared/shell.mjs';
 import { clamp } from './engine.mjs';
-import { fix, inside, read, write, km, about, degrees } from './marks-text.mjs';
+import { fix, inside, read, write, km, about, degrees, text } from './marks-text.mjs';
 const KEY = 'pgr-map-marks', INK = { night: ['#ffd83a', 'rgba(5,9,22,.8)'], sand: ['#fff', 'rgba(9,24,26,.75)'], paper: ['#0a0b0d', 'rgba(255,255,255,.95)'] }[look];
 // 副本从原来那座抄这几样；模型、位置、换到了哪一处都是它自己的。
 const SAME = ['name', 'full', 'kind', 'desc', 'first', 'lm', 'turn', 'k', 'light', 'dim', 'lift', 'stage', 'note'];
@@ -53,10 +53,13 @@ export function marking({ m, all, dark, visible, ui }) {
   const shared = h => { const list = read(h, known).filter(([id]) => !dark(all.get(id))); if (!list.length) { say('这个链接里没有能看的标注'); return false; } const same = ([id, la, lo]) => { const a = mine.get(id); return a && a[0] === la && a[1] === lo; }; theirs = list.every(same) ? null : new Map(list.map(([id, ...a]) => [id, a])); cancel(); sync();
     if (list.length === 1) card(list[0][0]); else { const at = list.map(([id]) => on.get(id)).filter(p => p?.x != null); if (at.length) fit(at); } return true; };
 
+  // 整张地图的标注写成一段文字，贴到群里，scripts/marks-table.mjs 能读回来
+  const whole = () => text([...mine].map(([id, at]) => { const src = all.get(id); return { id, name: src.name, old: placed(id) ? [src.lat, src.lon] : null, at }; }), link(rows(mine)));
+
   // 左边“标注”面板的内容
   const panel = () => { const q = el('input', 'field'), out = el('div', 'evs'); q.type = 'search'; q.placeholder = '找一个地方'; q.setAttribute('aria-label', '找一个地方'); q.autocomplete = 'off';
     const row = (id, p) => btn('hit', '', () => mine.has(id) && on.has(id) ? card(id) : begin(id), icon(mine.has(id) ? 'map-pin' : 'map-pin-plus'), el('span', '', el('b', '', p.name), el('small', '', p.desc || ''))), part = (t, a) => a.length ? [el('section', '', el('h3', '', t), ...a)] : [];
-    const fill = () => { const v = q.value.trim().toLowerCase(), ps = [...all].filter(([, p]) => !dark(p) && (!v || p.name.toLowerCase().includes(v))), got = ps.filter(([id]) => mine.has(id)), rest = ps.filter(([id]) => !mine.has(id)); out.replaceChildren(...part('你标过的', [...got.length && !v ? [el('div', 'views send', btn('', '', () => copy(link(rows(mine)), '链接已复制，发给别人就能看到你标的位置'), icon('link-simple'), '复制链接'))] : [], ...got.map(a => row(...a))]), ...part('正文没写在哪里', rest.filter(([id]) => !placed(id)).map(a => row(...a))), ...part('已经在图上，觉得位置不对', rest.filter(([id]) => placed(id)).map(a => row(...a)))); if (!out.children.length) out.append(el('p', 'none', '没找到。换个短一点的词试试。')); };
+    const fill = () => { const v = q.value.trim().toLowerCase(), ps = [...all].filter(([, p]) => !dark(p) && (!v || p.name.toLowerCase().includes(v))), got = ps.filter(([id]) => mine.has(id)), rest = ps.filter(([id]) => !mine.has(id)); out.replaceChildren(...part('你标过的', [...got.length && !v ? [el('div', 'views send', btn('', '', () => copy(whole(), '标注已复制，可以直接贴到群里'), icon('copy'), '复制整张地图的标注'), btn('', '', () => copy(link(rows(mine)), '链接已复制，发给别人就能看到你标的位置'), icon('link-simple'), '复制链接')), el('p', 'hint', `想让地图照着改，就把整张地图的标注贴到 QQ 群 ${GROUP}。`)] : [], ...got.map(a => row(...a))]), ...part('正文没写在哪里', rest.filter(([id]) => !placed(id)).map(a => row(...a))), ...part('已经在图上，觉得位置不对', rest.filter(([id]) => placed(id)).map(a => row(...a)))); if (!out.children.length) out.append(el('p', 'none', '没找到。换个短一点的词试试。')); };
     q.oninput = fill; fill(); return [q, out]; };
 
   return { begin, cancel, tap, card, shared, panel, sync, has: id => mine.has(id), ids: () => [...all.keys()], can: id => all.has(id) && !dark(all.get(id)), get placing() { return placing; }, get list() { return [...on.values()]; }, redraw() { for (const p of on.values()) { p.show = visible(p); for (const o of [p.mesh, p.base]) if (o) o.visible = p.show; } sync(); }, drop };
