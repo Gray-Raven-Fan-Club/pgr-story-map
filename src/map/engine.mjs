@@ -239,7 +239,7 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
     for (const f of frame) f(dt); };
   let run = requestAnimationFrame(function loop(t) { run = requestAnimationFrame(loop); tick(t); });
   return { X, gl, small, surface, center: () => new T.Vector3(cur.x, gy + lift(cur), cur.z), S, geo, board, rest, lms, sharp: lms.sharp, cam, cur, goal, HOME, vw, places: spots, U, scene, world, height, ground, at, back, project, pick, aim, frame, resize, keep, view,
-    fly, land, get flying() { return !!leg; },
+    fly, land, arc, hold(o) { leg = null; Object.assign(goal, o); keep(goal); Object.assign(cur, goal); }, get flying() { return !!leg; },
     go(to, r = 2.2) { drop(); Object.assign(goal, 'x' in to ? { up: 0 } : {}, to); goal.az = cur.az + ((goal.az - cur.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; keep(goal); rate = r; }, move(r = 9) { drop(); keep(goal); rate = r; },
     start() { intro.on = true; intro.t = 0; U.uRise.value = 0; Object.assign(cur, HOME, { dist: HOME.dist * 1.12, pol: .05 }); Object.assign(goal, HOME); rate = .9; }, settle() { if (leg) leg.cam = false; land(); intro.on = false; intro.t = 1; U.uRise.value = 1; Object.assign(cur, goal); off = view.off; down = view.down; gy = Math.max(0, ground(cur.x, cur.z)); place(); tick(performance.now()); }, async change(p, o) { const n = await lms.change(p, o); if (n) pose(p, n.h, n.foot); return !!n; }, info: () => gl.info.render,
     // 玩家标上去的地标：放上、撤掉。p 要有 r，地面上的写 lat、lon，别的图上的写 x、z；没有 lm 的只占个位置，标记由文字层画

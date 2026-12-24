@@ -2,6 +2,7 @@ import { open, clamp } from './engine.mjs';
 import { ink } from './labels.mjs';
 import { trail, COLORS } from './trail.mjs';
 import { walk } from './walk.mjs';
+import { tour } from './tour.mjs';
 import { panels } from './panels.mjs';
 import { marking } from './marks.mjs';
 import { places as markable } from './marks-text.mjs';
@@ -98,7 +99,10 @@ const give = () => el('details', 'give', el('summary', '', icon('cube'), '提供
 // 点缩略图开的小卡片：这是哪里，能看模型就去看，不知道在哪的能标位置，没有模型的能提供模型
 const peek = (s, close) => { const p = spotOf(s), own = m.other.get(s.id), key = keyOf(s), can = pins?.can(key), had = pins?.has(key), on = own?.on, back = route.hash, away = p?.pic; return [el('p', 'eye', m.where(s)), el('h2', '', s.name), own?.desc ? el('p', 'body', own.desc) : '', s.at ? el('p', 'why', stops[s.sid]?.why || '') : on && on !== 'lost' ? '' : el('p', 'why', own?.why || '原作没写在哪里。'),
   el('div', 'views', can && (!on || on === 'lost') && !s.at ? btn('main', '', () => { close(); pins.begin(key, { back }); }, icon('map-pin-plus'), had ? '换个位置' : '标位置') : '', away ? btn('', '', () => goTo(p), icon('cube'), p === own ? '看模型' : '看' + p.name) : ''), away ? '' : give()]; };
-const steps = walk({ m, line, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ui: { faces: d.faces, shot: m.shot, where: m.where, label: s => s.name, peek, moved: () => shift(false), whole: () => route.whole(true), name: () => followed ? '看整章' : '看全部', at() { hash(route.hash); if (walker) panel.mark(steps.now.event); },
+// 样片：?way= 换走法，只为比较
+const WAYS = [['swipe', '滑卡片'], ['read', '往下读'], ['tap', '点着看'], ['old', '上一版']], way = WAYS.find(w => w[0] === (new URLSearchParams(location.search).get('way') || sessionStorage.getItem('pgr-way')))?.[0] || 'old', sampling = !!(new URLSearchParams(location.search).get('way') || sessionStorage.getItem('pgr-way')); if (sampling) sessionStorage.setItem('pgr-way', way); // 网址里写了 ?way= 才进样片，平时还是原来的走法
+const picAt = new Map(follow.flatMap(c => c.groups.flatMap(g => g.stops)).filter(s => s.pic && s.id).map(s => [s.id, s.pic]));
+const steps = (way === 'old' ? walk : tour)({ m, way, line, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ui: { faces: d.faces, title: () => followed ? followed.name : walker, pic: s => { const q = s.stops[0], h = q.pic || picAt.get(q.id); return h ? BASE + 'scenes/' + h + '.webp' : m.shot(q); }, shot: m.shot, where: m.where, label: s => s.name, peek, moved: () => shift(false), whole: () => route.whole(true), name: () => followed ? '看整章' : '看全部', at() { hash(route.hash); if (walker) panel.mark(steps.now.event); },
   mine(s) { const q = s.stops[0], p = m.byId.get(q.id); if (p?.x != null) return ''; return m.mine(keyOf(q)) ? '这里是你标的位置' : q.at ? '在' + nameOf(q.at) + '里' : ''; },
   next() { const n = followed && follow[follow.indexOf(followed) + 1]; return n ? () => route.chapter(n.id) : null; }, stop() { route.stop(); forget(); } } }); { const mv = m.move; m.move = r => { steps.free(); mv(r); }; }
 let marks = null, pins = null; const panel = panels({ d, m, marks: () => pins, show, route, follow, layers, redraw, moved: shift }); redraw(); d.onRead(() => { redraw(); if (picked) closeCard(); { const n = steps.on ? steps.mark : '@0'; if (followed) route.chapter(followed.id, true, n); else if (walker) route.person(walker, n, true); }; panel.refresh(); });
@@ -146,3 +150,5 @@ if (page === 'time' && !small) panel.open('events'); shift(); const saved = sess
 if (still) { await m.rest; openHash(true); if (saved) Object.assign(m.goal, JSON.parse(saved)); await new Promise(r => requestAnimationFrame(r)); if (followed && !steps.on) line.fit(); m.settle(); await m.sharp(); names.draw(5); names.draw(5); } else { if (calm) m.settle(); else m.start(); if (location.hash) setTimeout(openHash, 250); }
 addEventListener('hashchange', () => openHash());
 Object.assign(window, { dive, map: m, steps, showPlace: (id, v) => { const p = m.byId.get(id); show.place(p, true, p.views?.find(o => o.id === v) || null); }, route, panel, line, marking: pins }); document.documentElement.dataset.ready = '1';
+// 样片切换条，选定以后删掉
+if (sampling) { const pick = document.body.appendChild(el('nav', '')); pick.id = 'ways'; pick.append(el('span', '', '只用来比较'), ...WAYS.map(([k, t]) => { const b = btn('', '', () => { sessionStorage.setItem('pgr-way', k); const u = new URL(location.href); u.searchParams.set('way', k); if (k === way) return; location.href = u.href; }, t); b.setAttribute('aria-pressed', k === way); return b; })); }
