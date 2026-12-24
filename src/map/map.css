@@ -171,8 +171,8 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .both{display:flex;align-items:stretch;margin:0 -24px}.more .both .hit{flex:1;width:auto;min-width:0;margin:0;padding-right:8px}.both .go{display:flex;align-items:center;gap:6px;flex:none;padding:0 24px 0 12px;font-size:14px;color:var(--s-acc)}.both .go:hover,.more>.hit:hover{background:var(--s-hover)}.both .go svg{font-size:18px}.go svg:last-child,.read svg:last-child,.hit svg:last-child:not(:first-child){font-size:14px}.hit svg:last-child:not(:first-child){margin:4px 0 0 auto;color:var(--s-soft)}.read svg{font-size:18px}.prose .site{color:var(--s-acc);text-decoration:none}
 
 /* 玩家自己标位置 */
-#marking { position: fixed; left: calc((100vw + var(--rail)) / 2); bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; z-index: 6; max-width: calc(100vw - var(--rail) - 24px); }
-#marking[hidden] { display: none; }
+#marking { position: fixed; left: calc((100vw + var(--rail)) / 2); bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; z-index: 6; width: max-content; max-width: calc(100vw - var(--rail) - 24px); }
+#marking[hidden] { display: none; } #marking .seg { flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; } #marking .seg button { min-height: 40px; padding: 0 12px; } #marking:has(.seg) { padding-left: 12px; } #marking .seg + span { min-width: 9em; } .placing .maps { visibility: hidden; }
 #marking button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--s-line); }
 #marking .main { background: var(--btn); color: var(--btn-ink); border-color: transparent; } [data-look=night] #marking .main { background: #ffd83a; color: #14100a; }
 .placing #ink { cursor: crosshair !important; }
@@ -180,7 +180,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .ask:hover { background: var(--s-hover); } .ask svg { flex: none; font-size: 20px; color: var(--s-acc); }
 #card .sure + .why + .views { margin-top: 12px; } .send { padding: 0 22px; } .send button { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 @media (max-height: 560px) { #rail:has([data-n=marks]) .skin { display: none; } #marking { bottom: 64px; padding: 6px 8px 6px 14px; } .open #marking { left: calc((100vw - 322px + var(--rail)) / 2); max-width: calc(100vw - var(--rail) - 338px); } }
-@media (max-width: 600px) and (orientation: portrait) { #marking { left: 12px; right: 12px; bottom: calc(var(--foot) + 68px); max-width: none; transform: none; justify-content: space-between; } #marking button { min-height: 44px; } .open #marking { display: none; } }
+@media (max-width: 600px) and (orientation: portrait) { #marking { left: 12px; right: 12px; bottom: calc(var(--foot) + 68px); width: auto; max-width: none; transform: none; justify-content: space-between; } #marking button, #marking .seg button { min-height: 44px; } #marking:has(.seg) { flex-wrap: wrap; } #marking .seg { width: 100%; } #marking .seg button { flex: 1 0 auto; padding: 0 8px; } #marking .seg + span { flex: 1; } .open #marking { display: none; } }
 
 /* 一站一站走。a 底部小条，b 边上站牌，c 字幕 */
 .walking #follow{display:none}.walking.texted #follow{display:grid;z-index:7}.walking.texted #walk,.walking.open #walk,.walking.open #isle,.walking.panelled #walk{visibility:hidden}.walking #tools,.walking #where,.walking #compass,.walking #head .seg,.walking #head .sub,.walking #head .maps,.walking #head .eye{visibility:hidden}.walking #head h1{font-size:22px;text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}

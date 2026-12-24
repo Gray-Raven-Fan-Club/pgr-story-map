@@ -2,11 +2,12 @@
 // 一个文件算一个人，文件名就是名字。里面夹着聊天、贴了好几段都行，同一处写了几次以最后一次为准。只打印，不改 public/data。
 import fs from 'node:fs';
 import path from 'node:path';
-import { parse, read, km, about, degrees } from '../src/map/marks-text.mjs';
+import * as T from '../src/map/marks-text.mjs';
+const { parse, read, km, about, where, full, on } = T;
 const root = path.resolve(import.meta.dirname, '..'), J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 
-// 能标的地点，和网页上是同一批：图上除了大区和海以外的，加上位置不详的
-export function places() { const earth = J('earth'), info = new Map([...earth, ...J('other')].map(p => [p.id, p])), out = new Map(); for (const b of J('boards').lost.places) out.set(b.id, { name: b.name || info.get(b.of || b.id).name, old: null }); for (const p of earth) if (p.lat != null && !/region|sea/.test(p.kind)) out.set(p.id, { name: p.name, old: [p.lat, p.lon] }); return out; }
+// 能标的地点，和网页上是同一批
+export const places = () => T.places({ earth: J('earth'), other: J('other'), boards: J('boards'), route: J('route'), stops: fs.existsSync(path.join(root, 'public/data/stops.json')) ? J('stops') : {} });
 // 记事本存的可能是 UTF-8、UTF-16 或 GBK
 export function decode(buf) { if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf); try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('gb18030').decode(buf); } }
 
@@ -21,7 +22,10 @@ export function person(text, all) { const marks = new Map(), odd = [], notes = [
 
 const cell = s => String(s).replace(/\|/g, '\\|');
 export function table(people, all) { const by = new Map(), out = []; for (const { who, marks } of people) for (const [id, at] of marks) by.set(id, [...by.get(id) || [], { who, at }]);
-  const rows = [...by].map(([id, ms]) => { const { name, old } = all.get(id); let far = null; for (const a of ms) for (const b of ms) if (a !== b) far = Math.max(far ?? 0, km(a.at, b.at)); return { n: ms.length, id, cells: [`${name}（${id}）`, old ? `${degrees(...old)}（${old.join(', ')}）` : '没有', ms.map(m => `${cell(m.who)}：${degrees(...m.at)}（${m.at.join(', ')}）${old ? `，离现在${about(km(old, m.at))}` : ''}`).join('<br>'), far == null ? '只有一个人' : `最多${about(far)}`, `${ms.length} 人`] }; }).sort((a, b) => b.n - a.n || (a.id < b.id ? -1 : 1));
+  const spot = at => `${where(at)}（${at[0]}, ${at[1]}）`, gap = (old, at) => !old ? '' : on(old) !== on(at) ? '，和现在不在同一张图上' : on(at) === 'earth' ? `，离现在${about(km(old, at))}` : '';
+  // 只有都标在地面上才算公里，别的图上的摆放不代表真实远近
+  const apart = ms => { const ks = new Set(ms.map(m => on(m.at))); if (ms.length < 2) return '只有一个人'; if (ks.size > 1) return '标在不同的图上'; if (!ks.has('earth')) return '标在同一张图上'; return '最多' + about(Math.max(...ms.flatMap(a => ms.map(b => km(a.at, b.at))))); };
+  const rows = [...by].map(([id, ms]) => { const e = all.get(id); return { n: ms.length, id, cells: [`${full(e)}（${id}）`, e.at ? spot(e.at) : '没有', ms.map(m => `${cell(m.who)}：${spot(m.at)}${gap(e.at, m.at)}`).join('<br>'), apart(ms), `${ms.length} 人`] }; }).sort((a, b) => b.n - a.n || (a.id < b.id ? -1 : 1));
   out.push('| 地点 | 现在位置 | 各人标的位置 | 互相差多远 | 几个人标了 |', '| --- | --- | --- | --- | --- |', ...rows.map(r => `| ${r.cells.join(' | ')} |`)); if (!rows.length) out.push('', '一处标注都没认出来。');
   const notes = people.flatMap(p => p.notes.map(t => `- ${p.who}：${t}`)), odd = people.flatMap(p => p.odd.map(o => `- ${p.who} 第 ${o.n} 行，${o.why}：\`${o.line.replace(/`/g, "'").slice(0, 160)}\``));
   if (notes.length) out.push('', '要看一眼的：', '', ...notes); if (odd.length) out.push('', '没认出来的行：', '', ...odd); return out.join('\n'); }
