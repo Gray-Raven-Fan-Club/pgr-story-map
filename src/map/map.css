@@ -98,15 +98,15 @@ body.dive > #ink { opacity: 0; }
 body.dive > #ink { cursor: default; touch-action: none; }
 #dive { position: fixed; inset: 0; z-index: 60; pointer-events: none; color: #fff; font: 15px/1.5 inherit; }
 #dive [hidden] { display: none !important; }
-/* 正在打开关卡：中间一张小卡片，环分三段，一段一步 */
-#dive .wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 236px; display: grid; justify-items: center; padding: 22px 18px 14px; color: var(--s-ink); text-align: center; pointer-events: auto; animation: come .3s .12s both; }
-#dive .ring { position: relative; width: 104px; height: 104px; margin-bottom: 14px; }
+/* 正在打开关卡：底下一张小卡片，不挡住往前推的画面。环分三段，一段一步。卡片自己不接触摸，手指落在上面照样能捏合 */
+#dive .wait { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(390px, calc(100vw - 24px)); box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 20px; padding: 16px 18px 16px 24px; color: var(--s-ink); animation: come .3s .25s both; }
+#dive .ring { position: relative; width: 64px; height: 64px; grid-row: 1 / 4; }
 #dive .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 5; overflow: visible; }
 #dive .bed { stroke: var(--s-hover); }
 #dive .done path { stroke: var(--s-acc); transition: stroke-dasharray .3s; }
-#dive .ring .logo { position: absolute; inset: 29px; width: auto; height: auto; margin: 0; animation: beat 1.8s ease-in-out infinite; }
-#dive .turn { position: absolute; inset: -13px; will-change: transform; animation: turn 5s linear infinite; }
-#dive .turn::before, #dive .turn::after { content: ""; position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: var(--s-acc); }
+#dive .ring .logo { position: absolute; inset: 18px; width: auto; height: auto; margin: 0; animation: beat 1.8s ease-in-out infinite; }
+#dive .turn { position: absolute; inset: -9px; will-change: transform; animation: turn 5s linear infinite; }
+#dive .turn::before, #dive .turn::after { content: ""; position: absolute; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; background: var(--s-acc); }
 #dive .turn::before { top: 0; }
 #dive .turn::after { bottom: 0; background: var(--s-soft); }
 #dive .wait.bad .turn, #dive .wait.bad .logo { animation: none; }
@@ -114,10 +114,12 @@ body.dive > #ink { cursor: default; touch-action: none; }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes beat { 50% { opacity: .45; } }
 #dive .wait b, #dive .go b { font: 400 20px/1.25 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
-#dive .step { margin: 4px 0 0; font-size: 15px; }
+#dive .step { margin: 2px 0 0; font-size: 15px; }
 #dive .wait small { min-height: 20px; font-size: 13px; color: var(--s-soft); font-variant-numeric: tabular-nums; }
-#dive .do { display: flex; gap: 8px; width: 100%; margin-top: 10px; }
-#dive .do button { flex: 1; min-height: 44px; font-size: 15px; background: var(--s-hover); }
+#dive .do { grid-column: 1 / 3; display: flex; gap: 8px; margin-top: 12px; }
+#dive .do button { pointer-events: auto; flex: 1; min-height: 44px; font-size: 15px; background: var(--s-hover); }
+/* 手机横着拿：按钮放到右边，卡片矮一半 */
+@media (max-height: 500px) { #dive .wait { width: max-content; min-width: 390px; max-width: calc(100vw - 24px); bottom: max(12px, env(safe-area-inset-bottom)); grid-template-columns: auto 1fr auto; padding: 10px 12px 10px 20px; } #dive .ring { width: 52px; height: 52px; } #dive .ring .logo { inset: 15px; } #dive .do { grid-column: 3; grid-row: 1 / 4; margin: 0 0 0 8px; } #dive .do button { padding: 0 16px; white-space: nowrap; } }
 #dive .do .again { background: var(--s-acc); color: var(--s-bg); }
 /* 电脑上鼠标没锁定时，画面中间的提示。点它就是点画面 */
 #dive .call { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; padding: 20px 30px 18px; background: rgb(8 10 18 / .72); text-align: center; white-space: nowrap; transition: opacity .2s; animation: come .3s both; }

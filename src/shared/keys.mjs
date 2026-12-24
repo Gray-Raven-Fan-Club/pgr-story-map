@@ -13,6 +13,6 @@ export const LEVEL = {
 // 写在电脑操作表下面的一句提醒
 export const NOTE = 'Ctrl 和空格、Shift 一起按，可能会切换输入法，这时改用 Q 下降。';
 export const MAP = {
-  pc: [{ key: '拖动', text: '移动' }, { key: '滚轮', text: '放大、缩小' }, { key: '右键拖、Shift 拖', text: '转动和倾斜' }, { key: '点地名或模型', text: '看介绍' }, { key: '放大到底，再滚一下', text: '走进关卡', act: 'enter' }, { key: '/', text: '搜索' }, { key: 'N', text: '朝北' }, { key: 'H', text: '看全图' }, { key: 'F', text: '全屏', act: 'full' }, { key: 'Esc', text: '关掉卡片和面板' }],
-  touch: [{ key: '一指拖', text: '移动' }, { key: '两指张合', text: '放大、缩小' }, { key: '两指转', text: '转方向' }, { key: '两指上下', text: '倾斜' }, { key: '点地名或模型', text: '看介绍' }, { key: '放大到底，再张开一次', text: '走进关卡', act: 'enter' }] };
+  pc: [{ key: '拖动', text: '移动' }, { key: '滚轮', text: '放大、缩小' }, { key: '右键拖、Shift 拖', text: '转动和倾斜' }, { key: '点地名或模型', text: '看介绍' }, { key: '对着地标一直滚', text: '走进关卡', act: 'enter' }, { key: '/', text: '搜索' }, { key: 'N', text: '朝北' }, { key: 'H', text: '看全图' }, { key: 'F', text: '全屏', act: 'full' }, { key: 'Esc', text: '关掉卡片和面板' }],
+  touch: [{ key: '一指拖', text: '移动' }, { key: '两指张合', text: '放大、缩小' }, { key: '两指转', text: '转方向' }, { key: '两指上下', text: '倾斜' }, { key: '点地名或模型', text: '看介绍' }, { key: '对着地标一直张开', text: '走进关卡', act: 'enter' }] };
 export const ACT = new Map(LEVEL.pc.flatMap(k => (k.codes || []).map(c => [c, k.act])));
