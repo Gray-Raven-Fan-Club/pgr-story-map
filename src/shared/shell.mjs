@@ -1,4 +1,5 @@
 // 每页共用：左栏、总菜单、三版风格切换、剧情数据、读到哪里。
+import { MORE } from './icons.mjs';
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look;
@@ -6,7 +7,7 @@ export const look = document.documentElement.dataset.look;
 const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
 export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
-const icons = await get('icons');
+const icons = { ...await get('icons'), ...MORE };
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
 export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b.type = 'button'; if (label) { b.title = label; b.setAttribute('aria-label', label); } b.onclick = run; return b; };
@@ -20,6 +21,13 @@ addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target
 
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
+
+// 全屏。苹果手机的浏览器不支持网页全屏，那里 fullBtn 什么都不给。
+// 全屏时请浏览器把 Esc 交给网页（只有 Edge、Chrome 一类支持），先后就由网页定：先松开鼠标，再回地图，再关卡片和面板，都没有了才退出全屏。不支持的浏览器按一下 Esc 会先退出全屏并松开鼠标。
+const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
+export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await navigator.keyboard?.lock?.(['Escape']); } } catch { if (!full.on) say('这个浏览器没让全屏'); } } };
+export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
 
 // 换风格要重搭地图，所以重新打开这一页；离开前由各页把位置记下。
 export const leave = [];

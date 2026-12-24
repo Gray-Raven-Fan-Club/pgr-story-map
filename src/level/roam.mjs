@@ -3,6 +3,7 @@
 //   触屏：左半屏摇杆走，右半屏拖动看，双指张合沿视线前后移动，右下两个按钮升降。
 import { Vector3, Quaternion, Euler } from 'three';
 import { Body, EYE } from './body.mjs';
+import { full } from '../shared/shell.mjs';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, FOV = 55, LOOK = 1.553, STICK = 52;
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, RISE = { Space: 1, KeyE: 1, KeyQ: -1, KeyC: -1 };
 export function roam({ c, ui, touch, height, exit }) {
@@ -37,7 +38,7 @@ export function roam({ c, ui, touch, height, exit }) {
   document.addEventListener('pointerlockchange', () => { if (R.locked) { told = true; pads.clear(); setTimeout(() => R.on && R.locked && hush(), 2500); } else if (R.on) { unlocked = performance.now(); say('鼠标已松开，点画面继续看，再按一次 Esc 回地图', 4); } });
   addEventListener('keydown', e => { if (!R.on || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code, own = document.activeElement?.closest?.('#dive button');
     if (k === 'Tab' || /^F\d/.test(k) || own && (k === 'Enter' || k === 'Space')) { e.stopImmediatePropagation(); return; } eat(e); if (e.repeat) return;
-    if (k === 'Escape') { if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (k === 'KeyH') { if (tip.classList.contains('on')) hush(); else help(8); } else R.held.add(k); }, { capture: true });
+    if (k === 'Escape') { if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (k === 'KeyH') { if (tip.classList.contains('on')) hush(); else help(8); } else if (k === 'KeyF') { if (full.can) full.toggle(); } else R.held.add(k); }, { capture: true });
   addEventListener('keyup', e => { R.held.delete(e.code); if (/^Shift/.test(e.code)) { R.held.delete('ShiftLeft'); R.held.delete('ShiftRight'); } if (R.on) e.stopImmediatePropagation(); }, { capture: true });
   addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   [...lift.children].forEach((b, i) => { const set = v => { R.lifts = v ? i ? -1 : 1 : 0; b.classList.toggle('on', v); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault(); });

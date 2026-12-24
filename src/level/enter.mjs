@@ -4,11 +4,12 @@
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用，只有“回地图”和 Esc 能退出
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
+import { fullBtn } from '../shared/shell.mjs';
 const FOV = 55, D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export function enter(m, c, { levels, url, tex, worker, still = false, body = document.body, code = () => import('./inside.mjs') }) {
   const NEAR = m.board ? 45 : 60, UP = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), quiet = matchMedia('(prefers-reduced-motion: reduce)'), V = a => new T.Vector3(...a);
   const S = { s: 0, goal: 0, walk: false, want: 0, ready: false, fail: '', on: false, leaving: 0, p: null }; let idle = 0, L = null, kit = null, lv = null, solid = null, R = null, saveOff = null, t0 = 0, home = null, homeT = 0, cutting = false, stall = 0, seen = -1, drop = 0, heading = null;
-  const ui = document.createElement('div'); ui.id = 'dive'; ui.innerHTML = '<div class="veil"></div><div class="wait" role="status" hidden><i></i><span></span></div><button class="back" hidden>回地图</button>'; body.append(ui); const [veil, wait, back] = ui.children, bar = wait.firstChild, txt = wait.lastChild;
+  const ui = document.createElement('div'); ui.id = 'dive'; ui.innerHTML = '<div class="veil"></div><div class="wait" role="status" hidden><i></i><span></span></div><button class="back" hidden>回地图</button>'; body.append(ui); const [veil, wait, back] = ui.children, wideBtn = fullBtn('full') || document.createElement('i'); ui.append(wideBtn); const bar = wait.firstChild, txt = wait.lastChild;
   // 正在换到另一处的，等换完再进，免得进错关卡
   const spec = p => p && !p.turning && p.show !== false && p.mesh && levels[p.lm], hot = g => { let best = null, bd = 1.8; for (const p of m.places) if (spec(p)) { const d = Math.hypot(g[0] - p.x, g[1] - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return best; };
   let look, land, mid, endD, pol1, az1; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = FOV; };
@@ -68,7 +69,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     const v = lv.cam, h = A.p.distanceTo(look); v.position.copy(A.p); v.quaternion.copy(A.q); v.fov = A.fov; v.aspect = cam.aspect; v.view = cam.view ? { ...cam.view } : null; v.near = S.walk ? .08 : clamp(h * .02, .08, 4); v.far = Math.max(1200, lv.reach * 2.5 + h); v.updateProjectionMatrix();
     cam.position.copy(toMap(A.p)); cam.quaternion.copy(TQ.setFromAxisAngle(UP, turn())).multiply(A.q); cam.near = Math.max(.02, v.near * k()); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const draw = dt => { const w = S.on && !S.ready || heading && !S.ready; wait.hidden = !w; if (w) { const q = lv ? lv.progress() : 0; bar.style.setProperty('--p', q); txt.textContent = S.fail ? '没打开，再放大一次重试' : q < 1 ? `正在打开关卡 ${Math.round(q * 100)}%` : '正在布置场景'; }
-    const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !S.on || !!S.leaving || S.ready && !inside;
+    const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !S.on || !!S.leaving || S.ready && !inside; wideBtn.hidden = back.hidden;
     if (!S.on || !S.ready || S.s <= 0) return false; const p = S.p;
     govern(dt); lv.size(m.vw.w, m.vw.h, m.gl.getPixelRatio() * pace.scale); const s = S.s, show = smooth(.0, .2, s), sky = S.walk ? 1 : smooth(.32, .5, s), open = smooth(.24, .5, s);
     lv.skyShow.value = sky; lv.post.fin.uniforms.alone.value = sky; lv.clipR.value = open >= 1 ? 1e6 : mix(L.R, lv.reach, open * open); lv.clipY.value = open >= 1 ? -1e6 : L.y0 - .03 * L.R - open * lv.reach;
