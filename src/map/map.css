@@ -149,3 +149,15 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .back:hover, #dive .back:focus-visible, #dive .full:hover, #dive .full:focus-visible { opacity: 1; }
 #dive .full { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; background: rgb(8 10 18 / .5); color: #fff; pointer-events: auto; opacity: .55; transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { body > *, #dive .tip { transition: none; } #dive .turn, #dive .ring .logo { animation: none !important; } }
+
+/* 玩家自己标位置 */
+#marking { position: fixed; left: calc((100vw + var(--rail)) / 2); bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; z-index: 6; max-width: calc(100vw - var(--rail) - 24px); }
+#marking[hidden] { display: none; }
+#marking button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--s-line); }
+#marking .main { background: var(--btn); color: var(--btn-ink); border-color: transparent; } [data-look=night] #marking .main { background: #ffd83a; color: #14100a; }
+.placing #ink { cursor: crosshair !important; }
+.ask { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px; text-align: left; border: 1px dashed var(--s-acc); }
+.ask:hover { background: var(--s-hover); } .ask svg { flex: none; font-size: 20px; color: var(--s-acc); }
+#card .sure + .why + .views { margin-top: 12px; } .send { padding: 0 22px; } .send button { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+@media (max-height: 560px) { #rail:has([data-n=marks]) .skin { display: none; } #marking { bottom: 64px; padding: 6px 8px 6px 14px; } }
+@media (max-width: 600px) and (orientation: portrait) { #marking { left: 12px; right: 12px; bottom: calc(var(--foot) + 68px); max-width: none; transform: none; justify-content: space-between; } #marking button { min-height: 44px; } .open #marking { display: none; } }
