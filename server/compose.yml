@@ -1,0 +1,31 @@
+# 两个容器：door 对外、管待审和开 PR；work 只转格式，断网，也看不到密钥。
+name: pgr-map-upload
+x-safe: &safe
+  image: pgr-map-upload
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+services:
+  door:
+    <<: *safe
+    build: { context: .., dockerfile: server/Dockerfile }
+    command: node server/door.mjs
+    user: "1001:1001"
+    ports: ["127.0.0.1:8788:8788"]
+    volumes: ["../../../state:/state", "../../../jobs:/jobs", "../../../secret:/secret:ro"]
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 512m
+    cpus: 1
+  work:
+    <<: *safe
+    command: node server/work.mjs
+    user: "10002:10002"
+    network_mode: none
+    volumes: ["../../../jobs:/jobs"]
+    tmpfs: ["/tmp:size=768m,mode=1777"]
+    mem_limit: 2500m
+    cpus: 1.5

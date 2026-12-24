@@ -4,14 +4,15 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { MeshoptDecoder as MD } from 'meshoptimizer';
 import { UVK } from './lmfile.mjs';
+import { placeIn } from './place.mjs';
 await MD.ready;
 export const ROOT = path.resolve(import.meta.dirname, '../..'), LM = process.env.LM_DIR || path.join(ROOT, 'public/lm'), EXT = ['.lm2', '.far', '.webp', '.n.webp'];
 export const SIZE = 100; // 取出来的 .glb 里，圆盘半径是 100 米
 export const WORK = process.env.WORK_DIR || path.join(ROOT, 'work'), work = id => path.join(WORK, id), die = t => { console.error('✗ ' + t); process.exit(1); };
 export const args = () => { const a = process.argv.slice(2), o = {}, _ = []; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] == null || a[i + 1].startsWith('--') ? true : a[++i]; else _.push(a[i]); return { _, o }; };
-const J = n => JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data', n + '.json'), 'utf8'));
+const J = n => JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR || path.join(ROOT, 'public/data'), n + '.json'), 'utf8'));
 // 用到这个模型的地点；一座里有几处的，也算上
-export const placeOf = id => { const all = [...J('earth'), ...J('other')], find = p => all.find(o => o.id === (p.of || p.id)) || {}; for (const p of [...J('earth'), ...Object.values(J('boards')).flatMap(b => b.places)]) for (const q of [p, ...(p.views || [])]) if (q.lm === id) { const o = find(p), name = p.name || o.name || p.id; return { ...o, ...p, ...q, name: q === p ? name : `${name} · ${q.name}`, own: /自己建的模型/.test(q.note || '') }; } };
+export const placeOf = id => placeIn({ earth: J('earth'), other: J('other'), boards: J('boards') }, id);
 export const need = id => { if (!/^[a-z0-9-]+$/.test(id || '')) die('要写模型编号，例如 hervoya-station'); return placeOf(id) || die(`地图上没有哪个地点在用 ${id}`); };
 // 读网页用的精细版，还原成一个个点
 export function readLm2(file) { const b = fs.readFileSync(file); if (b.toString('latin1', 0, 4) !== 'LM2 ') die(`${file} 不是 .lm2 文件`); const l = b.readUInt32LE(4), h = JSON.parse(b.subarray(8, 8 + l)), part = k => new Uint8Array(b.subarray(8 + l + h.parts[k][0], 8 + l + h.parts[k][0] + h.parts[k][1])), get = (k, n, w, mode) => { const o = new Uint8Array(n * w); MD.decodeGltfBuffer(o, n, w, part(k), mode); return o.buffer; };

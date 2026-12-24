@@ -18,3 +18,10 @@ export function credits({ people = {}, models = {}, todo = [] }, used) {
   for (const [lm, p] of used) if (own(p)) ok(models[lm] || wait.has(lm), `自己建的模型 ${lm} 没写署名，在 credits.json 的 models 里加一行`);
   return bad;
 }
+// 给一座模型加一条署名，返回新的 credits.json 内容；写得不对就抛错。place 是用这座模型的地点。
+export function sign(text, id, place, { did, what = '', name = '', github = '' }) {
+  const data = JSON.parse(text); let who = null; if (name || github) { who = Object.keys(data.people).find(k => github ? data.people[k].github === github : data.people[k].name === name && !data.people[k].github) ; if (!who) { const k = (github || name).toLowerCase(); who = k; for (let i = 2; who in data.people; i++) who = `${k}-${i}`; data.people[who] = { name: name || github, ...(github ? { github } : {}) }; } }
+  const row = { did, who, ...(what ? { what } : {}) }, list = data.models[id] ||= []; if (!list.some(c => c.did === row.did && c.who === row.who && c.what === row.what)) list.push(row); data.todo = data.todo.filter(x => x !== id);
+  const used = Object.fromEntries(list.filter(c => c.who !== null).map(c => [c.who, data.people[c.who]])), bad = credits({ people: used, models: { [id]: list } }, new Map([[id, place]])); if (bad.length) throw Error(bad.join('\n✗ '));
+  const rows = o => Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n'); return `{\n"people": {\n${rows(data.people)}\n},\n"models": {\n${rows(data.models)}\n},\n"todo": ${JSON.stringify(data.todo)}\n}\n`;
+}

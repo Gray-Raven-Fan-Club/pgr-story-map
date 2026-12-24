@@ -1,6 +1,6 @@
 // 卡片上“这座模型是谁做的”，和请人用 AI 帮忙完善的入口。数据是 public/data/credits.json。
 import { el, btn, link, icon, copy, GROUP } from '../shared/shell.mjs';
-const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', DID = { make: '建模', cut: '从关卡切出', better: '优化', fix: '修补' };
+const DID = { make: '建模', cut: '从关卡切出', better: '优化', fix: '修补' };
 const out = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 const who = p => p.github ? out('', 'https://github.com/' + p.github, p.name) : el('b', '', p.name);
 // 复制给 AI 的话。收到的 AI 可能什么都不知道，所以写全：要做成什么、步骤在哪、什么时候问人。步骤放在网站自己的 ai/ 下，能打开地图就拿得到。
@@ -26,7 +26,7 @@ const ask = (name, lm, t, url) => { const own = /自己建的模型/.test(t.note
 我看过对比图、说可以之前，不要上传，也不要提 PR。不要问我要邮箱、手机号、QQ 号和密码。`; };
 export function credit(data, name, lm, t, url) {
   if (!lm) return [];
-  const by = (data.models[lm] || []).filter(c => c.who), full = `${name}（${lm}）`, issue = `${REPO}/issues/new?${new URLSearchParams({ template: 'model.yml', title: `模型：${name}`, where: full })}`;
+  const by = (data.models[lm] || []).filter(c => c.who);
   return [by.length ? el('p', 'by', by.map(c => el('span', '', DID[c.did] + '：', who(data.people[c.who])))) : '',
-    el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), out('', issue, 'GitHub', icon('arrow-right')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple'))))];
+    el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), link('', `${BASE}swap/?lm=${lm}`, '上传模型', icon('arrow-right')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple'))))];
 }
