@@ -26,7 +26,7 @@ const ask = (name, lm, t, url) => { const own = /自己建的模型/.test(t.note
 我看过对比图、说可以之前，不要上传，也不要提 PR。不要问我要邮箱、手机号、QQ 号和密码。`; };
 export function credit(data, name, lm, t, url) {
   if (!lm) return [];
-  const by = (data.models[lm] || []).filter(c => c.who), full = `${name}（${lm}）`, issue = `${REPO}/issues/new?${new URLSearchParams({ template: 'model.yml', title: `模型：${name}`, where: full })}`;
+  const by = (data.models[lm] || []).filter(c => c.who);
   return [by.length ? el('p', 'by', by.map(c => el('span', '', DID[c.did] + '：', who(data.people[c.who])))) : '',
-    el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), out('', issue, 'GitHub', icon('arrow-right')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple'))))];
+    el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), link('', `${BASE}swap/?lm=${lm}`, '上传模型', icon('arrow-right')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple'))))];
 }

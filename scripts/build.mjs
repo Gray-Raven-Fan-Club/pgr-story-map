@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import { LEVELS } from './levels.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs'];
+export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs', 'swap/swap.mjs'];
 export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = '', here = false } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
