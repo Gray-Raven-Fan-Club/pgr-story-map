@@ -10,7 +10,7 @@ function tangents(p, n, uv, ix) { const N = p.length / 3, A = new Float32Array(N
   return out; }
 globalThis.onmessage = async ({ data: { url, fold = {}, small = false } }) => { try {
   // 断了自动再试两次，已经报上去的进度退回来
-  const grab = async () => { let got = 0; try { const r = await fetch(url); if (!r.ok) throw Error('下载失败 ' + r.status); const count = new TransformStream({ transform(c, k) { got += c.length; postMessage({ got: c.length }); k.enqueue(c); } }); return await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { if (got) postMessage({ got: -got }); throw e; } };
+  const grab = async () => { let got = 0; try { const r = await fetch(url); if (!r.ok) throw Error('下载失败 ' + r.status); postMessage({ size: +r.headers.get('content-length') || 0 }); const count = new TransformStream({ transform(c, k) { got += c.length; postMessage({ got: c.length }); k.enqueue(c); } }); return await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { if (got) postMessage({ got: -got }); throw e; } };
   let buf; for (let k = 0; ; k++) try { buf = await grab(); break; } catch (e) { if (k >= 2) throw e; await new Promise(r => setTimeout(r, 500 * 3 ** k)); }
   const n0 = new DataView(buf).getUint32(0, true), L = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0))), base = 4 + n0; postMessage({ head: L });
   const S = L.parts, src = k => new Uint8Array(buf, base + S[k].o, S[k].b), vert = k => { if (!S[k]) return null; const o = new Uint8Array(S[k].n * S[k].st); D.decodeVertexBuffer(o, S[k].n, S[k].st, src(k)); return o; };

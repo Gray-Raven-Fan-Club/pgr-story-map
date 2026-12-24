@@ -8,7 +8,7 @@ import { LEVELS } from './levels.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs'];
-export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = '', here = false } = {}) {
+export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = 'https://pgr.050818.xyz', here = false } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
   fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
@@ -22,4 +22,4 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
   fs.writeFileSync(path.join(out, '.nojekyll'), ''); return out;
 }
 if (process.argv[1] === import.meta.filename) { const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-  const out = await make({ base: arg('base', '/'), out: path.resolve(root, arg('out', 'dist')), local: process.argv.includes('--local'), reader: arg('reader', '') }), files = walk(out); console.log(`做好了：${out}，${files.length} 个文件，${(files.reduce((s, f) => s + fs.statSync(f).size, 0) / 1e6).toFixed(1)} MB`); }
+  const out = await make({ base: arg('base', '/'), out: path.resolve(root, arg('out', 'dist')), local: process.argv.includes('--local'), reader: arg('reader') }), files = walk(out); console.log(`做好了：${out}，${files.length} 个文件，${(files.reduce((s, f) => s + fs.statSync(f).size, 0) / 1e6).toFixed(1)} MB`); }
