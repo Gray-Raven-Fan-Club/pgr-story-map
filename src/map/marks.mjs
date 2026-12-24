@@ -80,5 +80,5 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
     q.oninput = fill; fill(); return [q, out]; };
 
   // at(id)：自己标的这一处在哪张图 board、在那张图的什么位置 at，立在眼前这张图上的是 p（在别的图上就是 null）。没标过返回 null
-  return { begin, cancel, tap, card, shared, panel, sync, at: id => { const at = mine.get(id), p = on.get(id); return at && !dark(id) ? { board: mapOf(at), at, p: p && !p.their && p.x != null ? p : null } : null; }, has: id => mine.has(id), ids: () => [...all.keys()], placed: id => !!all.get(id)?.at, can: id => all.has(id) && !dark(id), get placing() { return placing; }, get list() { return [...on.values()]; }, redraw() { for (const p of on.values()) { p.show = visible(p); for (const o of [p.mesh, p.base]) if (o) o.visible = p.show; } sync(); }, drop };
+  return { begin, cancel, quit() { if (placing) end(); } /* 标到一半去了别处 */, tap, card, shared, panel, sync, at: id => { const at = mine.get(id), p = on.get(id); return at && !dark(id) ? { board: mapOf(at), at, p: p && !p.their && p.x != null ? p : null } : null; }, has: id => mine.has(id), ids: () => [...all.keys()], placed: id => !!all.get(id)?.at, can: id => all.has(id) && !dark(id), get placing() { return placing; }, get list() { return [...on.values()]; }, redraw() { for (const p of on.values()) { p.show = visible(p); for (const o of [p.mesh, p.base]) if (o) o.visible = p.show; } sync(); }, drop };
 }
