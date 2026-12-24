@@ -1,6 +1,6 @@
 // 人物线：横着是剧情先后，每拨人一条彩线，站是线上的点，碰面时线靠到一起。地点在不在图上都是一样的画法。
 // 头像骑在线上，停在他现在的那一站；手指按住拖，就跳到那一站。
-import { el } from '../shared/shell.mjs';
+import { el, btn } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 const NS = 'http://www.w3.org/2000/svg', svg = (t, o = {}, ...k) => { const n = document.createElementNS(NS, t); for (const a in o) n.setAttribute(a, o[a]); n.append(...k); return n; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // 往事、推演出来的未来、另一个世界：和别人不在同一段时间里，到过同一处也不算碰面，线画成虚的
@@ -31,4 +31,16 @@ export function lines({ pic, key, jump }) {
   const to = e => { const s = near(e); if (s && s !== was) { was = s; tag.replaceChildren(el('span', '', s.who), el('b', '', s.name)); jump(s); } };
   node.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; node.setPointerCapture(id); was = null; held = shift; to(e); clearTimeout(gone); }); node.addEventListener('pointermove', e => { if (id === e.pointerId) { to(e); tag.classList.add('in'); } }); for (const n of ['pointerup', 'pointercancel']) node.addEventListener(n, e => { if (id === e.pointerId) { id = null; gone = setTimeout(() => tag.classList.remove('in'), 500); } });
   return api;
+}
+
+// 看整章：同样的彩线竖过来，一站一行，从上往下就是剧情先后，每拨人一条直的竖线。走到别人正待着的地方，用一道横线连上。点哪一行就从哪一站走起。
+// note(q) 不在图上时怎么说；now 刚才走到的那一站；run(s) 从这一站走；hot(i) 指着第几拨人
+export function graph({ groups, cols, key, pic, note, now, run, hot }) {
+  const first = groups.map((_, i) => cols.findIndex(s => s.i === i)), last = groups.map((_, i) => cols.findLastIndex(s => s.i === i)), T = groups.map(() => null), box = el('ol', 'graph'); box.style.setProperty('--lanes', groups.length);
+  const color = (n, i) => { n.style.setProperty('--c', COLORS[i % 4]); n.style.setProperty('--n', i); return n; };
+  box.append(...cols.map((s, c) => { T[s.i] = s; const q = s.stops[0], k = key(q), with1 = apart(groups[s.i]) ? [] : groups.map((_, i) => i).filter(i => i !== s.i && T[i] && c <= last[i] && !apart(groups[i]) && key(T[i].stops[0]) === k), all = [s.i, ...with1], far = note(q);
+    const lanes = el('span', 'tracks', ...groups.map((g, i) => c < first[i] || c > last[i] || first[i] === last[i] ? '' : color(el('i', 'lane' + (c === first[i] ? ' from' : '') + (c === last[i] ? ' till' : '') + (apart(g) ? ' apart' : '')), i)), with1.length ? el('i', 'tie') : '', ...with1.map(i => color(el('i', 'met'), i)), color(el('i', 'no', String(s.n)), s.i));
+    lanes.style.setProperty('--a', Math.min(...all)); lanes.style.setProperty('--b', Math.max(...all));
+    const b = btn('', '', () => run(s), lanes, color(pic(s.i), s.i), el('span', 'what', el('b', '', s.name), el('small', '', s.who, far ? el('span', '', far) : ''))); if (s === now) b.setAttribute('aria-current', 'step'); b.onpointerenter = e => { if (e.pointerType === 'mouse') hot(s.i); }; b.onpointerleave = () => hot(-1); return el('li', '', b); }));
+  return box;
 }
