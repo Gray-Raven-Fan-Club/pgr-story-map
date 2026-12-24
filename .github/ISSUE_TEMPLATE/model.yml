@@ -1,0 +1,20 @@
+name: 完善一座模型
+description: 哪里缺了、歪了、不像，或者你改好了一版
+labels: [模型]
+body:
+  - type: markdown
+    attributes: { value: "会用 AI 就能做：地图卡片上的“复制给 AI 的说明”可以直接粘贴给它，步骤在[做一座地标](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/blob/main/docs/做一座地标.md)。这里所有人都能看到，请不要写邮箱、手机号和 QQ 号。" }
+  - type: input
+    id: where
+    attributes: { label: 哪一座, placeholder: 例如：赫尔沃耶观测站（hervoya-station） }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: 哪里不对，或者改了什么, placeholder: 能附截图最好；改了剧情里写到的东西，写明依据在哪一章 }
+    validations: { required: true }
+  - type: input
+    id: credit
+    attributes: { label: 署什么名, placeholder: 昵称，或者 GitHub 用户名；不想署名就写不署名 }
+  - type: dropdown
+    id: help
+    attributes: { label: 谁来改, options: ["我来改", "麻烦帮忙改", "改好了，文件附在上面"] }
