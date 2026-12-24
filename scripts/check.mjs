@@ -32,9 +32,8 @@ for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.t
 
 { const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p.lm, ...(p.views || []).map(v => v.lm)]).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
 
-{ const L = J('levels'), use = new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p])), num = a => Array.isArray(a) && a.every(Number.isFinite), lock = JSON.parse(fs.readFileSync(path.join(root, 'levels.lock.json'), 'utf8'));
-  for (const [k, l] of Object.entries(L)) { ok(use.has(k), `levels.json 里的 ${k} 没有哪个地点在用`); ok(/^\w+$/.test(l.scene) && num(l.mid) && num(l.eye) && num(l.look) && num(l.c) && num([l.R, l.y0, l.r, l.low, l.top]), `levels.json 里的 ${k} 缺数据`); ok(l.low < l.eye?.[1] && l.eye?.[1] <= l.top && Math.hypot(l.eye?.[0] - l.c?.[0], l.eye?.[2] - l.c?.[1]) <= l.r, `${k} 的落地点在边界外面`); }
-  ok(/^levels-[\w-]+$/.test(lock.release) && lock.files.length && lock.files.every(f => /^[\w-]+\.tar$/.test(f.name) && /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes > 0), 'levels.lock.json 写得不对'); }
+{ const L = J('levels'), use = new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p])), num = a => Array.isArray(a) && a.every(Number.isFinite);
+  for (const [k, l] of Object.entries(L)) { ok(use.has(k), `levels.json 里的 ${k} 没有哪个地点在用`); ok(/^\w+$/.test(l.scene) && /^[0-9a-f]{8}$/.test(l.v) && num(l.mid) && num(l.eye) && num(l.look) && num(l.c) && num([l.R, l.y0, l.r, l.low, l.top]), `levels.json 里的 ${k} 缺数据`); ok(l.low < l.eye?.[1] && l.eye?.[1] <= l.top && Math.hypot(l.eye?.[0] - l.c?.[0], l.eye?.[2] - l.c?.[1]) <= l.r, `${k} 的落地点在边界外面`); } }
 
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);
