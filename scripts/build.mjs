@@ -18,7 +18,7 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
     fs.writeFileSync(to, fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")\//g, `$1${base}`).replace(/url\(\//g, `url(${base}`)); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
   const ver = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'level/worker.js'))).digest('hex').slice(0, 8); // 换了内容网址就变，不会配上浏览器里旧的那份
-  await build({ entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), STOPS: String(fs.existsSync(path.join(out, 'data/stops.json'))), READER: JSON.stringify(reader) } });
+  await build({ entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), READER: JSON.stringify(reader) } });
   fs.writeFileSync(path.join(out, '.nojekyll'), ''); return out;
 }
 if (process.argv[1] === import.meta.filename) { const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;

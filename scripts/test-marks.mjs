@@ -14,7 +14,7 @@ assert.ok(MARKED.length > 3 && !MARKED.includes('lost') && MARKED.every(k => /^[
 // 每一处现在在哪张图
 assert.deepEqual(all.get('kowloon').at, [22.3, 114.2]); assert.equal(all.get('constanze').at, null); for (const k of ['orbit', 'moon', 'worlds']) assert.ok([...all.values()].some(e => e.at?.[2] === k), k); assert.ok([...all.values()].every(e => !e.at || T.inside(e.at)));
 // 路线里没有编号的站：用 sid 当编号，写清哪一章；和别的站同一处、在某个地点里面的不列
-const stop = [...all].filter(([, e]) => e.from); assert.ok(stop.length && stop.every(([, e]) => e.data.name && !e.at && e.data.first)); { const J = { earth: [], other: [], boards: {}, route: [{ id: 'c', name: '一章', book: '第一部', groups: [{ stops: [{ sid: 'c-s1', name: '甲' }, { sid: 'c-s2', name: '乙' }, { sid: 'c-s3', name: '丙' }, { id: 'x', name: '有编号' }] }] }] };
+const stop = [...all].filter(([, e]) => e.from); assert.ok(stop.length && stop.every(([, e]) => e.data.name && !e.at && e.data.first)); { const J = { stops: {}, earth: [], other: [], boards: {}, route: [{ id: 'c', name: '一章', book: '第一部', groups: [{ stops: [{ sid: 'c-s1', name: '甲' }, { sid: 'c-s2', name: '乙' }, { sid: 'c-s3', name: '丙' }, { id: 'x', name: '有编号' }] }] }] };
   assert.deepEqual([...T.places(J).keys()], ['c-s1', 'c-s2', 'c-s3']); const some = T.places({ ...J, stops: { 'c-s1': { name: '新名字' }, 'c-s2': { name: '乙', same: 'c-s1' }, 'c-s3': { name: '丙', in: 'x' } } }); assert.deepEqual([...some.keys()], ['c-s1']); assert.equal(T.full(some.get('c-s1')), '新名字（第一部 一章）'); }
 
 // 链接：少的写得明白，多的写得短，所有地点一起标也写得下、读得回；旧链接照样能读

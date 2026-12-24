@@ -10,7 +10,7 @@ export const pin = (a, b, k = 'earth') => k === 'earth' ? [fix(a), fix(b)] : [Ma
 
 // 能标的地点：数据里有名字的都算，地面上的大区和海除外，再加上路线里没有编号、只有 sid 的站。编号对 { data 资料, at 现在的位置（没有就是 null）, near 大概在哪张图, from 哪一章的 }。
 // stops 是 stops.json：写了 same（和别的站是同一处）或 in（在某个地点里面）的不用单独标
-export function places({ earth, other, boards, route, stops = {} }) { const info = new Map([...earth, ...other].map(p => [p.id, p])), out = new Map(), wide = p => /region|sea/.test(p.kind);
+export function places({ earth, other, boards, route, stops }) { const info = new Map([...earth, ...other].map(p => [p.id, p])), out = new Map(), wide = p => /region|sea/.test(p.kind);
   for (const [k, b] of Object.entries(boards)) for (const p of b.places) { const data = { ...info.get(p.of || p.id), ...p }; out.set(p.id, { data, at: MARKED.includes(k) ? pin(p.x, p.z, k) : null }); }
   for (const p of info.values()) if (!out.has(p.id) && !wide(p)) out.set(p.id, { data: p, at: p.lat != null ? pin(p.lat, p.lon) : null, near: MARKED.includes(p.map) ? p.map : undefined });
   for (const c of route) for (const g of c.groups) for (const s of g.stops) { if (s.id || !s.sid || out.has(s.sid) || stops[s.sid]?.same || stops[s.sid]?.in) continue; const from = c.book + ' ' + c.name; out.set(s.sid, { data: { id: s.sid, name: stops[s.sid]?.name || s.name, first: c.id, desc: `路线里的一站，在“${from}”。` }, at: null, from }); }

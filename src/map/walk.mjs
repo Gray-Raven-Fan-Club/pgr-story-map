@@ -1,59 +1,52 @@
-// 沿着路线一站一站走：镜头跟着，底下只写这一站。样子有三版，网址里 ?route=a|b|c 切换，挑定以后只留一版。
-//   a 底部小条：图上没有的站，地图变淡，站点画面排成一串
-//   b 站牌：站名竖着排在边上，说明贴着站点；图上没有的站，地图照常，画面浮在旁边
-//   c 字幕：只有底下几行字；图上没有的站，画面铺满
-// 手指或鼠标一动地图就不再跟，按“跟着走”接着来。
+// 沿着路线一站一站走。默认自己点“下一站”，也能换成自动播放。
+//   图上有的站：镜头飞过去，这一站发生了什么写在地点旁边（#tale）。
+//   图上没有的站：屏幕底边摆一排缩略图，上一站、这一站、下一站（#strip）。这一排不跟着地图动，免得让人以为它就在底下那个位置；从图上最后一处连一条虚线过来。
+//   操作条（#walk）只有头像和几个按钮，不写剧情。
 import { el, btn, icon, face, small, tall } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
-const pick = new URLSearchParams(location.search).get('route'); try { if (/^[abc]$/.test(pick)) sessionStorage.setItem('pgr-map-route', pick); } catch { /* 只管这一次 */ }
-export const kind = (() => { if (/^[abc]$/.test(pick)) return pick; try { return sessionStorage.getItem('pgr-map-route') || 'a'; } catch { return 'a'; } })();
 
-// ui：faces 头像，about(s) 这一站不在图上时怎么说、能做什么，text() 看全文，next() 下一章，stop() 不看了，moved() 重新算画面让出多少
+// ui：faces 头像；shot(s) 缩略图；where(s) 不在图上时角落写什么；peek(s) 点缩略图开的小卡片里放什么；whole() 看整章；next() 下一章；stop() 不走了；moved() 重新算画面让出多少；at(n) 走到第几站，写进网址
 export function walk({ m, line, ui, calm }) {
-  const body = document.body.classList, box = document.body.appendChild(el('section', 'sheet walk-' + kind)), isle = document.body.appendChild(el('div', 'isle-' + kind)); box.id = 'walk'; isle.id = 'isle'; box.hidden = isle.hidden = true; box.setAttribute('aria-label', '沿路线走');
-  let list = [], groups = [], at = -1, playing = false, follow = true, timer = 0, zoom = 0;
-  const who = el('div', 'who'), now = el('div', 'now'), ctl = el('div', 'ctl'), side = el('div', 'side'), list0 = el('ol', 'stations'); now.setAttribute('aria-live', 'polite'); box.append(who, list0, now, ctl, side);
-  const on = s => line.placed(s.stop.id), rest = () => { clearTimeout(timer); timer = 0; };
-  const wait = s => 2600 + Math.min(4200, s.text.length * 75) + (on(s) ? 900 : 0);
-  const again = () => { rest(); if (playing && follow) timer = setTimeout(() => { if (document.hidden) again(); else if (at < list.length - 1) go(at + 1); else { playing = false; draw(); } }, wait(list[at])); };
-  const same = i => list.map((s, j) => [s, j]).filter(([s]) => s.i === i);
+  const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale', 'sheet'), strip = put('div', 'strip'), peek = put('aside', 'peek', 'sheet'); box.setAttribute('aria-label', '沿路线走'); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
+  let list = [], groups = [], at = -1, playing = false, timer = 0, zoom = 0, seen = '';
+  const spots = s => s.stops.map(line.placed).filter(Boolean), main = s => line.placed(s.stops[0]) || spots(s)[0] || null, out = s => !main(s), lost = s => s.stops.filter(q => !line.placed(q));
+  const rest = () => { clearTimeout(timer); timer = 0; };
+  const again = () => { rest(); if (playing) timer = setTimeout(() => { if (document.hidden || !peek.hidden || body.classList.contains('open')) again(); else if (at < list.length - 1) go(at + 1); else pause(); }, 2800 + Math.min(4600, list[at].text.length * 85)); };
 
-  // 镜头：图上有的就飞到跟前，离得远先抬高看着两头，再落下去；图上没有的停在上一处，抬高一点
-  const aim = () => { clearTimeout(zoom); const s = list[at], p = on(s); if (!p) { const last = list.slice(0, at).reverse().find(q => q.i === s.i && on(q)), q = last && on(last); m.go(q ? { x: q.x, z: q.z, dist: 900, pol: .75, az: 0 } : { ...m.HOME, az: 0 }, 2); return; }
-    const near = { x: p.x, z: p.z, dist: p.lm ? Math.max(130, (p.r || 13) * 7) : /region|sea/.test(p.kind) ? 520 : 230, pol: .92, az: 0 }, leg = Math.hypot(p.x - m.cur.x, p.z - m.cur.z); if (leg > 420 && !calm) { m.go({ x: (p.x + m.cur.x) / 2, z: (p.z + m.cur.z) / 2, dist: Math.min(1900, Math.max(600, leg * 1.15)), pol: .6, az: 0 }, 2.6); zoom = setTimeout(() => m.go(near, 2.6), 1000); } else m.go(near, 2.6); };
+  // 镜头：图上有的飞到跟前，几处一起的都框进来；离得远先抬高看着两头，再落下去。图上没有的，停在图上最后一处，抬高一点；一处都没有就不动。
+  const near = ps => { const p = ps[0]; if (ps.length < 2) return { x: p.x, z: p.z, dist: p.lm ? Math.max(130, (p.r || 13) * 7) : /region|sea/.test(p.kind) ? 520 : 230, pol: .92, az: 0 }; const f = k => { const v = ps.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = f('x'), [z0, z1] = f('z'), r = box.getBoundingClientRect(), w = Math.max(200, innerWidth - 220), h = Math.max(140, (r.top || innerHeight) - 160); return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: Math.min(2600, Math.max(230, (x1 - x0 + 60) * innerHeight / (.689 * w), (z1 - z0 + 60) * innerHeight / (.689 * h))), pol: .7, az: 0 }; };
+  const last = () => { for (let j = at; j >= 0 && list[j].i === list[at].i; j--) if (!out(list[j])) return main(list[j]); return null; };
+  const aim = () => { clearTimeout(zoom); const s = list[at]; if (!s) return; if (out(s)) { const q = last(); if (q) m.go({ x: q.x, z: q.z, dist: 620, pol: .8, az: 0 }, 2.2); else if (seen !== s.i + 'none') m.go({ ...m.HOME, az: 0 }, 2); seen = s.i + 'none'; return; } seen = '';
+    const to = near(spots(s)), leg = Math.hypot(to.x - m.cur.x, to.z - m.cur.z); if (leg > 420 && !calm) { m.go({ x: (to.x + m.cur.x) / 2, z: (to.z + m.cur.z) / 2, dist: Math.min(1900, Math.max(600, to.dist, leg * 1.15)), pol: .6, az: 0 }, 2.6); zoom = setTimeout(() => m.go(to, 2.6), 1000); } else m.go(to, 2.6); };
 
-  const say = s => [el('p', 'at', el('b', '', s.name), el('span', '', s.who)), el('p', 'text', s.text)];
-  const shot = s => { const src = ui.shot(s.stop.id); if (!src) return el('div', 'shot none', icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; return i; };
-  const note = ab => el('p', 'note', ab.text, ab.run ? btn('', '', ab.run, icon(ab.icon), ab.label) : ''), draw = () => { const s = list[at]; if (!s) return; const c = COLORS[s.i % 4], out = !on(s), ab = ui.about(s.stop, out), end = at === list.length - 1; for (const e of [box, isle]) e.style.setProperty('--c', c);
-    who.replaceChildren(...groups.length > 1 ? groups.map((g, i) => { const n = g.chars?.find(n => ui.faces[n]) || g.who, b = btn('', '看' + g.who + '走的路', () => go(list.findIndex(q => q.i === i)), face(n, ui.faces[n])); b.style.setProperty('--c', COLORS[i % 4]); b.setAttribute('aria-pressed', i === s.i); return b; }) : []);
-    const mine = same(s.i); list0.replaceChildren(...mine.map(([q, j]) => { const li = el('li', on(q) ? '' : 'out', btn('', '', () => go(j), el('i', ''), el('span', '', q.name))); if (j === at) li.firstChild.setAttribute('aria-current', 'step'); return li; }));
-    now.replaceChildren(...say(s), ab ? note(ab) : '');
-    const prev = btn('', '上一站', () => go(at - 1), icon('caret-left')), nxt = btn('', '下一站', () => go(at + 1), icon('caret-right')); prev.disabled = at < 1; nxt.disabled = end;
-    const main = !follow ? btn('play held', '跟着走', resume, icon('navigation-arrow'), el('span', '', '跟着走')) : playing ? btn('play', '停一下', hold, icon('pause')) : end ? btn('play', '从头再走', () => { playing = true; go(0); }, icon('arrow-counter-clockwise')) : btn('play', '接着走', resume, icon('play')); ctl.replaceChildren(prev, main, nxt);
-    side.replaceChildren(btn('', '看全文', () => { hold(); ui.text(); }, icon('list-dashes')), end && ui.next() ? btn('', '下一章', ui.next(), icon('caret-double-right')) : '', btn('', '不看路线了', ui.stop, icon('x')));
-    isle.hidden = !out || kind === 'a' && !mine.length; body.toggle('adrift', out); if (out) { if (kind === 'a') isle.replaceChildren(el('div', 'belt', mine.map(([q, j]) => { const b = btn('', '', () => go(j), on(q) ? el('div', 'shot none', icon('map-pin')) : shot(q), el('span', '', q.name)); if (j === at) b.setAttribute('aria-current', 'step'); return b; }))); else isle.replaceChildren(ui.shot(s.stop.id) || kind === 'c' ? shot(s) : '', kind === 'b' ? el('div', 'cap', el('b', '', s.name), el('p', '', s.text), ab ? note(ab) : '') : ui.shot(s.stop.id) ? '' : el('p', 'big', s.name)); if (kind === 'a') slide(); } document.body.style.setProperty('--bar', box.offsetHeight + 'px'); };
-  const slide = () => { const belt = isle.firstChild, cur = belt?.querySelector('[aria-current]'); if (cur) belt.style.transform = `translateX(${isle.clientWidth / 2 - cur.offsetLeft - cur.offsetWidth / 2}px)`; };
-  addEventListener('resize', () => { if (!isle.hidden) slide(); });
-  // 站点画面排成一串时，左右划就是换站；划过以后那一下不算点
-  let sx = null; isle.addEventListener('pointerdown', e => { sx = e.clientX; }); isle.addEventListener('click', e => { if (sx !== null && Math.abs(e.clientX - sx) > 24) { e.stopPropagation(); go(at + (e.clientX < sx ? 1 : -1)); } sx = null; }, true); addEventListener('pointerup', e => { if (sx === null || isle.contains(e.target) && e.pointerType === 'mouse') return; const d = e.clientX - sx; if (Math.abs(d) > 24) { sx = null; go(at + (d < 0 ? 1 : -1)); } });
+  const no = s => el('i', 'no', String(s.n)), tag = q => { const w = ui.where(q); return w ? el('small', 'tag', w) : ''; };
+  const thumb = (q, small) => { const src = ui.shot(q); if (!src) return el('div', 'shot none', small ? el('span', '', '提供模型') : icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; i.onerror = () => i.replaceWith(icon('cube')); return i; };
+  const story = s => [el('p', 'at', no(s), el('b', '', s.name)), el('p', 'who', s.who), el('p', 'text', s.text)];
+  // 这一站另外几处不在图上的地方，写成小按钮
+  const rests = s => { const a = lost(s); return a.length && !out(s) ? el('p', 'rest', '还有', ...a.map(q => btn('', '', () => open(q), icon('map-pin'), q.name))) : ''; };
+  const card = (j, big) => { const s = list[j]; if (!s || s.i !== list[at].i) return el('div', 'gap'); const q = s.stops[0], away = out(s); if (!big) return btn('side' + (away ? '' : ' here'), (j < at ? '上一站：' : '下一站：') + s.name, () => go(j), away ? thumb(q) : el('div', 'shot none', icon('map-pin')), no(s), el('span', '', s.name)); return el('div', 'cur', q.none ? '' : btn('look', '看看“' + q.name + '”', () => open(q), thumb(q, true), tag(q)), el('div', 'words', ...story(s), s.stops.length > 1 ? el('p', 'rest', '还有', ...s.stops.slice(1).map(q => btn('', '', () => open(q), icon('map-pin'), q.name))) : '')); };
 
-  const go = (k, still) => { if (!list[k]) return; const from = list[at]; at = k; follow = true; const s = list[k]; line.step(s.i, s.k, still || !from || from.i !== s.i || from.k > s.k); draw(); ui.moved(); aim(); again(); };
-  const hold = () => { playing = false; rest(); draw(); };
-  const resume = () => { playing = !calm; if (!follow || at === list.length - 1) { follow = true; draw(); aim(); again(); } else go(at + 1); };
-  const api = { get on() { return at >= 0; }, get playing() { return playing; }, get follow() { return follow; }, get now() { return list[at]; }, get kind() { return kind; }, go, resume, hold,
-    // gs：[{who, chars, stops}]，stations：每一站 {i 第几拨, k 第几步, stop, who, name, text}
-    start(gs, stations, still) { groups = gs; list = stations; at = -1; if (!list.length) return; playing = !still && !calm; box.hidden = false; body.add('walking', 'walk-' + kind); go(0, true); if (still) m.settle(); },
-    stop() { rest(); clearTimeout(zoom); at = -1; list = []; playing = false; box.hidden = isle.hidden = true; body.remove('walking', 'walk-' + kind, 'adrift', 'texted'); },
-    // 自己动了地图：停下来，不再拉着走
-    free() { if (at < 0 || !follow) return; follow = playing = false; rest(); clearTimeout(zoom); draw(); },
-    aim: () => at >= 0 && follow && aim(),
-    // 左、上、下各占去多少
-    room() { const r = box.getBoundingClientRect(); return tall ? { left: 0, right: 0, foot: r.height + 10 } : { left: kind === 'b' ? r.width : 0, right: kind === 'b' && !isle.hidden ? isle.offsetWidth + 14 : 0, foot: kind === 'b' ? 0 : r.height + 10 }; },
-    // b 版：说明贴着站点走
-    frame(x) { if (at < 0 || kind !== 'b') return; const s = list[at], p = on(s); if (p) { const y = Math.max(0, m.ground(p.x, p.z)) + 1, [a, b, z] = m.project(p.x, p.mesh ? p.y : y, p.z), w = now.offsetWidth, h = now.offsetHeight, L = tall ? 10 : box.getBoundingClientRect().right + 12, R = p.mesh ? Math.abs(m.project(p.x + p.mesh.scale.x, p.y, p.z)[0] - a) : 20, side = a + R + 12 + w < innerWidth - 10, X = tall ? Math.max(10, Math.min(innerWidth - w - 10, a - w / 2)) : side ? a + R + 12 : Math.max(L, a - R - 12 - w), end = tall ? box.getBoundingClientRect().top : innerHeight, Y = Math.max(tall ? 74 : 12, Math.min(end - h - 12, tall ? b + R * .75 + 14 : b - h / 2)); now.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px)`; now.style.opacity = z < 1 ? 1 : 0; return; }
-      now.style.opacity = 0; const last = list.slice(0, at).reverse().find(q => q.i === s.i && on(q)), q = last && on(last); if (!q || isle.hidden) return; const [a, b] = m.project(q.x, q.mesh ? q.y : Math.max(0, m.ground(q.x, q.z)) + 1, q.z), r = isle.getBoundingClientRect(); x.save(); x.strokeStyle = COLORS[s.i % 4]; x.lineWidth = 2.2; x.setLineDash([3, 8]); x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + r.left) / 2, Math.min(b, r.top + r.height / 2) - 40, r.left, r.top + r.height / 2); x.stroke(); x.restore(); } };
-  return api;
+  const draw = () => { const s = list[at]; if (!s) return; const c = COLORS[s.i % 4], end = at === list.length - 1, away = out(s); for (const e of [box, tale, strip, peek]) e.style.setProperty('--c', c);
+    const key = (c, label, ico, run, ...k) => { const b = btn(c, label, run, icon(ico), ...k); return b; }, prev = key('', '上一站', 'caret-left', () => go(at - 1)); prev.disabled = at < 1;
+    const step = end ? ui.next() ? key('main', '下一章', 'caret-double-right', ui.next(), el('span', '', '下一章')) : key('main', '从头再走', 'arrow-counter-clockwise', () => go(0), el('span', '', '从头再走')) : key('main', '下一站', 'caret-right', () => go(at + 1), el('span', '', '下一站'));
+    box.replaceChildren(groups.length > 1 ? el('div', 'who', groups.map((g, i) => { const n = g.chars?.find(n => ui.faces[n]) || g.who, b = btn('', '看' + g.who + '走的路', () => go(list.findIndex(q => q.i === i)), face(n, ui.faces[n])); b.style.setProperty('--c', COLORS[i % 4]); b.setAttribute('aria-pressed', i === s.i); return b; })) : '', prev, step, playing ? key('', '停下', 'pause', pause) : key('', '自动播放', 'play', play), key('', ui.name(), 'list-dashes', ui.whole), key('', '不走了', 'x', ui.stop));
+    body.classList.toggle('adrift', away); strip.hidden = !away; tale.hidden = away; if (away) { strip.replaceChildren(list.some(q => !out(q)) ? '' : el('p', 'all', ui.none(list)), el('div', 'row', card(at - 1), card(at, true), card(at + 1))); } else tale.replaceChildren(...story(s), rests(s), ui.mine(s) ? el('p', 'mark', ui.mine(s)) : ''); };
+
+  const open = q => { pauseQuiet(); const k = ui.peek(q, close); peek.replaceChildren(btn('x', '关闭', close, icon('x')), ...k); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
+  const go = (k, cut) => { if (!list[k]) return; close(); const from = list[at]; at = k; const s = list[k]; line.step(s.i, s.k, cut || !from || from.i !== s.i || from.k > s.k); draw(); ui.moved(); aim(); ui.at(k); again(); };
+  const pauseQuiet = () => { if (!playing) return; playing = false; rest(); draw(); }, pause = pauseQuiet, play = () => { playing = true; if (at === list.length - 1) go(0); else go(at + 1); };
+  tale.onclick = e => { if (!e.target.closest('button')) aim(); };
+  return { get on() { return at >= 0; }, get playing() { return playing; }, get now() { return list[at]; }, get at() { return at; }, get count() { return list.length; }, get peeking() { return !peek.hidden; }, go, play, pause, open, close, redraw: draw,
+    // gs：[{who, chars, stops}]，stations：每一站 {i 第几拨, k 第几步, n 写在图上的序号, stops 这一站的几个地方, who, name, text}
+    start(gs, stations, k = 0, still = false) { groups = gs; list = stations; at = -1; seen = ''; playing = false; if (!list.length) return; box.hidden = false; body.classList.add('walking'); go(Math.min(Math.max(0, k), list.length - 1), true); if (still) { clearTimeout(zoom); if (!out(list[at])) m.go(near(spots(list[at]))); m.settle(); } },
+    stop() { rest(); clearTimeout(zoom); at = -1; list = []; playing = false; for (const e of [box, tale, strip, peek]) e.hidden = true; body.classList.remove('walking', 'adrift', 'peeking'); },
+    // 自己动了地图：自动播放停下，镜头不再往回拉
+    free() { if (at < 0) return; clearTimeout(zoom); pauseQuiet(); },
+    aim: () => at >= 0 && aim(),
+    // 底下占去多高
+    room: () => (strip.hidden ? 0 : strip.offsetHeight + 8) + box.offsetHeight + 12,
+    // 说明贴着站点走，走出画面就停在边上；缩略图用虚线连着图上最后一处
+    frame(x) { if (at < 0) return; const s = list[at], p = main(s), to2 = p => m.project(p.x, p.mesh ? p.y : Math.max(0, m.ground(p.x, p.z)) + 1, p.z);
+      if (p) { const [a, b, z] = to2(p), w = tale.offsetWidth, h = tale.offsetHeight, L = m.sides()[0] + 10, R = p.mesh ? Math.abs(m.project(p.x + p.mesh.scale.x, p.y, p.z)[0] - a) : 18, wide = innerWidth - 10, foot = box.getBoundingClientRect().top - 10, top = small || tall ? 50 : 100, right = a + R + 12 + w < wide, left = a - R - 12 - w > L, X = !tall && right ? a + R + 12 : !tall && left ? a - R - 12 - w : a - w / 2, Y = !tall && (right || left) ? b - h / 2 : b + R * .62 + 26; tale.style.transform = `translate(${Math.round(Math.max(L, Math.min(wide - w, X)))}px,${Math.round(Math.max(top, Math.min(foot - h, Y)))}px)`; tale.style.opacity = z < 1 ? 1 : 0; return; }
+      const q = last(), r = strip.querySelector('.cur')?.getBoundingClientRect(); if (!q || !r || strip.hidden) return; const [a, b, z] = to2(q); if (z >= 1) return; const tx = r.left + 40, ty = r.top; x.save(); x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + (tx - a) * .1, ty - Math.abs(ty - b) * .15, tx, ty); x.setLineDash([2, 9]); x.strokeStyle = COLORS[s.i % 4]; x.lineWidth = 3; x.stroke(); x.restore(); } };
 }
-
-// 样片用的切换条，挑定以后去掉
-{ const u = k => { const v = new URL(location); v.searchParams.set('route', k); return v; }, s = document.body.appendChild(el('div', '', '只用来比较')); s.id = 'styles'; for (const [k, n] of [['a', '甲'], ['b', '乙'], ['c', '丙']]) { const a = el('a', '', n); a.href = u(k); a.onclick = e => { e.preventDefault(); location.href = u(k); }; if (k === kind) a.setAttribute('aria-current', 'true'); s.append(a); } }

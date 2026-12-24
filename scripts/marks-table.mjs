@@ -7,7 +7,7 @@ const { parse, read, km, about, where, full, on } = T;
 const root = path.resolve(import.meta.dirname, '..'), J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 
 // 能标的地点，和网页上是同一批
-export const places = () => T.places({ earth: J('earth'), other: J('other'), boards: J('boards'), route: J('route'), stops: fs.existsSync(path.join(root, 'public/data/stops.json')) ? J('stops') : {} });
+export const places = () => T.places({ earth: J('earth'), other: J('other'), boards: J('boards'), route: J('route'), stops: J('stops') });
 // 记事本存的可能是 UTF-8、UTF-16 或 GBK
 export function decode(buf) { if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf); try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('gb18030').decode(buf); } }
 
