@@ -160,6 +160,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .keys { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(max(18px, env(safe-area-inset-top)) + 52px); width: min(340px, calc(100vw - 36px)); max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; box-sizing: border-box; padding: 16px 20px 18px; color: var(--s-ink); pointer-events: auto; animation: come .2s both; }
 #dive .keys h2 { font: 400 22px/1.3 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; margin: 0 40px 10px 0; }
 #dive .keys .x { position: absolute; right: 6px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 18px; }
+#dive .keys p { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--s-soft); }
 .keylist { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
 .keylist dt { color: var(--s-soft); }
 .keylist dd { margin: 0; }
