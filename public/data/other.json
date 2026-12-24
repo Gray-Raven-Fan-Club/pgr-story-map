@@ -34,5 +34,6 @@
 {"id":"leftheim-fort","name":"莱夫特海姆要塞","full":"莱夫特海姆要塞","map":"beyond","kind":"base","desc":"七实看到的未来里人类仅剩的据点，她到时已是满地遗骸的战场。","why":"正文写出要塞名；这一章是七实看到的未来。","first":"mingtu-1"},
 {"id":"maze","name":"谜境","full":"谜境","map":"beyond","kind":"facility","desc":"情人节的虚拟迷宫，入口挂着“谜境誓彩”，指挥官和同伴结伴走进去，尽头有舞台和海滩。","why":"正文写海滩和海都是虚拟的。","first":"youxi-pgr-6102"},
 {"id":"church-frigate","name":"机械教会的护卫舰","full":"机械教会的护卫舰","map":"orbit","kind":"ship","desc":"机械教会用来突袭空中花园的护卫舰，光辉行进者和哈卡玛都在舰上。","why":"正文写它穿过平流层后向空中花园静默潜行，没有轨道参数。","first":"mingtu-2"},
-{"id":"grey-tower","name":"机械教会“圣地”高塔","full":"机械教会“圣地”高塔","map":"beyond","kind":"facility","desc":"七实看到的未来里机械教会的本部，铁灰色的高塔长在一艘埋在地下的星舰上。","why":"正文没写在哪里；这一章是七实看到的未来。","first":"mingtu-1"}
+{"id":"grey-tower","name":"机械教会“圣地”高塔","full":"机械教会“圣地”高塔","map":"beyond","kind":"facility","desc":"七实看到的未来里机械教会的本部，铁灰色的高塔长在一艘埋在地下的星舰上。","why":"正文没写在哪里；这一章是七实看到的未来。","first":"mingtu-1"},
+{"id":"moneta-forge","name":"摩涅塔星的记忆熔炉","full":"摩涅塔星的记忆熔炉","map":"beyond","kind":"facility","desc":"摩涅塔星城市中央的圆形巨构，环绕星球的金色光带都汇到它上方的光柱里。","why":"在摩涅塔星上，和地球地图无关。","first":"huiyang-6"}
 ]
