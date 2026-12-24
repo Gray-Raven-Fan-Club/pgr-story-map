@@ -16,16 +16,20 @@ export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = hr
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
 // 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
 const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 反过来，剧情站的编号是这里的哪一章
+export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
+// 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
+const toReader = a => { a.rel = 'opener'; return a; }, stamp = (a, u) => { const f = () => { a.href = u + '&map=' + encodeURIComponent(location.pathname.slice(BASE.length) + location.hash); }; for (const n of ['click', 'auxclick', 'contextmenu']) a.addEventListener(n, f, true); return a; };
 // 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
-export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out')); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
-export const readHome = c => READER ? off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out')) : '';
+export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
+export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
 
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && matchMedia('(pointer: coarse)').matches && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
-// 去别的网站的链接都走这里：新标签页打开
+// 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 export const LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
