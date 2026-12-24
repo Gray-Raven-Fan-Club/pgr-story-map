@@ -35,11 +35,8 @@ export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrP
 // 全屏时请浏览器把 Esc 交给网页（只有 Edge、Chrome 一类支持），先后就由网页定：先松开鼠标，再回地图，再关卡片和面板，都没有了才退出全屏。不支持的浏览器按一下 Esc 会先退出全屏并松开鼠标。
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
 export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
-  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await grab(); } } catch { if (!full.on) say('这个浏览器没让全屏'); } },
-  // 全屏时除了 Esc，还想让浏览器把哪些键交给网页。关卡里要 W、N、T：按着 Ctrl 下降时碰到它们，浏览器会关标签页、开新窗口
-  keys(v) { more = v; grab(); } };
-let more = []; const grab = async () => { try { if (full.on) await navigator.keyboard?.lock?.(['Escape', ...more]); else navigator.keyboard?.unlock?.(); } catch {} }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, grab);
-export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, draw); draw(); return b; };
+  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await navigator.keyboard?.lock?.(['Escape']); } } catch { if (!full.on) say('这个浏览器没让全屏'); } } };
+export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
 
 // 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
 export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !== 'full' || full.can) && (k.act !== 'enter' || GAME)).flatMap(k => [el('dt', '', k.key), el('dd', '', k.text)]));
