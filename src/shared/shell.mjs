@@ -39,7 +39,7 @@ let snack; export const say = text => { snack ||= document.body.appendChild(el('
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
 // 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
-export const LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
+export const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
