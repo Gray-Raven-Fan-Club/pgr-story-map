@@ -47,8 +47,8 @@ const closeCard = () => { if (!picked) return; picked = nowEvent = null; room = 
 const flyTo = p => { room = card.offsetHeight || 1; shift(false); m.go({ x: p.x, z: p.z, dist: p.lm ? Math.max(150, p.r * 8) : /region|sea/.test(p.kind) ? 620 : 260, pol: Math.max(m.goal.pol, .733) }); };
 function scene(p) { const a = art.items[p.id]; if (!a || p.lm) return ''; const b = el('div', 'pic'); b.style.backgroundPosition = `${a.art % art.cols / (art.cols - 1) * 100}% ${Math.floor(a.art / art.cols) / (art.rows - 1) * 100}%`; b.style.backgroundSize = `${art.cols * 100}% ${art.rows * 100}%`; return b; }
 function put(what, eye, title, ...k) { picked = what; card.replaceChildren(btn('x', '关闭', shut, icon('x')), el('p', 'eye', eye), el('h2', title.length > 9 ? 'long' : '', title), el('div', 'in-card', ...k.filter(n => n?.className !== 'row')), k.find(n => n?.className === 'row') || ''); card.scrollTop = 0; card.hidden = false; void card.offsetWidth; card.classList.add('in'); document.body.classList.add('open'); if (small || tall) panel.close(); shift(false); }
-// 正文没写在哪里的地方，卡片上问一句。五张图里只有地面那张能标，别的图点了就过去。
-const guessIt = p => { const id = p.id; if (!GAME || !(board ? bid === 'lost' : pins?.can(id))) return ''; const had = !board && pins.has(id); return btn('ask', '', () => board ? location.href = MAPS.earth[1] + '#mark-' + id : had ? pins.card(id) : pins.begin(id), icon(had ? 'map-pin' : 'map-pin-plus'), had ? '看你标的位置' : '你觉得它在哪？标到地图上'); };
+// 正文没写在哪里的地方，卡片上问一句；已经在图上的，留一个不显眼的入口。五张图里只有地面那张能标，别的图点了就过去。
+const guessIt = p => { const id = p.id; if (!GAME || !(board ? bid === 'lost' : pins?.can(id))) return ''; const had = !board && pins.has(id), at = !board && m.byId.has(id); return btn(at && !had ? 'ask quiet' : 'ask', '', () => board ? location.href = MAPS.earth[1] + '#mark-' + id : had ? pins.card(id) : pins.begin(id), icon(had ? 'map-pin' : 'map-pin-plus'), had ? '看你标的位置' : at ? '觉得位置不对？标一个新的' : '你觉得它在哪？标到地图上'); };
 const more = (title, items) => items.length ? el('section', 'more', el('h3', '', title), ...items) : '';
 const readRow = n => read('hit', n, el('span', '', el('b', '', n?.name || ''), el('small', '', '去读这一章的剧情')));
 const evBtn = e => btn('hit', '', () => show.event(e, false), el('span', '', el('b', '', e.title), el('small', '', e.when))), chBtn = c => el('div', 'both', btn('hit', '', () => route.chapter(c.id), icon('path'), el('span', '', el('b', '', c.name), el('small', '', '跟着这一章走'))), read('go', d.nodes.get(c.id), el('span', '', '读剧情')));
@@ -79,7 +79,7 @@ let marks = null, pins = null; const panel = panels({ d, m, marks: () => pins, s
 
 const names = ink($('#ink'), m, look, { layers, quiet: () => line.on, blank: () => line.diagram, picked: () => picked, onHover: p => $('#ink').style.cursor = p ? 'pointer' : 'grab' });
 // 玩家自己标的位置，见 marks.mjs
-if (!board && GAME) { pins = marking({ m, all: new Map(boards.lost.places.map(b => [b.id, mine(b)])), dark: p => !!p.first && !d.done(d.nodes.get(p.first)), visible: () => layers.lm, ui: { names, here,
+if (!board && GAME) { pins = marking({ m, all: new Map([...boards.lost.places.map(b => [b.id, mine(b)]), ...places.filter(p => !/region|sea/.test(p.kind)).map(p => [p.id, p])]), dark: p => !!p.first && !d.done(d.nodes.get(p.first)), visible: p => p.lm ? layers.lm : layers.pin, ui: { names, here, room() { room = card.offsetHeight || 1; shift(false); },
   // 刚标好的被卡片盖住了就挪出来，不改远近
   reveal(p) { const [a, b] = m.project(p.x, p.y, p.z), r = card.getBoundingClientRect(); if (a > r.left - 50 && a < r.right + 50 && b > r.top - 50 && b < r.bottom + 50) { room = card.offsetHeight || 1; shift(false); m.go({ x: p.x, z: p.z }); } },
   closed() { if (picked) closeCard(); if (small || tall) panel.close(); if (followed || walker) route.stop(true); panel.refresh(); },

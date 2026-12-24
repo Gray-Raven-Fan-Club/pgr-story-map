@@ -220,6 +220,8 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   // 鼠标指着的地方，在高度为 h 的水平面上是哪一点。拖动时用。
   const aim = (px, py, h) => { ray.setFromCamera({ x: px / vw.w * 2 - 1, y: 1 - py / vw.h * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -.02) return null; const t = (h - o.y) / d.y; return t > 0 ? [o.x + d.x * t, o.z + d.z * t] : null; };
   const resize = () => { vw.w = canvas.clientWidth; vw.h = canvas.clientHeight; gl.setSize(vw.w, vw.h, false); cam.aspect = vw.w / vw.h; cam.updateProjectionMatrix(); }; resize(); addEventListener('resize', resize);
+  // 玩家一次标了很多处时，模型排着队下，同时最多六座
+  const line = []; let going = 0; const inTurn = f => new Promise((ok, no) => { line.push(async () => { try { ok(await f()); } catch (e) { no(e); } }); const next = async () => { if (going > 5 || !line.length) return; going++; await line.shift()(); going--; next(); }; next(); });
   const X = {}; // 进关卡时镜头和画面由那边接管，见 src/level/enter.mjs
   const frame = []; let since = 0; frame.push(dt => { if ((since += dt) > .2) { since = 0; lms.tick(); } }); let last = performance.now(), slow = 0; const intro = { t: 0, on: false };
   const tick = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; U.uTime.value += dt; if (board) U.uFogAt.value.set(cur.dist * 1.6 + 200, cur.dist * 3 + 700); else U.uFogAt.value.set(cur.dist * 1.25 + 200, cur.dist * 2.5 + 1500); if (intro.on) { intro.t = Math.min(1, intro.t + dt / 3.4); U.uRise.value = smooth(intro.t); }
@@ -230,7 +232,7 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   return { X, gl, small, surface, center: () => new T.Vector3(cur.x, gy + lift(cur), cur.z), S, geo, board, rest, lms, sharp: lms.sharp, cam, cur, goal, HOME, vw, places: spots, U, scene, world, height, ground, at, back, project, pick, aim, frame, resize, keep, view,
     go(to, r = 2.2) { Object.assign(goal, 'x' in to ? { up: 0 } : {}, to); goal.az = cur.az + ((goal.az - cur.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; keep(goal); rate = r; }, move(r = 9) { keep(goal); rate = r; },
     start() { intro.on = true; intro.t = 0; U.uRise.value = 0; Object.assign(cur, HOME, { dist: HOME.dist * 1.12, pol: .05 }); Object.assign(goal, HOME); rate = .9; }, settle() { intro.on = false; intro.t = 1; U.uRise.value = 1; Object.assign(cur, goal); off = view.off; down = view.down; gy = Math.max(0, ground(cur.x, cur.z)); place(); tick(performance.now()); }, async change(p, o) { const n = await lms.change(p, o); if (n) pose(p, n.h, n.foot); return !!n; }, info: () => gl.info.render,
-    // 玩家标上去的地标：放上、撤掉。p 要有 lat、lon、lm、r
-    async add(p) { const [x, z] = at(p.lat, p.lon); Object.assign(p, { x, z, cap: p.r * 1.5 }); stand0(p); ring(p); spots.push(p); stood.push(p); try { await lms.far(p); } catch (e) { this.remove(p); throw e; } if (p.gone) this.remove(p); },
+    // 玩家标上去的地标：放上、撤掉。p 要有 lat、lon、r；没有 lm 的只占个位置，标记由文字层画
+    async add(p) { const [x, z] = at(p.lat, p.lon); Object.assign(p, { x, z, cap: p.r * 1.5 }); if (!p.lm) { p.y = Math.max(0, ground(x, z)); spots.push(p); return; } stand0(p); ring(p); spots.push(p); stood.push(p); try { await inTurn(() => p.gone || lms.far(p)); } catch (e) { this.remove(p); throw e; } if (p.gone) this.remove(p); },
     remove(p) { p.gone = true; for (const a of [spots, stood]) { const i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } if (p.base) { world.remove(p.base); p.base.geometry.dispose(); if (p.base.material.uniforms.uFoot.value !== none) p.base.material.uniforms.uFoot.value.dispose(); p.base.material.dispose(); p.base = null; } if (p.mesh) world.remove(p.mesh); lms.remove(p); p.mesh = null; }, dispose() { cancelAnimationFrame(run); lms.stop(); gl.dispose(); } };
 }

@@ -179,5 +179,10 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .ask { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px; text-align: left; border: 1px dashed var(--s-acc); }
 .ask:hover { background: var(--s-hover); } .ask svg { flex: none; font-size: 20px; color: var(--s-acc); }
 #card .sure + .why + .views { margin-top: 12px; } .send { padding: 0 22px; } .send button { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-@media (max-height: 560px) { #rail:has([data-n=marks]) .skin { display: none; } #marking { bottom: 64px; padding: 6px 8px 6px 14px; } }
+@media (max-height: 560px) { #rail:has([data-n=marks]) .skin { display: none; } #marking { bottom: 64px; padding: 6px 8px 6px 14px; } .open #marking { left: calc((100vw - 322px + var(--rail)) / 2); max-width: calc(100vw - var(--rail) - 338px); } }
 @media (max-width: 600px) and (orientation: portrait) { #marking { left: 12px; right: 12px; bottom: calc(var(--foot) + 68px); max-width: none; transform: none; justify-content: space-between; } #marking button { min-height: 44px; } .open #marking { display: none; } }
+/* 已经在图上的地点：入口不显眼；标了以后，卡片上把两处的位置排在一起比 */
+.ask.quiet { min-height: 40px; margin-top: 8px; padding: 6px 0; border: 0; font-size: 13px; color: var(--card-soft); } .ask.quiet svg { font-size: 18px; color: inherit; } .ask.quiet:hover { color: var(--s-acc); background: none; }
+.spots { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; } .spots dt { color: var(--card-soft); } .spots dd { margin: 0; }
+#card .spots + .views { margin: 12px 0 0; } .send { padding-top: 12px; } .hint { padding: 0 22px 8px; font-size: 13px; line-height: 1.6; color: var(--s-soft); }
+@media (max-width: 600px) and (orientation: portrait), (max-height: 560px) { .ask.quiet, .send button { min-height: 44px; } }
