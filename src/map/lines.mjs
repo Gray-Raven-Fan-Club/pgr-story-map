@@ -17,7 +17,7 @@ export function lines({ pic, key, jump }) {
      get cols() { return cols; },
     // 重新排：all 是按先后排好的所有站
     set(gs, all, solo) { groups = gs; cols = all; only = solo; clip = posed = null; },
-    lay() { W = node.clientWidth; if (!W || !cols.length) return; row = groups.length > 1 ? innerHeight < 560 ? 23 : 19 : 0; cw = clamp((W - PAD * 2) / Math.max(1, cols.length - 1), 17, 60); const [first, last] = spread(), H = 34 + (groups.length - 1) * row, w = Math.ceil(PAD * 2 + cw * (cols.length - 1)); node.style.height = H + 'px'; belt.style.width = w + 'px';
+    lay() { W = node.clientWidth; if (!W || !cols.length) return; row = groups.length > 1 ? innerHeight < 380 ? 18 : innerHeight < 560 ? 23 : 19 : 0; cw = clamp((W - PAD * 2) / Math.max(1, cols.length - 1), 17, 60); const [first, last] = spread(), H = 34 + (groups.length - 1) * row, w = Math.ceil(PAD * 2 + cw * (cols.length - 1)); node.style.height = H + 'px'; belt.style.width = w + 'px';
       const road = i => { let p = `M${X(first[i]) - .1},${ys[i][first[i]]}`; for (let c = first[i]; c < Math.max(last[i], first[i] + .1); c++) { const a = X(c), b = X(Math.min(c + 1, last[i])), y0 = ys[i][c], y1 = ys[i][Math.min(c + 1, last[i])], m = (a + b) / 2; p += `C${m},${y0} ${m},${y1} ${b},${y1}`; } return p; };
       const draw = cls => svg('g', { class: cls }, ...groups.map((g, i) => svg('path', { d: road(i), stroke: COLORS[i % 4], class: (apart(g) ? 'apart ' : '') + (only != null && only !== i ? 'dim' : '') })));
       clip = svg('rect', { x: 0, y: 0, width: 0, height: H }); dots = cols.map((s, c) => svg('circle', { cx: X(c), cy: ys[s.i][c], r: 4.5, stroke: COLORS[s.i % 4], fill: COLORS[s.i % 4], class: only != null && only !== s.i ? 'dim' : '' }));
