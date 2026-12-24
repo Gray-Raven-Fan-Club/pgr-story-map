@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { make, ENTRIES } from './build.mjs';
+import { credits } from './credits.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
@@ -32,6 +33,8 @@ const words = J('words'), art = J('art'), pic = new Set(files.map(f => f.replace
 for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.text || '').slice(0, 12)}”没写出自哪一章或谁说的`); for (const k in art.items) ok(places.has(k), `剧情画面指向没有的地点 ${k}`);
 
 { const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p.lm, ...(p.views || []).map(v => v.lm)]).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
+
+bad.push(...credits(J('credits'), new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p]))));
 
 { const L = J('levels'), use = new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p])), num = a => Array.isArray(a) && a.every(Number.isFinite);
   for (const [k, l] of Object.entries(L)) { ok(use.has(k), `levels.json 里的 ${k} 没有哪个地点在用`); ok(/^\w+$/.test(l.scene) && /^[0-9a-f]{8}$/.test(l.v) && num(l.mid) && num(l.eye) && num(l.look) && num(l.c) && num([l.R, l.y0, l.r, l.low, l.top]), `levels.json 里的 ${k} 缺数据`); ok(l.deep == null || l.deep < l.low, `${k} 的 deep 要比 low 低`); ok(l.low < l.eye?.[1] && l.eye?.[1] <= l.top && Math.hypot(l.eye?.[0] - l.c?.[0], l.eye?.[2] - l.c?.[1]) <= l.r, `${k} 的落地点在边界外面`); } }
