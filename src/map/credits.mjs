@@ -1,6 +1,6 @@
 // 卡片上“这座模型是谁做的”，和请人用 AI 帮忙完善的入口。数据是 public/data/credits.json。
-import { el, btn, link, icon, copy } from '../shared/shell.mjs';
-const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', GROUP = '1141312257', DID = { make: '建模', cut: '从关卡切出', better: '优化', fix: '修补' };
+import { el, btn, link, icon, copy, GROUP } from '../shared/shell.mjs';
+const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', DID = { make: '建模', cut: '从关卡切出', better: '优化', fix: '修补' };
 const out = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 const who = p => p.github ? out('', 'https://github.com/' + p.github, p.name) : el('b', '', p.name);
 // 复制给 AI 的话。收到的 AI 可能什么都不知道，所以写全：要做成什么、步骤在哪、什么时候问人。步骤放在网站自己的 ai/ 下，能打开地图就拿得到。
