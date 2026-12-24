@@ -243,5 +243,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 /* 竖着拿时画面只露出中间一截，慢慢横着移过去，看得全 */
 @media(orientation:portrait) and (prefers-reduced-motion:no-preference){#tour .stage img{object-position:12% 50%;animation:none}#tour .stage .on img{animation:pan 16s ease-in-out infinite alternate}@keyframes pan{from{object-position:12% 50%}to{object-position:88% 50%}}}
 @media(orientation:portrait) and (max-width:600px){.way-tap .bar .crew{order:2;flex:0 0 100%;padding-left:6px;box-sizing:border-box}#tour.way-tap~#ways,body:has(.way-tap) #ways{top:104px}}
+/* 没有剧情画面、退回模型小图的，整个放进去，不裁 */
+#tour .stage img[src*="/stops/"],#tour .stage .on img[src*="/stops/"]{object-fit:contain;object-position:50% 40%;animation:none;background:var(--bg)}
 /* 样片切换条 */
 #ways{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:54px;display:flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;background:#111c;color:#fff;font-size:12px;border-radius:20px;white-space:nowrap}#ways button{height:34px;padding:0 9px;color:#fff;border-radius:16px}#ways [aria-pressed=true]{background:#fff;color:#111}@media(max-width:600px){#ways{padding-left:8px;font-size:11px}#ways button{padding:0 7px}}@media(max-height:560px){#ways{left:8px;transform:none;top:50px}}body:not(.walking) #ways{top:auto;bottom:80px}
