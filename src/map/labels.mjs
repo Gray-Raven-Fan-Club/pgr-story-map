@@ -7,6 +7,7 @@ export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank }) 
   const fit = () => { k = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
   document.fonts.load('16px "PGR Bold"', '九'); document.fonts.load('16px "PGR Mid"', '九'); document.fonts.load('16px "PGR Light"', '九');
   const list = m.places.map(p => ({ p, a: 0, rank: p.lm ? 0 : p.sure === 'stated' ? 1 : 2 })).sort((a, b) => a.rank - b.rank || b.p.r - a.p.r);
+  const row = p => ({ p, a: 0, rank: 0 });
   const text = (s, px, py, fill, halo, w = 3.5) => { if (halo) { x.lineWidth = w; x.lineJoin = 'round'; x.strokeStyle = halo; x.strokeText(s, px, py); } x.fillStyle = fill; x.fillText(s, px, py); };
   const spaced = (s, px, py, gap, fill, halo) => { const cs = [...s], tot = cs.reduce((a, c) => a + x.measureText(c).width + gap, -gap); let q = px - tot / 2; for (const c of cs) { text(c, q, py, fill, halo, 3); q += x.measureText(c).width + gap; } return tot; };
   // 据点标记：三套各按游戏里的样子。
@@ -20,7 +21,7 @@ export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank }) 
     paper(s, px, py, w, fs, on) { const h = fs + 8; x.fillStyle = on ? '#12cfc8' : '#0a0b0d'; x.fillRect(px, py - h / 2, w + 14, h); text(s, px + 7, py + .5, on ? '#04201f' : '#fff'); return [w + 14, h]; },
     night(s, px, py, w, fs, on) { const h = fs + 9; if (on) { x.fillStyle = '#e3203c'; x.fillRect(px, py - h / 2, w + 14, h); } text(s, px + 7, py + .5, on ? '#fff' : '#ffeaa0', on ? null : I.halo, 4); if (!on) { x.strokeStyle = 'rgba(255,216,58,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 6, py + h / 2 - 1); x.lineTo(px + w + 8, py + h / 2 - 1); x.stroke(); } return [w + 14, h]; },
   }[look];
-  return { x, more: [],
+  return { x, more: [], add: p => list.unshift(row(p)), remove(p) { const i = list.findIndex(l => l.p === p); if (i >= 0) list.splice(i, 1); hits = hits.filter(h => h[4] !== p); if (hot === p) hot = null; },
     events(a, b) { return this.more.find(h => a > h[0] && a < h[2] && b > h[1] && b < h[3])?.[5] || null; },
     hover(a, b) { const h = this.at(a, b); if (h !== hot) { hot = h; onHover(h); } },
     at(a, b) { let best = null; for (const h of [...hits, ...this.more]) if (a > h[0] - 5 && a < h[2] + 5 && b > h[1] - 5 && b < h[3] + 5) best = h[4]; return best || this.model(a, b); },
@@ -31,12 +32,12 @@ export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank }) 
       // 大区和海名：远看才有，拉近就淡掉。
       const big = m.board ? 1 : Math.min(1, Math.max(0, (far - 500) / 500)); if (big > .02 && layers.big) { x.globalAlpha = big; x.font = `${Math.round(17 + 5 * big)}px ${F.thin}`; for (const [s, la, lo] of m.board ? [] : SEA) { const [a, b] = m.at(la, lo), [px, py, z] = m.project(a, 0, b); if (z < 1 && px > 60 && px < W - 40 && py > 60 && py < H - 60) { const w = spaced(s, px, py, 16, I.sea) / 2; seas.push([px - w, py - 13, px + w, py + 13]); } }  }
       for (const l of list) { const p = l.p, lifted = p.lm, on = p === picked() || p === hot, y = p.top ? p.top * rise : Math.max(0, m.ground(p.x, p.z)) * rise + 1, [px, py0, z] = m.project(p.x, y, p.z), gr = p.mesh ? p.mesh.scale.x * .8 : 0, py = p.mesh ? Math.min(py0, m.project(p.x - Math.sin(m.cur.az) * gr, p.y + p.tall * gr * .35, p.z - Math.cos(m.cur.az) * gr)[1]) : py0, fs = (p.lm ? 14 : p.sure === 'region' ? 12 : 13) * Math.min(1.22, Math.max(.86, Math.pow(700 / far, .2)));
-        const lay = p.lm ? layers.lm : layers.pin; let want = lay && !p.dark && z < 1 && px > 84 && px < W - 6 && py > 6 && py < H - 6 && (on || l.rank === 0 || far < (l.rank <= 1 ? 2400 : 1300)); x.font = `${fs}px ${F.zh}`; const w = x.measureText(p.name).width; let bx, by, box; 
+        const lay = p.lm ? layers.lm : layers.pin; let want = lay && !p.dark && z < 1 && px > 84 && px < W - 6 && py > 6 && py < H - 6 && (on || l.rank === 0 || far < (l.rank <= 1 ? 2400 : 1300)); x.font = `${fs}px ${F.zh}`; const name = p.tag ? p.name + p.tag : p.name, w = x.measureText(name).width; let bx, by, box; 
         if (lifted) { bx = px - w / 2 - 8; by = py - 15; const put = y => [bx, y - fs / 2 - 5, bx + w + 16, y + fs / 2 + 5]; box = put(by);
           // 上面放不下就放到底圈下面，再不行就压在底圈边上。上次放在哪边，这次先试哪边，免得来回跳。
           if (want && p.mesh) { const r = p.mesh.scale.x * 1.12, low = m.project(p.x + Math.sin(m.cur.az) * r, p.y, p.z + Math.cos(m.cur.az) * r)[1] + fs / 2 + 5, all = [by, low, low - fs - 7]; for (const i of [l.spot || 0, 0, 1, 2]) if (free(put(all[i]), 1)) { l.spot = i; break; } by = all[l.spot || 0]; box = put(by); } } else { bx = px + (look === 'sand' ? 13 : 11); by = py; box = [px - 10, py - fs / 2 - 5, bx + w + 14, py + fs / 2 + 5]; }
         if (box[0] < edge) want = false; if (want && !on && !free(box, p.mesh ? 1 : 3)) want = false; if (want) used.push(box); l.a += ((want ? 1 : 0) - l.a) * (1 - Math.exp(-dt * 7)); if (l.a < .02) continue; x.globalAlpha = l.a;
-        if (lifted) { x.strokeStyle = look === 'night' ? 'rgba(255,216,58,.8)' : look === 'paper' ? '#0a0b0d' : '#e8f1f1'; x.lineWidth = 1; if (!l.spot) { x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px, py + 5); x.stroke(); } plate(p.name, bx, by, w, fs, on); } else { pin(px, py, on, p.sure); if (look === 'sand' || on) plate(p.name, bx, by, w, fs, on); else text(p.name, bx, by, I.name, I.halo); }
+        if (lifted) { x.strokeStyle = look === 'night' ? 'rgba(255,216,58,.8)' : look === 'paper' ? '#0a0b0d' : '#e8f1f1'; x.lineWidth = 1; if (!l.spot) { x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px, py + 5); x.stroke(); } plate(name, bx, by, w, fs, on); } else { pin(px, py, on, p.sure); if (look === 'sand' || on) plate(p.name, bx, by, w, fs, on); else text(p.name, bx, by, I.name, I.halo); }
         if (l.a > .5) hits.push([...box, p]); }
       used.push(...seas);
       if (big > .02 && layers.big && !quiet()) { const fs = (H < 560 ? 15 : 18) + 4 * big; x.font = `${Math.round(fs)}px ${F.bold}`; const gap = H < 560 ? 5 : 9;
