@@ -19,11 +19,11 @@ const load = $('#load'), bar = $('#load i'), m = await open($('#gl'), { style: l
 load.classList.add('off'); setTimeout(() => load.remove(), 900);
 m.byId = new Map(places.map(p => [p.id, p])); m.other = new Map([...info].filter(([id]) => !m.byId.has(id))); m.zones = board?.zones || [];
 const line = trail(m, d.faces), layers = { lm: true, pin: true, big: true, ev: page === 'time' };
-// 左右各被占去多少，画面就往另一边让。
-m.sides = () => tall ? [0, 0] : [rail.offsetWidth + (panel.now ? (small ? 290 : 340) : 0), picked ? (small ? 322 : 374) : small && followed ? 316 : document.body.classList.contains('aside') ? 230 : 0];
-// 竖着拿时底下被占去多少，画面就往上让；上面留给标题的是 90。
-m.cover = () => rail.offsetHeight + (panel.now ? $('#panel').offsetHeight : picked ? card.offsetHeight + 68 : followed ? deck.offsetHeight : 54);
-const shift = () => { if (tall && panel.now && picked) { closeCard(); return; } const [a, b] = m.sides(); m.view.off = (b - a) / 2; m.view.down = tall ? (m.cover() - 90) / 2 : 0; for (const t of rail.querySelectorAll('[data-n]')) t.setAttribute('aria-pressed', panel.now === t.dataset.n); if (followed || walker) line.fit(); };
+// 左右各被占去多少，画面就往另一边让。只点了一下、没飞过去时不让（room 是 0）：照原站，点地名只开卡片，地图一动不动。
+m.sides = () => tall ? [0, 0] : [rail.offsetWidth + (panel.now ? (small ? 290 : 340) : 0), picked && room ? (small ? 322 : 374) : small && followed ? 316 : document.body.classList.contains('aside') ? 230 : 0];
+// 竖着拿时底下被占去多少，画面就往上让；上面留给标题的是 90。room 记的是飞过去那一刻卡片多高，之后换卡片也不再挪。
+m.cover = () => rail.offsetHeight + (panel.now ? $('#panel').offsetHeight : picked && room ? room + 68 : followed ? deck.offsetHeight : 54);
+const shift = (fit = true) => { if (tall && panel.now && picked) { closeCard(); return; } const [a, b] = m.sides(); m.view.off = (b - a) / 2; m.view.down = tall ? (m.cover() - 90) / 2 : 0; for (const t of rail.querySelectorAll('[data-n]')) t.setAttribute('aria-pressed', panel.now === t.dataset.n); if (fit && (followed || walker)) line.fit(); };
 const flyHome = () => m.go({ ...m.HOME, az: 0 }), turn = d => m.go({ az: m.goal.az + d }, 5), zoom = k => { m.goal.dist *= k; m.move(5); };
 let solid = true; const slider = el('input'); slider.type = 'range'; slider.min = 0; slider.max = 78; slider.value = 41; slider.setAttribute('aria-label', '倾斜');
 slider.oninput = () => { m.goal.pol = slider.value * Math.PI / 180; m.move(7); };
@@ -38,15 +38,16 @@ $('#compass svg').innerHTML = { sand: '<circle r="37" class="a"/><path d="M0-30 
 
 const KIND = { city: '城市', base: '据点', facility: '设施', port: '港口', region: '地区', sea: '海域', ship: '船只', building: '建筑', natural: '自然', ruin: '遗址', mountain: '山地' }, SURE = { stated: '正文写明了位置', inferred: '按正文推出的位置', region: '只知道大致方位' };
 const whereIs = p => p.on && p.on !== bid ? `在“${MAPS[p.on][0]}”那张图上` : '正文没写在哪里', goTo = (p, h = p.id) => location.href = MAPS[p.on][1] + '#' + h;
-const card = $('#card'); let picked = null, nowEvent = null, followed = null, walker = '';
+const card = $('#card'); let picked = null, room = 0, nowEvent = null, followed = null, walker = '';
 // 第一次打开东西时记一笔历史，按后退就关掉它；之后换着看只改网址，不越积越多。
 const hash = h => history[h && !location.hash && !history.state?.open ? 'pushState' : 'replaceState'](h && !location.hash ? { open: 1 } : history.state, '', location.pathname + location.search + (h ? '#' + h : '')), forget = () => { if (!location.hash && history.state?.open) history.back(); }, here = h => location.origin + location.pathname + '#' + h;
-const closeCard = () => { if (!picked) return; picked = nowEvent = null; panel.mark(null); card.classList.remove('in'); document.body.classList.remove('open'); setTimeout(() => { if (!picked) card.hidden = true; }, 350); hash(followed ? 'follow-' + followed.id : walker ? 'who-' + encodeURIComponent(walker) : ''); shift(); }, shut = () => { closeCard(); forget(); };
-const flyTo = p => { const f = { x: p.x, z: p.z, dist: p.lm ? p.r * 6.2 : 260 }; m.go({ ...f, pol: Math.max(m.goal.pol, .98) }); };
+const closeCard = () => { if (!picked) return; picked = nowEvent = null; room = 0; panel.mark(null); card.classList.remove('in'); document.body.classList.remove('open'); setTimeout(() => { if (!picked) card.hidden = true; }, 350); hash(followed ? 'follow-' + followed.id : walker ? 'who-' + encodeURIComponent(walker) : ''); shift(false); }, shut = () => { closeCard(); forget(); };
+// 飞过去：转向不变，太平就抬到 42 度，已经更斜的不动；大片的地区和海离远一点。角度、快慢和“地区更远”照原站量出来的。
+const flyTo = p => { room = card.offsetHeight || 1; shift(false); m.go({ x: p.x, z: p.z, dist: p.lm ? Math.max(150, p.r * 8) : /region|sea/.test(p.kind) ? 620 : 260, pol: Math.max(m.goal.pol, .733) }); };
 function scene(p) { const a = art.items[p.id]; if (!a || p.lm) return ''; const b = el('div', 'pic'); b.style.backgroundPosition = `${a.art % art.cols / (art.cols - 1) * 100}% ${Math.floor(a.art / art.cols) / (art.rows - 1) * 100}%`; b.style.backgroundSize = `${art.cols * 100}% ${art.rows * 100}%`; return b; }
-function put(what, eye, title, ...k) { picked = what; card.replaceChildren(btn('x', '关闭', shut, icon('x')), el('p', 'eye', eye), el('h2', title.length > 9 ? 'long' : '', title), el('div', 'in-card', ...k.filter(n => n?.className !== 'row')), k.find(n => n?.className === 'row') || ''); card.scrollTop = 0; card.hidden = false; void card.offsetWidth; card.classList.add('in'); document.body.classList.add('open'); if (small || tall) panel.close(); shift(); }
+function put(what, eye, title, ...k) { picked = what; card.replaceChildren(btn('x', '关闭', shut, icon('x')), el('p', 'eye', eye), el('h2', title.length > 9 ? 'long' : '', title), el('div', 'in-card', ...k.filter(n => n?.className !== 'row')), k.find(n => n?.className === 'row') || ''); card.scrollTop = 0; card.hidden = false; void card.offsetWidth; card.classList.add('in'); document.body.classList.add('open'); if (small || tall) panel.close(); shift(false); }
 const more = (title, items) => items.length ? el('section', 'more', el('h3', '', title), ...items) : '';
-const evBtn = e => btn('hit', '', () => show.event(e), el('span', '', el('b', '', e.title), el('small', '', e.when))), chBtn = c => btn('hit', '', () => route.chapter(c.id), icon('book-open'), el('span', '', el('b', '', c.name)));
+const evBtn = e => btn('hit', '', () => show.event(e, false), el('span', '', el('b', '', e.title), el('small', '', e.when))), chBtn = c => btn('hit', '', () => route.chapter(c.id), icon('book-open'), el('span', '', el('b', '', c.name)));
 // 同一个地点有几处模型时，卡片上排一行按钮，点哪个就原地换成哪个。p.view 是现在看的那处，没有就是主模型。
 const viewsOf = p => (p.views || []).filter(v => !v.first || d.done(d.nodes.get(v.first))), atView = id => { for (const p of places) { const v = viewsOf(p).find(v => v.id === id); if (v) return [p, v]; } };
 const turnTo = (p, v) => { const old = p.view || null; if (old === v) return; p.home ||= { lm: p.lm, turn: p.turn, k: p.k, light: p.light, dim: p.dim, lift: p.lift, up: p.up }; p.view = v; const job = p.turning = m.change(p, v || p.home).catch(() => { if ((p.view || null) !== v) return; p.view = old; say('没下来，再点一次试试'); if (picked === p) show.place(p, false); }).finally(() => { if (p.turning === job) p.turning = null; }); };
@@ -85,7 +86,7 @@ c.onpointermove = e => { if (!pts.has(e.pointerId)) { names.hover(e.clientX, e.c
   if (!from) return; if (from.turn) { m.goal.az -= dx * .0052; m.goal.pol -= dy * .0042; m.move(); return; }
   const g = from.at && m.aim(e.clientX, e.clientY, from.h); if (g && Math.hypot(g[0] - from.at[0], g[1] - from.at[1]) < m.cur.dist * 2) { m.goal.x = m.cur.x + from.at[0] - g[0]; m.goal.z = m.cur.z + from.at[1] - g[1]; m.move(16); return; } // 抓住哪里，哪里就跟着走
   const s = 2 * m.cur.dist * Math.tan(.3316) / m.vw.h, f = 1 / Math.max(.35, Math.cos(m.cur.pol)), ca = Math.cos(m.cur.az), sa = Math.sin(m.cur.az), mx = -dx * s, my = -dy * s * Math.min(f, 2.2); m.goal.x += mx * ca + my * sa; m.goal.z += -mx * sa + my * ca; m.move(14); };
-const up = e => { if (!pts.delete(e.pointerId)) return; if (pts.size < 2) two = null; if (from && moved < 6 && e.type === 'pointerup') { const p = names.at(e.clientX, e.clientY); if (p) show.place(p); else if (e.shiftKey) { const g = onPlane(e.clientX, e.clientY); if (g) { const [la, lo] = m.back(...g); navigator.clipboard?.writeText(`${la.toFixed(2)}, ${lo.toFixed(2)}`); say('坐标已复制'); } } else if (picked) shut(); } from = null; };
+const up = e => { if (!pts.delete(e.pointerId)) return; if (pts.size < 2) two = null; if (from && moved < 6 && e.type === 'pointerup') { const p = names.at(e.clientX, e.clientY); if (p) show.place(p, false); else if (e.shiftKey) { const g = onPlane(e.clientX, e.clientY); if (g) { const [la, lo] = m.back(...g); navigator.clipboard?.writeText(`${la.toFixed(2)}, ${lo.toFixed(2)}`); say('坐标已复制'); } } else if (picked) shut(); } from = null; };
 c.onpointerup = c.onpointercancel = up; c.oncontextmenu = e => e.preventDefault();
 const toward = (x, y, k) => { const g = onPlane(x, y), d0 = m.goal.dist; m.goal.dist = clamp(d0 * k, board ? 45 : 60, board ? 1500 : 2900); const t = 1 - m.goal.dist / d0; if (g) { m.goal.x += (g[0] - m.goal.x) * t; m.goal.z += (g[1] - m.goal.z) * t; } m.move(); };
 c.addEventListener('wheel', e => { e.preventDefault(); toward(e.clientX, e.clientY, Math.exp(clamp(e.deltaY * (e.deltaMode ? 32 : 1), -240, 240) * .0014)); }, { passive: false }); c.ondblclick = e => toward(e.clientX, e.clientY, .5);
