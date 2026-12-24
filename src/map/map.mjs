@@ -36,7 +36,7 @@ $('#compass').onclick = () => m.go({ az: 0 }, 4);
 $('#compass svg').innerHTML = { sand: '<circle r="37" class="a"/><path d="M0-30 8 0 0 6-8 0z" class="n"/><path d="M0 30 8 0 0 6-8 0z" class="s"/><path d="M-37 0h8M29 0h8M0 37v-4" class="t"/><text y="-41">北</text>', paper: '<path d="M0-46 40-23v46L0 46-40 23v-46z" class="a"/><path d="M0-34 9 2 0-4-9 2z" class="n"/><path d="M-28 0h13M15 0h13" class="t"/><text y="25">北</text>', night: '<path d="M-44-30v-14h14M30-44h14v14M44 30v14H30M-30 44h-14V30" class="t"/><circle r="31" class="a"/><path d="M0-36 7 0 0 6-7 0z" class="n"/><path d="M0 34v-8M-34 0h8M34 0h-8" class="t"/><text y="22">北</text>' }[look];
 
 
-const KIND = { city: '城市', base: '据点', facility: '设施', port: '港口', region: '地区', sea: '海域', ship: '船只', building: '建筑', natural: '自然', ruin: '遗址', mountain: '山地' }, SURE = { stated: '正文写明了位置', inferred: '按正文推出的位置', region: '只知道大致方位' };
+const KIND = { city: '城市', base: '据点', facility: '设施', port: '港口', region: '地区', sea: '海域', ship: '船只', building: '建筑', natural: '自然', ruin: '遗址', mountain: '山地' }, SURE = { stated: '正文写明了位置', inferred: '推算位置', region: '只知道大致方位' };
 const whereIs = p => p.on && p.on !== bid ? `在“${MAPS[p.on][0]}”那张图上` : '正文没写在哪里', goTo = (p, h = p.id) => location.href = MAPS[p.on][1] + '#' + h;
 const card = $('#card'); let picked = null, nowEvent = null, followed = null, walker = '';
 // 第一次打开东西时记一笔历史，按后退就关掉它；之后换着看只改网址，不越积越多。
