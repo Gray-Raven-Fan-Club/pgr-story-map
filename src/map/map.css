@@ -168,3 +168,5 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .keylist dd { margin: 0; }
 @media (max-height: 560px) { #dive .keys { font-size: 14px; padding: 10px 16px 12px; } #dive .keys h2 { font-size: 18px; margin-bottom: 6px; } #dive .keys .x { top: 0; } .keylist { gap: 4px 14px; } }
 @media (prefers-reduced-motion: reduce) { body > *, #dive .tip { transition: none; } #dive .turn, #dive .ring .logo { animation: none !important; } }
+/* 卡片里的一章：左边跟着走，右边去剧情站读 */
+.both{display:flex;align-items:stretch;margin:0 -24px}.more .both .hit{flex:1;width:auto;min-width:0;margin:0;padding-right:8px}.both .go{display:flex;align-items:center;gap:6px;flex:none;padding:0 24px 0 12px;font-size:14px;color:var(--s-acc)}.both .go:hover,.more>.hit:hover{background:var(--s-hover)}.both .go svg{font-size:18px}.go svg:last-child,.read svg:last-child,.hit svg:last-child:not(:first-child){font-size:14px}.hit svg:last-child:not(:first-child){margin:4px 0 0 auto;color:var(--s-soft)}.read svg{font-size:18px}.prose .site{color:var(--s-acc);text-decoration:none}

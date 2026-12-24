@@ -14,7 +14,11 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
-export const readUrl = n => READER && n?.movie ? `${READER}/movie/${n.movie}?mode=theater` : null;
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
+const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
+export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out')); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
+export const readHome = c => READER ? off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out')) : '';
 
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && matchMedia('(pointer: coarse)').matches && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });

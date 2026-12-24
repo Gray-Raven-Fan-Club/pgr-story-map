@@ -27,6 +27,7 @@ for (const l of people.links) { ok(who.has(l.a) && who.has(l.b), `关系 ${l.a}�
 for (const c of route) { ok(nodes.has(c.id), `路线指向没有的章节 ${c.id}`); for (const g of c.groups) for (const s of g.stops) ok(!s.id || places.has(s.id), `${c.name} 的路线指向没有的地点 ${s.id}`); }
 for (const p of [...earth, ...Object.values(boards).flatMap(b => b.places)]) for (const v of p.views || []) { ok(v.id && v.name && v.lm, `${p.id} 的“另外几处”缺 id、name 或 lm`); ok(!places.has(v.id), `${p.id} 的 ${v.id} 和已有地点重名`); ok(!v.first || nodes.has(v.first), `${v.id} 指向没有的章节 ${v.first}`); }
 for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有的章节`); for (const [k, b] of Object.entries(boards)) for (const p of b.places) ok(places.has(p.of || p.id), `${k} 图上有没登记的地点 ${p.id}`);
+{ const r = J('read'); for (const k in r) { ok(nodes.has(k), `read.json 里的 ${k} 不是哪一章的编号`); ok(/^pgr-\d+$/.test(r[k]), `read.json 里 ${k} 对应的剧情站编号不对：${r[k]}`); } ok(new Set(Object.values(r)).size === Object.keys(r).length, 'read.json 里有两章对到了剧情站的同一章'); }
 const words = J('words'), art = J('art'), pic = new Set(files.map(f => f.replace(/^public\//, ''))); for (const [n, f] of Object.entries(story.faces)) ok(pic.has(f), `${n} 的头像文件不在：${f}`); for (const n of story.nodes) ok(!n.cover || pic.has(n.cover), `${n.name} 的封面文件不在：${n.cover}`);
 for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.text || '').slice(0, 12)}”没写出自哪一章或谁说的`); for (const k in art.items) ok(places.has(k), `剧情画面指向没有的地点 ${k}`);
 

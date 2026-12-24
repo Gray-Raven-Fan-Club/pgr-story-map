@@ -48,3 +48,5 @@ select,.field{background:var(--s-field);border:1px solid var(--s-line);color:var
 #snack{bottom:calc(var(--foot) + 70px);width:max-content;max-width:calc(100vw - 32px)}select,input[type=search],.field{font-size:16px!important}.seg button{min-height:40px}}
 /* 手机横着拿：有工具的页面，左栏先放全工具，去别的页面走菜单。 */
 @media(max-height:560px){:root{--rail:calc(64px + env(safe-area-inset-left))}#rail{padding-left:env(safe-area-inset-left)}#rail.has-tools :is(.page,hr){display:none}.item{min-height:46px;align-content:center}select,input[type=search],.field{font-size:16px!important}}
+/* 去剧情站的链接：书本在前，离开本站的箭头在后 */
+.site{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--acc);font-size:16px}.site:hover span{text-decoration:underline;text-underline-offset:4px}.site svg{font-size:20px;flex:none}.site svg:last-child{font-size:15px}
