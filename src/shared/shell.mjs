@@ -1,6 +1,6 @@
 // 每页共用：左栏、总菜单、三版风格切换、剧情数据、读到哪里。
 import { MORE } from './icons.mjs';
-import { en, tr, joined, joinDots, num, finds, pageUrl, setLang, wordsFor, KEY } from './lang.mjs';
+import { en, tr, joined, joinDots, num, finds, pageUrl, setLang, wordsFor } from './lang.mjs';
 export { en, tr, joined, joinDots, num, finds, pageUrl } from './lang.mjs';
 const tr1 = x => tr(x); // 收到的字按现在的语言显示
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false).map(tr1)); return n; };
@@ -63,8 +63,6 @@ export function setLook(v) { if (v === look) return; for (const f of leave) f();
 // 换语言：两种语言各有自己的网址，换过去还是这一页、这一处。按钮上写的是要换成的那种语言，用它自己的文字，看不懂现在这种的人才认得出来
 const other = en ? 'zh' : 'en', NAME = { zh: '中文', en: 'English' }; export const switchLang = () => { for (const f of leave) f(); setLang(other); };
 export const langBtn = c => { const b = btn(c, '', switchLang, icon('translate')); b.append(raw(NAME[other])); b.lang = other === 'en' ? 'en' : 'zh-CN'; b.title = en ? '换成中文' : 'Read in English'; b.setAttribute('aria-label', b.title); return b; }, raw = s => { const x = el('span'); x.textContent = s; return x; };
-// 浏览器里没设中文、又没选过语言的人，提醒一次有英文版。关掉就不再出现
-const offer = () => { if (en || navigator.languages?.some(l => /^zh/i.test(l))) return; try { if (localStorage.getItem(KEY)) return; } catch { return; } const box = el('aside', 'offer sheet', raw('This site is also in English.')); box.id = 'offer'; box.lang = 'en'; const yes = btn('main', '', switchLang), no = btn('no', '', () => { box.remove(); try { localStorage.setItem(KEY, 'asked'); } catch { /* 下次再问 */ } }, icon('x')); yes.textContent = 'Read in English'; no.title = 'Close'; no.setAttribute('aria-label', 'Close'); box.append(yes, no); document.body.append(box); };
 // 换过来以后回到原来滑到的地方。两种文字长短不一样，按滑了几成算
 const settle = () => { let v = null; try { v = sessionStorage.getItem('pgr-map-scroll'); sessionStorage.removeItem('pgr-map-scroll'); } catch { /* 同上 */ } if (+v) requestAnimationFrame(() => requestAnimationFrame(() => { const h = document.documentElement; h.scrollTop = v * (h.scrollHeight - innerHeight); })); };
 
@@ -101,7 +99,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = tr(c === 1 ? '一周目' : '二周目'); for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
   menu.append(el('div', 'row', el('span', '', '风格'), el('div', 'seg', LOOKS.map(([v, n]) => { const b = btn('', '', () => setLook(v), n); b.setAttribute('aria-pressed', v === look); return b; }))));
   { const now = btn('', '', () => {}); now.append(raw(NAME[en ? 'en' : 'zh'])); now.setAttribute('aria-pressed', 'true'); const to = btn('', '', switchLang); to.append(raw(NAME[other])); to.setAttribute('aria-pressed', 'false'); to.lang = other === 'en' ? 'en' : 'zh-CN'; menu.append(el('div', 'row', el('span', '', '语言'), el('div', 'seg langs', en ? [to, now] : [now, to]))); }
-  document.body.append(menu); offer(); settle();
+  document.body.append(menu); settle();
   addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !open.contains(e.target)) toggle(false); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };

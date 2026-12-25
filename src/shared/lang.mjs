@@ -18,6 +18,6 @@ export const finds = (s, v) => !!s && (s.toLowerCase().includes(v) || en && tr(s
 // 站内网页的地址换成现在这种语言的；数据、图片和别的网站不动
 const PAGE = /^(en\/|data\/|lm\/|looks\/|faces\/|covers\/|ai\/|geo\/|level\/)/;
 export const pageUrl = u => en && typeof u === 'string' && u.startsWith(BASE) && !PAGE.test(u.slice(BASE.length)) ? BASE + 'en/' + u.slice(BASE.length) : u;
-// 换语言：同一页、同一处。选过的记住，下次打开另一种语言的网址会自动换过来（见 look.js）
-export const KEY = 'pgr-map-lang';
+// 换语言：同一页、同一处。选过的记住，没选过的按浏览器的语言（见 look.js）
+const KEY = 'pgr-map-lang';
 export const setLang = v => { const p = location.pathname.slice(BASE.length).replace(/^en\//, ''); try { localStorage.setItem(KEY, v); const h = document.documentElement; sessionStorage.setItem('pgr-map-scroll', h.scrollTop / Math.max(1, h.scrollHeight - innerHeight)); } catch { /* 存不了也照样换 */ } location.replace(BASE + (v === 'en' ? 'en/' : '') + p + location.search + location.hash); };
