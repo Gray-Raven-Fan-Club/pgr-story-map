@@ -38,5 +38,6 @@
 {"id":"moneta-forge","name":"摩涅塔星的记忆熔炉","full":"摩涅塔星的记忆熔炉","map":"beyond","kind":"facility","desc":"摩涅塔星城市中央的圆形巨构，环绕星球的金色光带都汇到它上方的光柱里。","why":"在摩涅塔星上，和地球地图无关。","first":"huiyang-6"},
 {"id":"lukaia","name":"琉卡亚","full":"琉卡亚","map":"beyond","kind":"city","desc":"沿海湾建起的白色城邦，中央广场过节时会燃起大火堆。","why":"只写沿着海湾，没写是哪里的海。","first":"canpian-native-drama-unplaced"},
 {"id":"tanling-city","name":"昙灵族的城市","full":"昙灵族的地表城市与地下都市","map":"beyond","kind":"city","desc":"罗斯所在星球上的城市：地面是凿岩而建的矮屋，地下是灰白色的都市。","why":"在另一颗星球上，正文没写星球的名字。","first":"huiyang-6"},
-{"id":"sacred-mountain-village","name":"圣山下的村落","full":"圣山下的村落","map":"beyond","kind":"city","desc":"亚利乌斯幻梦里的高原村落，远处是盖着白雪的漆黑圣山。","why":"幻梦里的地方，正文没写在哪里。","first":"huiyang-6"}
+{"id":"sacred-mountain-village","name":"圣山下的村落","full":"圣山下的村落","map":"beyond","kind":"city","desc":"亚利乌斯幻梦里的高原村落，远处是盖着白雪的漆黑圣山。","why":"幻梦里的地方，正文没写在哪里。","first":"huiyang-6"},
+{"id":"departed-town","name":"故去者的小镇","full":"故去者的小镇","map":"beyond","kind":"city","desc":"罗塞塔受伤后意识恍惚时看见的海湾小镇，爷爷普夫说这里是故去者们的国度。","why":"不在现实里，是罗塞塔恍惚中看见的地方。","first":"canpian-extra-246"}
 ]
