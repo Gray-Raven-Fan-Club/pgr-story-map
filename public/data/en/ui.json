@@ -602,5 +602,6 @@
 "复制这一站的链接": "Copy link to this stop",
 "{0}还在下载，好了就走进去": "{0} is still downloading. You'll walk in when it's ready",
 "{0}还没下好，等一会儿再点“走进去”": "{0} isn't ready yet. Wait a moment, then press Walk in",
-"只跟{0}，再点一次头像回到大家": "Following {0} only. Tap the portrait again to follow everyone"
+"只跟{0}，再点一次头像回到大家": "Following {0} only. Tap the portrait again to follow everyone",
+"一直没有动静": "no response"
 }

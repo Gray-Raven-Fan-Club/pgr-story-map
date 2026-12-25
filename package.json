@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "check": "node scripts/check.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs && node scripts/test-marks.mjs && node scripts/test-find.mjs",
+    "check": "node scripts/check.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs && node scripts/test-marks.mjs && node scripts/test-find.mjs && node scripts/test-net.mjs",
     "english": "node scripts/english.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:model": "node scripts/model/test.mjs",
