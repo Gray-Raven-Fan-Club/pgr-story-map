@@ -1,5 +1,5 @@
 // 路线：一拨人一条线。地图上有位置的画在地图上；没有位置的停在旁边一栏（整章都没有位置时排成一张示意图，地图收起来：图在动、点不动，会让人以为它们是地图上的点）。
-import { el, look, small, tall } from '../shared/shell.mjs';
+import { el, look, small, tall, tr } from '../shared/shell.mjs';
 import { clamp } from './engine.mjs';
 export const COLORS = { night: ['#ffd83a', '#5ec8ff', '#ff7d97', '#8df0a8'], sand: ['#ff5a4f', '#ffce4d', '#86dcff', '#dcb0ff'], paper: ['#0a8f8a', '#d8342b', '#2463c4', '#a35f00'] }[look];
 const HALO = { night: 'rgba(5,9,22,.8)', sand: 'rgba(9,24,26,.75)', paper: 'rgba(255,255,255,.95)' }[look];
@@ -19,8 +19,8 @@ export function trail(m, faces) {
     get diagram() { return diagram && groups.length > 0; }, get on() { return groups.length > 0; }, get done() { return t >= stages; }, has: id => groups.some(g => g.stops.some(s => s.id === id)), set hot(v) { hot = v; }, placed,
     lay: spread, clear() { groups = []; chips.clear(); box.hidden = true; box.replaceChildren(); heads.replaceChildren(); document.body.classList.remove('diagram', 'aside'); },
     // list：[{who, chars, stops:[{id,name}]}]
-    set(list, { still = false, extra = true } = {}) { api.clear(); stages = Math.max(...list.map(g => g.stops.length), 1); groups = list.map((g, i) => { const src = g.chars?.map(c => faces[c]).find(Boolean), f = el('b', ''), h = el('div', 'head', f, el('span', '', g.who)); if (src) { const im = el('img'); im.src = src; im.alt = ''; f.append(im); } else f.textContent = g.who[0]; h.style.setProperty('--c', COLORS[i % 4]); heads.append(h); return { ...g, i, head: h }; });
-      const away = [], sky = []; if (extra) list.forEach((g, i) => g.stops.forEach((s, k) => { if (placed(s.id)) return; const key = s.id || s.name; let c = chips.get(key); if (!c) { const p = s.id && m.other.get(s.id), o = p && p.on !== 'lost' && p.on ? p : null, name = p?.name || s.name; c = { node: el('span', 'stop' + (o ? ' sky' : ''), name), at: [] }; c.node.title = name; chips.set(key, c); (o ? sky : away).push(c); } c.at.push([k, i]); }));
+    set(list, { still = false, extra = true } = {}) { api.clear(); stages = Math.max(...list.map(g => g.stops.length), 1); groups = list.map((g, i) => { const src = g.chars?.map(c => faces[c]).find(Boolean), f = el('b', ''), h = el('div', 'head', f, el('span', '', g.who)); if (src) { const im = el('img'); im.src = src; im.alt = ''; f.append(im); } else f.textContent = tr(g.who)[0]; h.style.setProperty('--c', COLORS[i % 4]); heads.append(h); return { ...g, i, head: h }; });
+      const away = [], sky = []; if (extra) list.forEach((g, i) => g.stops.forEach((s, k) => { if (placed(s.id)) return; const key = s.id || s.name; let c = chips.get(key); if (!c) { const p = s.id && m.other.get(s.id), o = p && p.on !== 'lost' && p.on ? p : null, name = p?.name || s.name; c = { node: el('span', 'stop' + (o ? ' sky' : ''), name), at: [] }; c.node.title = tr(name); chips.set(key, c); (o ? sky : away).push(c); } c.at.push([k, i]); }));
       diagram = extra && !list.some(g => g.stops.some(s => placed(s.id))); document.body.classList.toggle('diagram', diagram); document.body.classList.toggle('aside', !diagram && chips.size > 0);
       if (chips.size) { box.hidden = false; if (diagram) box.append(el('p', '', '示意图：正文没写这些地方在哪，从左到右按先后排'), ...[...chips.values()].map(c => c.node)); else { if (sky.length) box.append(el('p', '', '不在地面'), ...sky.map(c => c.node)); if (away.length) box.append(el('p', '', '正文没写在哪里'), ...away.map(c => c.node)); } }
       t = still ? stages : 0; pace = 1; requestAnimationFrame(() => { spread(); measure(); }); },

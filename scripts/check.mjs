@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { make, ENTRIES } from './build.mjs';
 import { credits } from './credits.mjs';
+import { look } from './english.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
@@ -41,7 +42,10 @@ bad.push(...credits(J('credits'), new Map([...earth, ...Object.values(boards).fl
 
 { const { LEVEL } = await import('../src/shared/keys.mjs'), doc = fs.readFileSync(path.join(root, 'docs/关卡.md'), 'utf8'), codes = LEVEL.pc.flatMap(k => k.codes || []); for (const k of [...LEVEL.pc, ...LEVEL.touch]) ok(doc.includes(`| ${k.key} | ${k.text} |`), `docs/关卡.md 的操作表和 keys.mjs 对不上：${k.key}`); ok(new Set(codes).size === codes.length, 'keys.mjs 里有一个键管了两件事'); }
 
+// 英文版：写错了算没通过。还没翻的只提醒，网页上先显示中文，不耽误加内容
+const EN = look(); bad.push(...EN.bad); { const n = o => Object.values(o).reduce((s, x) => s + x.size, 0); if (n(EN.lack) || n(EN.spare)) console.log(`英文版：缺 ${n(EN.lack)} 条译文，有 ${n(EN.spare)} 条的原文已经改掉了。用 npm run english 看是哪些，补法见 docs/英文版.md`); }
+
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.mjs$/, '.bundle.js'))), `没做出 ${e}`);
-  for (const f of files.filter(f => /^src\/.*\.html$/.test(f))) { const s = fs.readFileSync(path.join(out, f.slice(4)), 'utf8'); ok(s.includes('<meta name="darkreader-lock">'), `${f} 没写 darkreader-lock，深色扩展会改颜色`); for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"#?]*)/g)) { ok(u.startsWith('/x/'), `${f} 的地址没换开头：${u}`); const t = path.join(out, u.slice(3)); ok(fs.existsSync(t), `${f} 引用了没有的文件：${u}`); } } } catch (e) { bad.push('没做成：' + e.message); } finally { fs.rmSync(path.dirname(out), { recursive: true, force: true }); }
+  for (const f of files.filter(f => /^src\/.*\.html$/.test(f)).flatMap(f => [f.slice(4), 'en/' + f.slice(4)])) { const s = fs.readFileSync(path.join(out, f), 'utf8'); ok(s.includes(`<html lang="${f.startsWith('en/') ? 'en' : 'zh-CN'}"`), `${f} 的语言没写对`); ok((s.match(/hreflang="/g) || []).length === 3, `${f} 没写另一种语言的网址`); ok(s.includes('<meta name="darkreader-lock">'), `${f} 没写 darkreader-lock，深色扩展会改颜色`); for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"#?]*)/g)) { ok(u.startsWith('/x/'), `${f} 的地址没换开头：${u}`); const t = path.join(out, u.slice(3)); ok(fs.existsSync(t), `${f} 引用了没有的文件：${u}`); } } } catch (e) { bad.push('没做成：' + e.message); } finally { fs.rmSync(path.dirname(out), { recursive: true, force: true }); }
 if (bad.length) { console.error(bad.slice(0, 40).map(t => '✗ ' + t).join('\n')); console.error(`共 ${bad.length} 处要改`); process.exit(1); } console.log(`检查通过：${files.length} 个文件，${story.events.length} 件事，${earth.length + other.length} 个地点，${people.people.length} 个人物`);

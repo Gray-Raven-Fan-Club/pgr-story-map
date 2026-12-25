@@ -6,7 +6,7 @@
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
-import { el, btn, icon, look as skin, fullBtn, input } from '../shared/shell.mjs';
+import { el, btn, icon, look as skin, fullBtn, input, tr } from '../shared/shell.mjs';
 const FOV = 55, D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // 手感都在这里调。放大多少按“倍数的对数”累计，和一次滚多少、分几次滚没有关系：普通滚轮一格约 .14 到 .17
 const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五格，双指约 1.9 倍
@@ -102,13 +102,13 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     cam.position.copy(toMap(A.p)); cam.quaternion.copy(TQ.setFromAxisAngle(UP, turn())).multiply(A.q); if (!S.going) { cam.updateMatrixWorld(); return; }
     const v = lv.cam, h = A.p.distanceTo(look); v.position.copy(A.p); v.quaternion.copy(A.q); v.fov = A.fov; v.aspect = cam.aspect; v.view = cam.view ? { ...cam.view } : null; v.near = S.walk ? .08 : clamp(h * .02, .08, 4); v.far = Math.max(1200, lv.reach * 2.5 + h); v.updateProjectionMatrix();
     cam.near = Math.max(.02, v.near * k()); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
-  const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  const put = (e, zh) => { const t = tr(zh); if (e.textContent !== t) e.textContent = t; };
   // 下载时中间的进度。数字都是真的；还不知道总数时只写已经下了多少
   const report = () => { const q = lv?.stage() || { n: 0, got: 0, all: 0 }, slow = stall > 6 && q.n < 2; put(who, nameOf(S.p)); wait.classList.toggle('bad', !!S.fail); again.hidden = !S.fail;
     if (S.fail) { put(step, '没打开，可能是网断了'); put(size, '点“重试”，或再放大一次'); return; } arcs.forEach((a, i) => a.setAttribute('stroke-dasharray', `${i < q.n ? 94 : i > q.n || !q.all ? 0 : clamp(q.got / q.all, 0, 1) * 94} 300`));
     put(step, slow ? '网有点慢，还在下' : S.ready ? '准备好了' : STEPS[q.n]); put(size, q.n === 2 ? q.all ? `${Math.round(clamp(q.got / q.all, 0, 1) * 100)}%` : '' : q.all ? `${MB(Math.min(q.got, q.all))} / ${MB(q.all)} MB` : q.got ? MB(q.got) + ' MB' : ''); };
   const draw = dt => { const w = S.on && !S.going && !S.leaving; if (wait.hidden === w) wait.hidden = !w; if (w) report();
-    askFor = !S.on && m.goal.dist <= NEAR * 1.02 && m.cur.dist < NEAR * 1.15 ? hot([m.cur.x, m.cur.z]) : null; ask.hidden = !askFor; if (askFor) { put(askName, '走进' + nameOf(askFor)); put(askHow, input.touch ? '继续张开就进去，点这里也行' : '继续滚就进去，点这里也行'); ask.style.bottom = foot() + 'px'; ask.style.setProperty('--x', -m.view.off + 'px'); ask.style.setProperty('--p', clamp(push / PUSH, 0, 1)); }
+    askFor = !S.on && m.goal.dist <= NEAR * 1.02 && m.cur.dist < NEAR * 1.15 ? hot([m.cur.x, m.cur.z]) : null; ask.hidden = !askFor; if (askFor) { put(askName, tr`走进${nameOf(askFor)}`); put(askHow, input.touch ? '继续张开就进去，点这里也行' : '继续滚就进去，点这里也行'); ask.style.bottom = foot() + 'px'; ask.style.setProperty('--x', -m.view.off + 'px'); ask.style.setProperty('--p', clamp(push / PUSH, 0, 1)); }
     const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !inside || !!S.leaving; corner.hidden = back.hidden;
     if (!S.going || S.s <= 0) return false; const p = S.p;
     govern(dt); lv.size(m.vw.w, m.vw.h, m.gl.getPixelRatio() * pace.scale); const s = S.s, show = smooth(.0, .2, s), sky = S.walk ? 1 : smooth(.32, .5, s), open = smooth(.24, .5, s);

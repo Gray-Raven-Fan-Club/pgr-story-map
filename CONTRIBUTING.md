@@ -14,7 +14,7 @@
 | 插画 | 自己画的图标、首页图 | 先在 issue 里贴草图 | 绘画 |
 | 手机 | 竖屏排版；在真手机上试触屏和流畅度 | `src/map/map.css`、`src/docs/docs.css` | CSS，或者只要有手机 |
 | 无障碍 | 键盘操作、读屏、对比度 | `src/shared/`、`src/map/panels.mjs` | 前端 |
-| 翻译 | 界面和说明的其他语言版本 | 先开 issue 商量怎么放 | 英语、日语等 |
+| 翻译 | 校对英文版；[译名表](docs/英文译名.md)里标着“非官方”的，知道官方叫法就换上 | `public/data/en/`，见[英文版](docs/英文版.md)。想加别的语言，先开 issue 说一声 | 英语 |
 | 试用反馈 | 哪里卡、哪里看不懂、哪里打不开 | [提 issue](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/issues/new/choose) | 不用会代码 |
 
 想做的事不在表里也行，先开个 issue 说一声，免得两个人做重。
