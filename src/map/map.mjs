@@ -14,7 +14,7 @@ import { MAPS, bid } from '../shared/maps.mjs';
 import { keep, resume } from '../shared/last.mjs';
 import { $, el, btn, icon, link, face, copy, say, full, fullBtn, look, leave, small, tall, get, story, shell, read, chapterOf, upto, input, en, tr, joinDots, pageUrl, off, GROUP, REPO } from '../shared/shell.mjs';
 const q = new URLSearchParams(location.search), page = document.documentElement.dataset.page || 'map', still = q.has('still') || sessionStorage.getItem('pgr-map-cam');
-const [earth, other, art, follow, d, boards, levels, stops, credits] = await Promise.all([get('earth'), get('other'), get('art'), get('route'), story(), get('boards'), get('levels'), get('stops'), get('credits')]);
+const [earth, other, art, follow, d, boards, levels, stops, credits] = await Promise.all([get('earth'), get('other'), get('art'), get('route'), story(), get('boards'), get('levels'), get('stops'), get('credits').catch(() => ({ models: {}, people: {} })) /* 没有署名表也能看地图 */]);
 if (!GAME) for (const p of [...earth, ...Object.values(boards).flatMap(b => b.places)]) for (const k of ['lm', 'dx', 'dz', 'note', 'stage', 'views']) delete p[k]; // 没有模型就不用摆开，也不提模型
 // 每个地点归哪张图；这一页的地点放进 places，其余的只在卡片和搜索里出现。
 const info = new Map([...earth, ...other].map(p => [p.id, p])), board = boards[bid], mine = b => ({ ...info.get(b.of || b.id), ...b }); for (const p of earth) if (p.lat != null) p.on = 'earth'; for (const k in boards) for (const b of boards[k].places) { const p = info.get(b.id); if (p) { p.on ||= k; p.pic ||= !!b.lm; } }
