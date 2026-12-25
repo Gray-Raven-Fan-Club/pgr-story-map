@@ -124,9 +124,10 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   if (!board) for (const p of spots) if (p.lm) { p.r0 = p.r; p.cap = Math.min(p.r * 1.95, ...spots.filter(o => o !== p && o.lm).map(o => Math.hypot(o.x - p.x, o.z - p.z) * p.r / (p.r + (o.r0 || o.r)) * 1.02)); } for (const p of spots) if (p.cap) p.r = Math.max(7, Math.min(p.r, p.cap));
   const flat = spots.filter(p => p.lm), stand0 = p => { const hs = Array.from({ length: 12 }, (_, a) => Math.max(0, height(p.x + Math.cos(a * .5236) * p.r * .7, p.z + Math.sin(a * .5236) * p.r * .7))), c = height(p.x, p.z); p.y = Math.max(c > 1 ? Math.max(...hs, c) : hs.reduce((a, b) => a + b) / 12, .2) + .5; /* 陆上取最高处，海上取平均，免得埋进山或架在半空 */ }; for (const p of flat) if (board) p.y = p.alt || .06; else stand0(p);
   const stood = [...flat]; // 站在图上的地标；玩家后来标上去的也在里面，但不压平它脚下的地形
-  const ground = (x, z) => { let h = height(x, z); for (const p of flat) { const k = 1 - smooth((Math.hypot(x - p.x, z - p.z) - p.r * 1.16) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
-  const NF = Math.max(1, flat.length); U.uFlat = { value: flat.length ? flat.map(p => new T.Vector4(p.x, p.z, p.r, p.y)) : [new T.Vector4(1e6, 1e6, 1, 0)] };
-  const LIFT = `uniform vec4 uFlat[${NF}]; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<${NF};i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.16) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
+  // 压平只管到 1.66 倍半径，更远的不用算。这个函数每帧要问几百次
+  const SPAN = 1.66, reach2 = flat.map(p => (p.r * SPAN) ** 2), ground = (x, z) => { let h = height(x, z); for (let i = 0; i < flat.length; i++) { const p = flat[i], dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz >= reach2[i]) continue; const k = 1 - smooth((Math.hypot(dx, dz) - p.r * 1.16) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
+  // 地面分成几十块，每块只算碰得到它的那几座地标。原来每个像素都把全部地标算四遍
+  const LIFT = n => `uniform vec4 uFlat[${n}]; uniform int uN; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<uN;i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.16) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
 
   const world = new T.Group(); scene.add(world);
   if (board) world.add(await stage(STAGE[board], styleId, { U, COMMON, FRAG, ROOT, geo, small }));
@@ -143,9 +144,10 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
     m.frustumCulled = false; world.add(m);
   } else {
     const CX = 12, CZ = 6, seg = small ? 60 : 110, cw = W / CX, ch = H / CZ, g = new T.PlaneGeometry(cw, ch, seg, seg).rotateX(-Math.PI / 2); g.boundingSphere = new T.Sphere(new T.Vector3(0, 6, 0), Math.hypot(cw, ch) / 2 + 40);
-    const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, vertexShader: COMMON + LIFT + `out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); w.y = grd(w.xz); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: FRAG + LIFT + `in vec3 vP; out vec4 o;` + LOOK[styleId] + `void main(){ float e = max(1.1, distance(vP, uEye) * .0012); vec2 p = vP.xz; vec3 n = normalize(vec3(grd(p - vec2(e,0.)) - grd(p + vec2(e,0.)), 2.*e / 1.5, grd(p - vec2(0.,e)) - grd(p + vec2(0.,e)))); o = vec4(fogged(look(vP, n, 0., vec2(0.), 0.).rgb, vP), 1.); }` });
-    for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const m = new T.Mesh(g, mat); m.position.set((i + .5) * cw - W / 2, 0, (j + .5) * ch - H / 2); world.add(m); }
+    const near = (x, z) => flat.filter(p => Math.hypot(Math.max(0, Math.abs(p.x - x) - cw / 2), Math.max(0, Math.abs(p.z - z) - ch / 2)) < p.r * SPAN + 12 /* 算坡度时往旁边探的那一点 */), spot = (i, j) => [(i + .5) * cw - W / 2, (j + .5) * ch - H / 2], NF = Math.max(1, ...Array.from({ length: CX * CZ }, (_, k) => near(...spot(k % CX, k / CX | 0)).length)), lift = LIFT(NF);
+    const mat = ps => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, uN: { value: ps.length }, uFlat: { value: Array.from({ length: NF }, (_, k) => { const p = ps[k]; return p ? new T.Vector4(p.x, p.z, p.r, p.y) : new T.Vector4(1e6, 1e6, 1, 0); }) } }, vertexShader: COMMON + lift + `out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); w.y = grd(w.xz); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: FRAG + lift + `in vec3 vP; out vec4 o;` + LOOK[styleId] + `void main(){ float e = max(1.1, distance(vP, uEye) * .0012); vec2 p = vP.xz; vec3 n = normalize(vec3(grd(p - vec2(e,0.)) - grd(p + vec2(e,0.)), 2.*e / 1.5, grd(p - vec2(0.,e)) - grd(p + vec2(0.,e)))); o = vec4(fogged(look(vP, n, 0., vec2(0.), 0.).rgb, vP), 1.); }` });
+    const bare = mat([]); for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const [x, z] = spot(i, j), ps = near(x, z), m = new T.Mesh(g, ps.length ? mat(ps) : bare); m.position.set(x, 0, z); world.add(m); }
   }
   onProgress(3);
 
