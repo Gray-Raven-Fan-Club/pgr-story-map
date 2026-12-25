@@ -1,12 +1,12 @@
 // 每页共用：左栏、总菜单、换主题、剧情数据、读到哪里。
-import { MORE } from './icons.mjs';
+import { MORE } from './icons.mjs'; import { grab } from './net.mjs';
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look;
 // small：手机横着拿；tall：手机竖着拿。转动手机时会跟着变。
 const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
-export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
+export const get = n => grab(`${BASE}data/${n}.json`);
 const icons = { ...await get('icons'), ...MORE };
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
@@ -14,8 +14,8 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
-// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
-const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样
+const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
 // 反过来，剧情站的编号是这里的哪一章
 export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
 // 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
