@@ -1,6 +1,6 @@
 // 人物线：横着是剧情先后，每拨人一条彩线，站是线上的点，碰面时线靠到一起。地点在不在图上都是一样的画法。
 // 头像骑在线上，停在他现在的那一站；手指按住拖，就跳到那一站。
-import { el, btn } from '../shared/shell.mjs';
+import { el, btn, tr } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 const NS = 'http://www.w3.org/2000/svg', svg = (t, o = {}, ...k) => { const n = document.createElementNS(NS, t); for (const a in o) n.setAttribute(a, o[a]); n.append(...k); return n; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // 往事、推演出来的未来、另一个世界：和别人不在同一段时间里，到过同一处也不算碰面，线画成虚的
@@ -8,7 +8,7 @@ export const apart = g => /往事|过去|旧事|的未来|另一世界/.test(g.w
 
 // pic(i) 第几拨人的头像；key(s) 这一站是哪一处；jump(s) 跳到这一站
 export function lines({ pic, key, jump }) {
-  const tag = el('p', 'where'), node = el('div', 'lines'), belt = node.appendChild(el('div', 'belt')); node.setAttribute('role', 'slider'); node.setAttribute('aria-label', '剧情先后，拖动跳到别的站'); node.tabIndex = 0;
+  const tag = el('p', 'where'), node = el('div', 'lines'), belt = node.appendChild(el('div', 'belt')); node.setAttribute('role', 'slider'); node.setAttribute('aria-label', tr('剧情先后，拖动跳到别的站')); node.tabIndex = 0;
   let groups = [], cols = [], W = 0, cw = 0, ys = [], heads = [], clip = null, dots = [], shift = 0, only = null, row = 0, posed = null;
   const PAD = 24, X = c => PAD + c * cw, at = (i, c) => { const a = clamp(Math.floor(c), 0, cols.length - 1), b = Math.min(cols.length - 1, a + 1), u = c - a, e = u * u * (3 - 2 * u); return ys[i][a] + (ys[i][b] - ys[i][a]) * e; };
   // 每一列上，同在一处的几拨人靠到最上面那条线旁边
@@ -25,7 +25,7 @@ export function lines({ pic, key, jump }) {
     // a、b：从哪一站往哪一站走，u 走了几成；T：每拨人现在在第几步
     pose(a, b, u, T) { posed = [a, b, u, T]; if (!clip) return; const ca = cols.indexOf(a), cb = b ? cols.indexOf(b) : ca, c = ca + (cb - ca) * u, who = b && u > .5 ? b.i : a.i; clip.setAttribute('width', X(c) + 1); dots.forEach((d, j) => d.classList.toggle('to', j > c + .02));
       groups.forEach((g, i) => { const t = only == null || i === only ? T[i] : cols.reduce((n, s, j) => n + (s.i === i && j <= c + .01), -1), mine = cols.filter(s => s.i === i), k0 = clamp(Math.floor(t), 0, mine.length - 1), k1 = Math.min(mine.length - 1, k0 + 1), v = Math.max(0, t) - k0, h = cols.indexOf(mine[k0]) + (cols.indexOf(mine[k1]) - cols.indexOf(mine[k0])) * v, f = heads[i]; f.style.transform = `translate(${X(h).toFixed(1)}px,${at(i, h).toFixed(1)}px)`; f.classList.toggle('live', i === who); f.classList.toggle('idle', t < 0); });
-      const w = belt.offsetWidth; shift = w > W ? clamp(X(c) - W / 2, 0, w - W) : 0; belt.style.transform = `translateX(${-shift}px)`; node.setAttribute('aria-valuetext', (b && u > .5 ? b : a).name); } };
+      const w = belt.offsetWidth; shift = w > W ? clamp(X(c) - W / 2, 0, w - W) : 0; belt.style.transform = `translateX(${-shift}px)`; node.setAttribute('aria-valuetext', tr((b && u > .5 ? b : a).name)); } };
   // 手指按住拖：先看横的位置。只看一拨人时，点到别人的线就换成看他
   let id = null, was = null, held = 0, gone = 0; const near = e => { const r = node.getBoundingClientRect(), x = e.clientX - r.left + held, y = e.clientY - r.top; let c = clamp(Math.round((x - PAD) / cw), 0, cols.length - 1), s = cols[c]; if (only != null && s?.i !== only) { const mine = cols.map((q, j) => [q, Math.abs(X(j) - x) + (q.i === only ? 0 : Math.abs(ys[q.i][j] - y) < row / 2 && was == null ? 8 : 1e4)]); s = mine.sort((a, b) => a[1] - b[1])[0][0]; } return s; };
   const to = e => { const s = near(e); if (s && s !== was) { was = s; tag.replaceChildren(el('span', '', s.who), el('b', '', s.name)); jump(s); } };

@@ -2,10 +2,10 @@
 // 正文没写在哪里的、已经在图上的、路线里只有名字的站都能标。已经在图上的，原来那座留在原位，标上“原位置”，标在同一张图上时两处之间连一条线；新立的只是副本，m.byId 里始终是原来那座。
 // 每张图是单独的网页，标在哪张图上的就由那张图立出来，这里 on 里只有这一张图上的。换图就是跳到那一页接着标。
 // 只存在这个浏览器里（localStorage）。要给别人看就复制链接，或者复制成文字贴到群里，写法都在 marks-text.mjs。
-import { el, btn, icon, copy, say, look, small, tall, GROUP } from '../shared/shell.mjs';
+import { el, btn, icon, copy, say, look, small, tall, GROUP, tr, finds } from '../shared/shell.mjs';
 import { MAPS, MARKED, bid } from '../shared/maps.mjs';
 import { clamp } from './engine.mjs';
-import { pin, inside, read, write, km, about, where, full, text, on as mapOf } from './marks-text.mjs';
+import { pin, inside, read, write, km, full, text, on as mapOf } from './marks-text.mjs';
 const KEY = 'pgr-map-marks', INK = { night: ['#ffd83a', 'rgba(5,9,22,.8)'], sand: ['#fff', 'rgba(9,24,26,.75)'], paper: ['#0a0b0d', 'rgba(255,255,255,.95)'] }[look];
 const page = (k, h) => location.origin + MAPS[k][1] + '#' + h, leaf = (k, h) => { location.href = page(k, h); };
 // 副本从原来那座抄这几样；模型、位置、换到了哪一处都是它自己的。
@@ -20,7 +20,7 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
   const save = () => { try { mine.size ? localStorage.setItem(KEY, write(rows(mine))) : localStorage.removeItem(KEY); } catch { say('这个浏览器不让存，关掉网页就没了'); } }, rows = of => [...of].map(([id, a]) => [id, ...a]);
   const bar = document.body.appendChild(el('div', 'sheet')); bar.id = 'marking'; bar.hidden = true; bar.setAttribute('role', 'status');
   const tell = (...k) => { bar.replaceChildren(...k); bar.hidden = !k.length; };
-  const calm = () => { if (placing) return; if (theirs) tell(el('span', '', '这是别人标的位置'), ...others([...theirs.values()]).map(k => btn('', '', () => leaf(k, write(rows(theirs))), `去看${MAPS[k][0]}上的`)), btn('main', '', keep, '存成我的'), btn('', '', drop, '关掉')); else tell(); }, others = list => MARKED.filter(k => k !== bid && list.some(at => mapOf(at) === k));
+  const calm = () => { if (placing) return; if (theirs) tell(el('span', '', '这是别人标的位置'), ...others([...theirs.values()]).map(k => btn('', '', () => leaf(k, write(rows(theirs))), tr`去看${MAPS[k][0]}上的`)), btn('main', '', keep, '存成我的'), btn('', '', drop, '关掉')); else tell(); }, others = list => MARKED.filter(k => k !== bid && list.some(at => mapOf(at) === k));
 
   // 该立着哪些：别人的盖过自己的。已经立对的不动，挪了位置的重新立。
   const sync = () => { const need = new Map(mine); if (theirs) for (const [id, at] of theirs) need.set(id, at); const moved = new Set(need.keys()); for (const [id, at] of need) if (mapOf(at) !== bid) need.delete(id);
@@ -46,8 +46,8 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
   // 开始标一处。先选在哪张图：标过的、已经在图上的、资料里写了大概的，替人选好；不知道的就是眼前这张。选别的图就跳到那一页接着标，stay 是已经选过了，不再替人换。
   // from：标完或者不标了，直接回到地面那一页的这个 hash，不开卡片。
   const begin = (id, { back: from = '', stay = false } = {}) => { if (!known(id) || dark(id)) return; const go = k => leaf(k, 'mark-' + id + '/' + encodeURIComponent(from)), at = mine.get(id) || spot(id), k = at ? mapOf(at) : all.get(id).near || bid; if (!stay && k !== bid) { go(k); return; }
-    ui.closed(); placing = id; back = from; document.body.classList.add('placing'); const seg = el('div', 'seg', MARKED.map(k => { const b = btn('', '', () => { if (k !== bid) go(k); }, MAPS[k][0]); b.setAttribute('aria-pressed', k === bid); return b; })); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '在哪张图上');
-    tell(seg, el('span', '', `选好图，点一下“${all.get(id).data.name}”该在的位置`), btn('', '', cancel, '不标了')); };
+    ui.closed(); placing = id; back = from; document.body.classList.add('placing'); const seg = el('div', 'seg', MARKED.map(k => { const b = btn('', '', () => { if (k !== bid) go(k); }, MAPS[k][0]); b.setAttribute('aria-pressed', k === bid); return b; })); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', tr('在哪张图上'));
+    tell(seg, el('span', '', tr`选好图，点一下“${all.get(id).data.name}”该在的位置`), btn('', '', cancel, '不标了')); };
   const end = () => { placing = null; back = ''; document.body.classList.remove('placing'); calm(); }, home = h => { if (bid === 'earth') ui.back(h); else leaf('earth', h); };
   const cancel = () => { const h = back; end(); if (h) home(h); };
   // 点到地图上：正在标就落在这里，返回 true，地图那边就不再当成普通的点。
@@ -58,9 +58,13 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
   const drop = () => { theirs = null; calm(); ui.closed(); sync(); };
 
   const link = list => { const ks = MARKED.filter(k => list.some(([, ...at]) => mapOf(at) === k)); return page(ks[0] || 'earth', write(list)); };
-  const spots = (old, p) => { const a = mapOf(old), b = mapOf(p.at); return el('dl', 'spots', el('dt', '', '原位置'), el('dd', '', where(old, '，')), el('dt', '', p.their ? '别人标的' : '你标的'), el('dd', '', where(p.at, '，')), ...a !== b ? [el('dt', '', '差多远'), el('dd', '', '不在同一张图上')] : a === 'earth' ? [el('dt', '', '差多远'), el('dd', '', about(km(old, p.at)))] : []); };
+  // 卡片上写的位置，跟着现在的语言走。贴到群里的那段文字不翻，marks-table.mjs 要读回来
+  const side = (v, a, b) => tr`${v < 0 ? b : a} ${Math.abs(v).toFixed(2)}°`, place = at => tr(MAPS[mapOf(at)][0]) + tr('，') + (at[2] ? tr`横 ${at[0]}，纵 ${at[1]}` : side(at[0], '北纬', '南纬') + tr('，') + side(at[1], '东经', '西经')), far = n => n < 1 ? '不到 1 公里' : tr`约 ${Math.round(n)} 公里`;
+  // 路线里只有名字的站，出自哪一章
+  const from = e => e.from ? e.from.split(' ').length > 1 ? tr(e.from.slice(0, e.from.indexOf(' '))) + ' ' + tr(e.from.slice(e.from.indexOf(' ') + 1)) : tr(e.from) : '', mean = e => e.from ? tr`路线里的一站，在“${from(e)}”。` : e.data.desc;
+  const spots = (old, p) => { const a = mapOf(old), b = mapOf(p.at); return el('dl', 'spots', el('dt', '', '原位置'), el('dd', '', place(old)), el('dt', '', p.their ? '别人标的' : '你标的'), el('dd', '', place(p.at)), ...a !== b ? [el('dt', '', '差多远'), el('dd', '', '不在同一张图上')] : a === 'earth' ? [el('dt', '', '差多远'), el('dd', '', far(km(old, p.at)))] : []); };
   const card = (id, fly = true) => { const p = on.get(id); if (!p) { const at = mine.get(id); if (at && mapOf(at) !== bid) leaf(mapOf(at), write([[id, ...at]])); return; } const t = [[id, ...p.at]], old = spot(id), todo = el('div', 'views', ...p.their ? [] : [btn('', '', () => begin(id), '换个位置'), btn('', '', () => take(id), '撤掉')], p.old ? btn('', '', () => both(p), '两处一起看') : '');
-    ui.card(p, fly && !p.old, [el('p', 'body', p.desc), el('p', 'sure', p.their ? '别人标的位置' : '你标的位置'), ...old ? [spots(old, p), todo, el('p', 'why', p.old ? '原来那座没动，地图上写着“原位置”。这里立的是玩家的猜测。' : `原来那座没动，还在“${MAPS[mapOf(old)][0]}”那张图上。这里立的是玩家的猜测。`)] : [el('p', 'why', where(p.at, '，') + '。正文没写在哪里，这是玩家的猜测。'), todo]], () => copy(link(t), '链接已复制，发给别人就能看到你标的位置'), write(t)); if (fly && p.old) both(p); };
+    ui.card(p, fly && !p.old, [el('p', 'body', mean(all.get(id))), el('p', 'sure', p.their ? '别人标的位置' : '你标的位置'), ...old ? [spots(old, p), todo, el('p', 'why', p.old ? '原来那座没动，地图上写着“原位置”。这里立的是玩家的猜测。' : tr`原来那座没动，还在“${MAPS[mapOf(old)][0]}”那张图上。这里立的是玩家的猜测。`)] : [el('p', 'why', tr`${place(p.at)}。正文没写在哪里，这是玩家的猜测。`), todo]], () => copy(link(t), '链接已复制，发给别人就能看到你标的位置'), write(t)); if (fly && p.old) both(p); };
 
   // 网址里带着标注：和自己标的一模一样就当是自己的，不然先只给看。这一张图上一处都没有，就去有的那张。
   const shared = h => { const list = read(h, known).filter(([id]) => !dark(id)); if (!list.length) { say('这个链接里没有能看的标注'); return false; } const [k] = others(list.map(([, ...at]) => at)); if (k && !list.some(([, ...at]) => mapOf(at) === bid)) { location.replace(page(k, write(list))); return true; }
@@ -71,11 +75,11 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
   const whole = () => text([...mine].map(([id, at]) => ({ id, name: full(all.get(id)), old: spot(id), at })), link(rows(mine)));
 
   // 左边“标注”面板的内容
-  const panel = () => { const q = el('input', 'field'), out = el('div', 'evs'); q.type = 'search'; q.placeholder = '找一个地方'; q.setAttribute('aria-label', '找一个地方'); q.autocomplete = 'off';
-    const row = (id, e) => btn('hit', '', () => mine.has(id) ? card(id) : begin(id), icon(mine.has(id) ? 'map-pin' : 'map-pin-plus'), el('span', '', el('b', '', e.data.name), el('small', '', mine.has(id) ? `标在“${MAPS[mapOf(mine.get(id))][0]}”${e.from ? '，' + e.from : ''}` : e.from || e.data.desc || ''))), part = (t, a) => a.length ? [el('section', '', el('h3', '', t), ...a)] : [];
+  const panel = () => { const q = el('input', 'field'), out = el('div', 'evs'); q.type = 'search'; q.placeholder = tr('找一个地方'); q.setAttribute('aria-label', q.placeholder); q.autocomplete = 'off';
+    const row = (id, e) => btn('hit', '', () => mine.has(id) ? card(id) : begin(id), icon(mine.has(id) ? 'map-pin' : 'map-pin-plus'), el('span', '', el('b', '', e.data.name), el('small', '', mine.has(id) ? tr`标在“${MAPS[mapOf(mine.get(id))][0]}”` + (e.from ? tr('，') + from(e) : '') : from(e) || e.data.desc || ''))), part = (t, a) => a.length ? [el('section', '', el('h3', '', t), ...a)] : [];
     // 折起来的，展开那一下才生成里面的行；正在找的直接展开
     const fold = (t, es, open) => { if (!es.length) return []; const d = el('details', '', el('summary', '', t)), put = () => { if (d.open && d.children.length < 2) d.append(...es.map(a => row(...a))); }; d.open = open; put(); d.addEventListener('toggle', put); return [d]; };
-    const fill = () => { const v = q.value.trim().toLowerCase(), es = [...all].filter(([id, e]) => !dark(id) && (!v || full(e).toLowerCase().includes(v))), got = es.filter(([id]) => mine.has(id)), rest = es.filter(([id]) => !mine.has(id)), at = k => rest.filter(([, e]) => e.at && mapOf(e.at) === k), send = got.length && !v ? [el('div', 'views send', btn('', '', () => copy(whole(), '标注已复制，可以直接贴到群里'), icon('copy'), '复制整张地图的标注'), btn('', '', () => copy(link(rows(mine)), '链接已复制，发给别人就能看到你标的位置'), icon('link-simple'), '复制链接')), el('p', 'hint', `想让地图照着改，就把整张地图的标注贴到 QQ 群 ${GROUP}。`)] : [];
+    const fill = () => { const v = q.value.trim().toLowerCase(), es = [...all].filter(([id, e]) => !dark(id) && (!v || finds(e.data.name, v) || finds(e.from, v))), got = es.filter(([id]) => mine.has(id)), rest = es.filter(([id]) => !mine.has(id)), at = k => rest.filter(([, e]) => e.at && mapOf(e.at) === k), send = got.length && !v ? [el('div', 'views send', btn('', '', () => copy(whole(), '标注已复制，可以直接贴到群里'), icon('copy'), '复制整张地图的标注'), btn('', '', () => copy(link(rows(mine)), '链接已复制，发给别人就能看到你标的位置'), icon('link-simple'), '复制链接')), el('p', 'hint', tr`想让地图照着改，就把整张地图的标注贴到 QQ 群 ${GROUP}。`)] : [];
       out.replaceChildren(...part('你标过的', [...send, ...got.map(a => row(...a))]), ...part('正文没写在哪里', rest.filter(([, e]) => !e.at && !e.from).map(a => row(...a))), ...part('已经在图上，觉得位置不对', [bid, ...MARKED.filter(k => k !== bid)].flatMap(k => fold(MAPS[k][0], at(k), !!v))), ...part('路线里只有名字的站', fold('展开看是哪些', rest.filter(([, e]) => e.from), !!v))); if (!out.children.length) out.append(el('p', 'none', '没找到。换个短一点的词试试。')); };
     q.oninput = fill; fill(); return [q, out]; };
 

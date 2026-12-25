@@ -1,28 +1,31 @@
 // 每页共用：左栏、总菜单、换主题、剧情数据、读到哪里。
 import { MORE } from './icons.mjs'; import { grab } from './net.mjs';
-export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
+import { en, tr, joined, joinDots, num, finds, pageUrl, setLang, wordsFor } from './lang.mjs';
+export { en, tr, joined, joinDots, num, finds, pageUrl } from './lang.mjs';
+const tr1 = x => tr(x); // 收到的字按现在的语言显示
+export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false).map(tr1)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look;
 // small：手机横着拿；tall：手机竖着拿。转动手机时会跟着变。
 const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
-export const get = n => grab(`${BASE}data/${n}.json`);
+export const get = async n => (await Promise.all([grab(`${BASE}data/${n}.json`), wordsFor(n)]))[0];
 const icons = { ...await get('icons'), ...MORE };
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
-export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b.type = 'button'; if (label) { b.title = label; b.setAttribute('aria-label', label); } b.onclick = run; return b; };
-export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
+export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b.type = 'button'; if (label) { b.title = tr(label); b.setAttribute('aria-label', b.title); } b.onclick = run; return b; };
+export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = pageUrl(href); return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
-export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
-// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样
-const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+export const rank = (p, v) => Math.min(...[p.name, tr(p.name)].map(s => { const n = s.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; }));
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样。英文版带上 lang=en，那边就用英文打开
+const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover${en ? '&lang=en' : ''}` : null;
 // 反过来，剧情站的编号是这里的哪一章
 export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
 // 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
 const toReader = a => { a.rel = 'opener'; return a; }, stamp = (a, u) => { const f = () => { a.href = u + '&map=' + encodeURIComponent(location.pathname.slice(BASE.length) + location.hash); }; for (const n of ['click', 'auxclick', 'contextmenu']) a.addEventListener(n, f, true); return a; };
 // 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
-export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
-export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
+export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = tr`去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
+export const readHome = c => READER ? toReader(off(c, READER + (en ? '/?lang=en' : '/'), icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
 
 // 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
 // 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
@@ -35,7 +38,7 @@ export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let 
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && input.touch && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
-let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
+let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = tr(text); snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
 // 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
@@ -48,7 +51,7 @@ export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrP
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
 export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
   async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await navigator.keyboard?.lock?.(['Escape']); } } catch { if (!full.on) say('这个浏览器没让全屏'); } } };
-export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
+export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = tr(full.on ? '退出全屏' : '全屏'); b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
 
 // 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
 export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !== 'full' || full.can) && (k.act !== 'enter' || GAME)).flatMap(k => [el('dt', '', k.key), el('dd', '', k.text)]));
@@ -56,6 +59,12 @@ export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !=
 // 换主题要重搭地图，所以重新打开这一页；离开前由各页把位置记下。
 export const leave = [];
 export function setLook(v) { if (v === look) return; for (const f of leave) f(); try { localStorage.setItem('pgr-map-look', v); } catch { /* 只影响这一次 */ } const u = new URL(location); u.searchParams.delete('look'); u.searchParams.delete('still'); history.replaceState(null, '', u); location.reload(); }
+
+// 换语言：两种语言各有自己的网址，换过去还是这一页、这一处。按钮上写的是要换成的那种语言，用它自己的文字，看不懂现在这种的人才认得出来
+const other = en ? 'zh' : 'en', NAME = { zh: '中文', en: 'English' }; export const switchLang = () => { for (const f of leave) f(); setLang(other); };
+export const langBtn = c => { const b = btn(c, '', switchLang, icon('translate')); b.append(raw(NAME[other])); b.lang = other === 'en' ? 'en' : 'zh-CN'; b.title = en ? '换成中文' : 'Read in English'; b.setAttribute('aria-label', b.title); return b; }, raw = s => { const x = el('span'); x.textContent = s; return x; };
+// 换过来以后回到原来滑到的地方。两种文字长短不一样，按滑了几成算
+const settle = () => { let v = null; try { v = sessionStorage.getItem('pgr-map-scroll'); sessionStorage.removeItem('pgr-map-scroll'); } catch { /* 同上 */ } if (+v) requestAnimationFrame(() => requestAnimationFrame(() => { const h = document.documentElement; h.scrollTop = v * (h.scrollHeight - innerHeight); })); };
 
 export async function story() {
   const raw = await get('story'); for (const n of raw.nodes) if (n.cover) n.cover = BASE + n.cover; for (const n in raw.faces) raw.faces[n] = BASE + raw.faces[n];
@@ -72,24 +81,26 @@ export async function story() {
     chapter: e => e.now.filter(done).find(n => n.main) || e.now.find(done) || e.from.find(done) || null,
     people() { const c = new Map(); for (const e of events) if (told(e)) for (const n of cast(e)) c.set(n, (c.get(n) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n, face: raw.faces[name] })); } };
 }
-export function face(name, src, c = '') { const b = el('span', 'face ' + c); if (src) { const i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); b.textContent = name[0]; }; b.append(i); } else b.textContent = name[0]; return b; }
+export function face(name, src, c = '') { const b = el('span', 'face ' + c); if (src) { const i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); b.textContent = tr(name)[0]; }; b.append(i); } else b.textContent = tr(name)[0]; return b; }
 
 export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['words', '台词', 'quotes', BASE + 'words/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
 export const READY = new Set(PAGES.map(p => p[0]));
 export function shell(page, { tools = [], data = null } = {}) {
-  const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', '主导航');
+  const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', tr('主导航'));
   const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
-  const home = link('logo', BASE); home.setAttribute('aria-label', '首页'); home.title = '首页';
+  const home = link('logo', BASE); home.title = tr('首页'); home.setAttribute('aria-label', home.title);
   // 左栏上点开的小窗：菜单和主题。开一个就收起另一个，点别处、按 Esc 都收起
   const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); pops.push(p); return p; };
   const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题');
   const choose = () => LOOKS.map(([v, n]) => { const s = el('i', 'swatch'), b = btn('', '', () => setLook(v), s, el('span', '', n)); s.dataset.look = v; b.setAttribute('aria-pressed', v === look); return b; });
   rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
+  rail.append(langBtn('item tongue')); // 换语言单独占左栏最下面一格
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
-  if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = c === 1 ? '一周目' : '二周目'; for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
+  if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = tr(c === 1 ? '一周目' : '二周目'); for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
-  document.body.append(menu, themes.box);
+  { const now = btn('', '', () => {}); now.append(raw(NAME[en ? 'en' : 'zh'])); now.setAttribute('aria-pressed', 'true'); const to = btn('', '', switchLang); to.append(raw(NAME[other])); to.setAttribute('aria-pressed', 'false'); to.lang = other === 'en' ? 'en' : 'zh-CN'; menu.append(el('div', 'row', el('span', '', '语言'), el('div', 'seg langs', en ? [to, now] : [now, to]))); }
+  document.body.append(menu, themes.box); settle();
   addEventListener('pointerdown', e => { for (const p of pops) if (!p.box.hidden && !p.box.contains(e.target) && !p.open.contains(e.target)) p.toggle(false); }, true);
   addEventListener('keydown', e => { const p = e.key === 'Escape' && pops.find(p => !p.box.hidden); if (p) { p.toggle(false); p.open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };

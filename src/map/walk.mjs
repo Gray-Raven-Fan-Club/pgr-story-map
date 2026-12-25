@@ -3,12 +3,12 @@
 //   电脑：说明（#tale）贴在人旁边，操作条（#walk）在底下。手机：说明是屏幕最底下的字幕，点字幕就走下一站，其余按钮缩在右上角。
 //   图上没有的地方，在屏幕边上摆一排小图（#dock），人直接站到小图上。这一排不跟着地图动，免得让人以为它就在底下那个位置。
 // 分镜：一起看时镜头停在全景不动，让人自己走；跟着一个人时，下一站还在画面里也不动，出了画面才跟着人飞过去。镜头的算法见 engine.mjs 的 fly。
-import { el, btn, icon, face, small, tall } from '../shared/shell.mjs';
+import { el, btn, icon, face, small, tall, tr } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 
 // ui：faces 头像；shot(s) 小图；where(s) 不在图上时怎么说；peek(s, close) 点小图开的卡片里放什么；whole() 看整章；next() 下一章；stop() 不走了；moved() 重新算画面让出多少；at() 换了一站；label(s) 小图上的地名
 export function walk({ m, line, ui }) {
-  const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale', 'sheet'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', '沿路线走'); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
+  const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale', 'sheet'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', tr('沿路线走')); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
   // stations 是所有的站，一拨人挨着一拨人；order 是按剧情先后排的次序；list 是现在这种看法要走的站；only 是只跟着第几拨，null 是一起看；T 是每一拨走到了第几步
   let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), run = 0, names = new Set();
   const hand = () => small || tall, main = s => line.placed(s.stops[0]) || s.stops.map(line.placed).find(Boolean) || null, spots = s => s.stops.map(line.placed).filter(Boolean), lost = s => s.stops.filter(q => !line.placed(q)), key = q => line.keyOf(q);
@@ -29,7 +29,7 @@ export function walk({ m, line, ui }) {
 
   // 小图
   const thumb = q => { const src = ui.shot(q); if (!src) return el('div', 'shot none', icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; i.onerror = () => i.replaceWith(icon('cube')); return i; };
-  const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', `${ui.label(q)}，${ui.where(q)}`, () => open(q), thumb(q), el('span', '', ui.label(q))); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); };
+  const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', tr(ui.label(q)) + tr('，') + tr(ui.where(q)), () => open(q), thumb(q), el('span', '', ui.label(q))); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); };
   const light = s => { const on = new Set(lost(s).map(key)); for (const [k, b] of tiles) b.classList.toggle('now', on.has(k)); const b = tiles.get(key(s.stops[0])) || [...on].map(k => tiles.get(k)).find(Boolean); if (b) dock.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - dock.clientWidth / 2, top: b.offsetTop + b.offsetHeight / 2 - dock.clientHeight / 2, behavior: 'smooth' }); };
 
   // 文字和按钮
@@ -37,8 +37,8 @@ export function walk({ m, line, ui }) {
   const draw = () => { const s = list[at]; if (!s) return; const c = COLORS[s.i % 4], end = at === list.length - 1, q = s.stops[0], off = !main(s), note = off ? q.none ? '' : ui.where(q) : ui.mine(s), more = s.stops.slice(1); for (const e of all4) e.style.setProperty('--c', c);
     const k = (c, label, ico, run, ...w) => btn(c, label, run, icon(ico), ...w), prev = k('prev', '上一站', 'caret-left', () => go(at - 1)); prev.disabled = at < 1;
     const [label, ico, act] = !end ? ['下一站', 'caret-right', () => go(at + 1)] : ui.next() && only == null ? ['下一章', 'caret-double-right', ui.next()] : groups.length > 1 ? ['回到一起看', 'users-three', () => view(null)] : ['从头再走', 'arrow-counter-clockwise', () => go(0)], next = k('main', label, ico, act, el('span', '', label));
-    const words = el('div', 'words', el('p', 'at', no(s), el('b', '', s.name), el('span', 'who', s.who)), el('p', 'text', s.text), note || more.length ? el('p', 'rest', note ? btn('note', '', () => open(q), icon('map-pin'), note) : '', ...more.map(q => btn('', '', () => open(q), icon('map-pin'), '还有' + ui.label(q)))) : '');
-    const people = groups.length > 1 ? el('div', 'who', k('together', '大家一起看', 'users-three', () => view(null)), ...groups.map((g, i) => { const b = btn('', '只跟着' + g.who, () => view(i), pic(i)); b.style.setProperty('--c', COLORS[i % 4]); b.setAttribute('aria-pressed', i === only); return b; })) : ''; people && people.firstChild.setAttribute('aria-pressed', only == null);
+    const words = el('div', 'words', el('p', 'at', no(s), el('b', '', s.name), el('span', 'who', s.who)), el('p', 'text', s.text), note || more.length ? el('p', 'rest', note ? btn('note', '', () => open(q), icon('map-pin'), note) : '', ...more.map(q => btn('', '', () => open(q), icon('map-pin'), tr`还有${ui.label(q)}`))) : '');
+    const people = groups.length > 1 ? el('div', 'who', k('together', '大家一起看', 'users-three', () => view(null)), ...groups.map((g, i) => { const b = btn('', tr`只跟着${g.who}`, () => view(i), pic(i)); b.style.setProperty('--c', COLORS[i % 4]); b.setAttribute('aria-pressed', i === only); return b; })) : ''; people && people.firstChild.setAttribute('aria-pressed', only == null);
     const tools = [playing ? k('', '停下', 'pause', pause) : k('', '自动播放', 'play', play), k('', ui.name(), 'list-dashes', ui.whole), k('', '不走了', 'x', ui.stop)];
     if (hand()) { box.replaceChildren(people, ...tools); tale.replaceChildren(prev, words, next); } else { box.replaceChildren(people, prev, next, ...tools); tale.replaceChildren(words); } body.classList.toggle('hand', hand()); body.style.setProperty('--say', tale.offsetHeight + 'px'); light(s); };
 

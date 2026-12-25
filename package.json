@@ -9,6 +9,7 @@
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs && node scripts/test-marks.mjs",
+    "english": "node scripts/english.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:model": "node scripts/model/test.mjs",
     "test:upload": "node server/test.mjs"

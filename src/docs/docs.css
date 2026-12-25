@@ -34,3 +34,6 @@ a.chap{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decor
 .hint{font-size:var(--t3);color:var(--soft);margin:-6px 0 6px}.quotes figcaption{flex-wrap:wrap}.quotes a.chap{flex-basis:100%}.quotes a.chap svg:last-child{margin-left:auto}
 /* 横着滑的一排：焦点框画在按钮里面，不会被切掉 */
 :is(.abc,.chips) button:focus-visible{outline-offset:-2px}.chips [aria-pressed=true]:focus-visible{outline-color:var(--sel-ink);outline-offset:-4px}
+/* 英文名字长：元素表的格子里折成两行，中间那块说明收小一点 */
+:lang(en) .cell{align-content:start;padding:5px 1px 6px}:lang(en) .cell small{margin-left:3px}:lang(en) .cell b{font-size:10.5px;letter-spacing:-.02em;white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}:lang(en) .info p:not(.eye){font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:601px){:lang(en) .quotes figcaption{flex-wrap:wrap}:lang(en) .quotes a.chap{flex-basis:100%}:lang(en) .quotes a.chap svg:last-child{margin-left:auto}}

@@ -6,22 +6,22 @@
 import { Vector3, Quaternion, Euler } from 'three';
 import { steady } from './steady.mjs';
 import { Body, EYE } from './body.mjs';
-import { full, el, btn, icon, keyList, input } from '../shared/shell.mjs';
+import { full, el, btn, icon, keyList, input, tr } from '../shared/shell.mjs';
 import { WALK as MOVE, LEVEL, ACT } from '../shared/keys.mjs';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, FOV = 55, LOOK = 1.553, STICK = 52, NEAR = 5, GLASS = 2.6, REST = 3500, T0 = Math.tan(FOV * Math.PI / 360); // NEAR：最多放大几倍；GLASS：按住 C 再放大几倍；REST：几毫秒没动，角落的按钮变淡
 export function roam({ c, ui, height, exit }) {
-  ui.insertAdjacentHTML('beforeend', '<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="上升">升</button><button aria-label="下降">降</button></div>');
+  ui.insertAdjacentHTML('beforeend', `<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="${tr('上升')}">${tr('升')}</button><button aria-label="${tr('下降')}">${tr('降')}</button></div>`);
   const call = el('div', 'call', icon('cursor-click'), el('b', '', '点击鼠标，沉浸式查看'), el('small', '', 'WASD 走，H 看全部操作，Esc 回地图')); call.hidden = true; ui.append(call);
-  const info = btn('info', '操作说明', () => sheet(!open), icon('info'), '操作'), keys = el('div', 'keys sheet', el('h2', '', '操作说明'), btn('x', '关掉操作说明', () => sheet(false), icon('x')), el('div', 'list')); keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', '操作说明'); info.setAttribute('aria-expanded', 'false'); ui.append(keys); ui.querySelector('.corner').prepend(info);
+  const info = btn('info', '操作说明', () => sheet(!open), icon('info'), '操作'), keys = el('div', 'keys sheet', el('h2', '', '操作说明'), btn('x', '关掉操作说明', () => sheet(false), icon('x')), el('div', 'list')); keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', tr('操作说明')); info.setAttribute('aria-expanded', 'false'); ui.append(keys); ui.querySelector('.corner').prepend(info);
   const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), spot = new Vector3();
   const R = { on: false, body: null, yaw: 0, pitch: 0, fov: FOV, zoom: 1, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get open() { return open; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
   let pads = new Map(), walk = null, pinch = null, z = 1, open = false, back = false, tipT = 0, tapped = 0, unlocked = -1e9, told = false, stuck = 0, hinted = -1e9, wheelT = 0, carry = true, stir = 0;
-  const say = (t, s = 6) => { tip.textContent = t; tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
+  const say = (t, s = 6) => { tip.textContent = tr(t); tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
   // 最小缩到多小看屏幕形状：横着看最多 120 度，再大就变形了
   const least = () => { const v = Math.min(92 * Math.PI / 360, Math.atan(Math.tan(Math.PI / 3) / (c.clientWidth / c.clientHeight))); return T0 / Math.tan(v); }, zoomBy = k => { const a = least(), v = clamp(R.zoom * k, a, NEAR); if (k < 1 && R.zoom <= a * 1.001) say(input.touch ? '已经缩到最小了' : '已经缩到最小了，回地图按 Esc', 2); R.zoom = v; };
   // 按着方向却走不动：说清楚是到边了，还是被挡住了、怎么过去。看半秒里一共挪了多远，贴着墙时原地的细微抖动不算在走
   const nudge = (b, dt, l, rise) => { const want = l > .5 || rise && b.fly; if (!want || b.air || b.eye.distanceTo(spot) > .35) { spot.copy(b.eye); stuck = 0; return; } stuck += dt; if (stuck < .6 || performance.now() - hinted < 6000) return; stuck = 0; hinted = performance.now(); told = true; const up = input.touch ? '“升”' : '空格';
-    say(b.edge ? '到这一关的边上了' : !b.fly ? `前面走不过去，按住${up}飞过去` : rise > 0 ? '头顶有东西挡着，往后退一点再升' : `前面有东西挡着，按住${up}再高一点，或换个方向`, 4); };
+    say(b.edge ? '到这一关的边上了' : !b.fly ? tr`前面走不过去，按住${up}飞过去` : rise > 0 ? '头顶有东西挡着，往后退一点再升' : tr`前面有东西挡着，按住${up}再高一点，或换个方向`, 4); };
   // 中间那块什么时候在：电脑上、落地了、鼠标没锁定。正在拖着看就收起，走动、放大时变淡，别挡路
   const beckon = () => { const v = R.on && input.mouse && !R.locked && !open && !!c.requestPointerLock; call.hidden = !v; if (v) { call.classList.toggle('off', [...pads.values()].some(p => p.far > 6)); call.classList.toggle('dim', R.held.size > 0 || !carry && performance.now() - wheelT < 1500); } };
   // 角落里的三个按钮：几秒没动就变淡，动鼠标、点屏幕、用键盘选到时恢复。鼠标锁着时在转视角，点不到按钮，不算在内；开着操作说明时不变淡
