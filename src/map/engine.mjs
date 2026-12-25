@@ -1,6 +1,6 @@
 // 立体地图：镜头、地形、地标、文字层。风格只改颜色和地形的画法，操作和布局都一样。
 import * as T from 'three';
-import { streamer, strike } from './lm.mjs';
+import { streamer, strike, bitmap } from './lm.mjs';
 import { unpackHeight } from './height.mjs'; import { grab } from '../shared/net.mjs';
 import { stage, STAGE } from './boards.mjs';
 const ROOT = BASE;
@@ -101,9 +101,9 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   const Y = lat => 1.25 * Math.asinh(Math.tan(.8 * lat * D)) / D * 10;
   const at = (lat, lon) => [((lon - LON0 + 360) % 360) * 10 - W / 2, TOP - Y(lat) - H / 2];
   const back = (x, z) => [Math.atan(Math.sinh((TOP - z - H / 2) / 10 * D / 1.25)) / .8 / D, ((x + W / 2) / 10 + LON0 + 540) % 360 - 180];
-  // 高度和三张地形图同时下，哪张先到都行。
-  const field = (n, near) => new T.TextureLoader().loadAsync(ROOT + `geo/field${n}.webp`).then(t => { t.flipY = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; return t; });
-  const fields = Promise.all(board ? [field('')] : [field(''), field('2'), field('3', true)]); fields.catch(() => {});
+  // 高度和第一张地形图同时下，有了就能开图。湖、河、近处的海岸和海深在另外两张里，开图以后再下，不和前面的抢网速，下好就换上；没下来地图也能用。图片交给浏览器在后台解码，不卡住页面。
+  const field = (n, near) => grab(ROOT + `geo/field${n}.webp`, 'blob').then(bitmap).then(img => { const t = new T.Texture(img); t.needsUpdate = true; t.flipY = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; return t; });
+  const main = field(''); main.catch(() => {});
   const raw = board ? new Uint16Array(NX * NY) : unpackHeight(new Uint8Array(await new Response((await grab(ROOT + 'geo/height.bin.gz', 'blob')).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), NX, NY);
   onProgress(1);
   const height = board ? () => 0 : (x, z) => { const u = clamp((x / W + .5) * NX - .5, 0, NX - 1.01), v = clamp((z / H + .5) * NY - .5, 0, NY - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, g = (p, q) => half(raw[q * NX + p]); return mix(mix(g(i, j), g(i + 1, j), a), mix(g(i, j + 1), g(i + 1, j + 1), a), b); };
@@ -113,8 +113,10 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); gl.setPixelRatio(dpr);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
-  const [fTex, f2Tex = fTex, f3Tex = fTex] = await fields; onProgress(2);
-  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: f2Tex }, uFld3: { value: f3Tex }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
+  const fTex = await main; onProgress(2); const blank = (...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; }; // 占位：没有湖、没有河，海岸用粗的那份，海深取中间
+  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: board ? fTex : blank(255, 255, 128, 255) }, uFld3: { value: board ? fTex : blank(255, 255, 0, 255) }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
+
+  const sharpen = () => Promise.all((board ? [] : [['2', false, U.uFld2], ['3', true, U.uFld3]]).map(([n, near, u]) => field(n, near).then(t => { gl.initTexture(t); const was = u.value; u.value = t; was.dispose(); }).catch(e => console.warn('精细的地形图没下来，先用粗的', e.message))));
 
   // 有地标的地方先压平，免得模型半截埋在山里。
   const spots = board ? places : places.filter(p => p.lat != null).map(p => { const [x, z] = at(p.lat, p.lon); return Object.assign(p, { x: x + (p.dx || 0), z: z + (p.dz || 0), r: p.r || 13 }); }); // dx、dz：几处挤在同一座城里，摆开一点才看得清
@@ -203,8 +205,8 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a); }` }));
     m.position.set(p.x, p.y + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05) + .03, p.z); m.renderOrder = 1; p.base = m; world.add(m); }; if (STAGE[board] !== 'space') flat.forEach(ring);
   // 离开场视野近的先搭好就开图，其余的在后台一座座立起来。
-  const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r);
-  const rest = Promise.all(Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })); if (first) await ready;
+  const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r); if (!first) opened();
+  const rest = Promise.all([ready.then(sharpen), ...Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })]); const warm = () => gl.compileAsync(scene, cam); /* 着色器在后台编译好再画第一帧，不然第一帧会卡住 */ await Promise.all([warm(), ready]); await warm();
 
   // 镜头：goal 是要去的地方，cur 每帧追过去。
   const HOME = { x: hx, z: hz, dist: home[2], az: 0, pol: home[3] || .58 }, cur = { ...HOME, dist: HOME.dist * 1.12, pol: .05, up: 0 }, goal = { ...HOME, up: 0 }; let rate = .9, gy = 0, off = 0, down = 0; const view = { off: 0, down: 0 };
