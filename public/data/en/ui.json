@@ -291,8 +291,6 @@
 "没有符合的事。": "No matching events.",
 "点一件事，地图会飞到它发生的地方。": "Pick an event and the map flies to where it happened.",
 "只看图上有的": "Only events on the map",
-"地点、人物、事件、章节": "Places, characters, events, chapters",
-"输入名字就能找。按 / 随时回到这里。": "Type a name to find it. Press / to come back here anytime.",
 "看这个人走过的地方": "See where this character went",
 "章节": "Chapters",
 "挑一本书，一章章看各拨人去了哪里。": "Pick a volume and see where each group goes, chapter by chapter.",
@@ -575,5 +573,11 @@
 "先写改了哪里": "First say what you changed",
 "收到了，正在转格式，要等一两分钟。先别关这一页，转不了会在这里写明原因。": "Received. Converting now, which takes a minute or two. Keep this page open. If it can't be converted, the reason will appear here.",
 "维护的人看过、同意以后，才会换到地图上。不会另外通知，回地图看这一座就知道换了没有。想问进度，可以去 QQ 群。": "It goes on the map once a maintainer has looked at it and approved it. You won't get a notification. Check the place on the map to see whether it changed, or ask in the QQ group.",
-"连不上收件的程序。填的都还在，过会儿再点提交，或者把文件发到 QQ 群。": "Couldn't reach the server. What you filled in is still here. Submit again later, or send the file to the QQ group."
+"连不上收件的程序。填的都还在，过会儿再点提交，或者把文件发到 QQ 群。": "Couldn't reach the server. What you filled in is still here. Submit again later, or send the file to the QQ group.",
+"地点、人物、剧情、章节": "Places, characters, story, chapters",
+"还有 {0} 条": "{0} more",
+"输入名字或剧情里的几个字就能找。": "Type a name or a few words from the story.",
+"输入名字或剧情里的几个字就能找。按 / 随时回到这里。": "Type a name or a few words from the story. Press / to come back here.",
+"看人物介绍": "Read their profile",
+"路线上的剧情": "Story along the routes"
 }
