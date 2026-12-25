@@ -26,12 +26,12 @@ export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-o
 
 // 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
 // 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
-export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let kind = '', at = -1e9; try { kind = sessionStorage.getItem(KEY) || ''; } catch { /* 存不了就重新认 */ }
+export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let kind = '', at = -1e9, keys = false; addEventListener('keydown', e => { keys = !/^(Shift|Control|Alt|Meta)/.test(e.key) || keys; }, true); addEventListener('pointerdown', () => { keys = false; }, true); try { kind = sessionStorage.getItem(KEY) || ''; } catch { /* 存不了就重新认 */ }
   kind ||= matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer: fine)').matches ? 'touch' : navigator.maxTouchPoints > 0 ? '' : 'mouse';
   const to = k => { if (k === kind) return; kind = k; try { sessionStorage.setItem(KEY, k); } catch { /* 同上 */ } for (const f of run) f(); };
   const see = e => { if (e.pointerType === 'touch') { at = e.timeStamp; to('touch'); } /* 手指点过以后，浏览器会补发一次假的鼠标事件，一秒内的不算 */ else if ((e.type === 'wheel' || e.pointerType === 'mouse') && e.timeStamp - at > 1000) to('mouse'); };
   for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) addEventListener(n, see, { capture: true, passive: true });
-  return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, on(f) { run.add(f); } }; })();
+  return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, /* 最近一下按的是键盘 */ get keys() { return keys; }, on(f) { run.add(f); } }; })();
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && input.touch && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
