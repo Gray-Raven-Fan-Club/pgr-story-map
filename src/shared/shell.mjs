@@ -17,15 +17,15 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = pageUrl(href); return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => Math.min(...[p.name, tr(p.name)].map(s => { const n = s.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; }));
-// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
-const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接。英文版带上 lang=en，那边就用英文打开
+const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover${en ? '&lang=en' : ''}` : null;
 // 反过来，剧情站的编号是这里的哪一章
 export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
 // 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
 const toReader = a => { a.rel = 'opener'; return a; }, stamp = (a, u) => { const f = () => { a.href = u + '&map=' + encodeURIComponent(location.pathname.slice(BASE.length) + location.hash); }; for (const n of ['click', 'auxclick', 'contextmenu']) a.addEventListener(n, f, true); return a; };
 // 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
 export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = tr`去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
-export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
+export const readHome = c => READER ? toReader(off(c, READER + (en ? '/?lang=en' : '/'), icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
 
 // 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
 // 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
