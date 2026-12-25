@@ -1,8 +1,11 @@
 import { $, el, langBtn, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, READY, PAGES, thanks, AUTHOR, GROUP } from './shared/shell.mjs';
+import { resume } from './shared/last.mjs';
 import { dust } from './shared/dust.mjs';
 const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); shell('home', { data: d });
 const T = { map: ['地图', GAME ? '关卡里的城市、基地和海上设施，立在它们该在的位置上。' : '城市、基地和海上设施，放在它们该在的位置上。'], time: ['年表', '从大低谷到二周目，点一件事就飞过去。'], follow: ['跟着读', '一章章翻，看各拨人从哪里走到哪里。', BASE + 'map/#follow'], kin: ['关系', '姐妹、师徒、队友和对手，一张图连起来。'], people: ['人物', '按名字找人，看出身、同伴和走过的地方。'], stat: ['统计', '谁话最多，哪一章最长，哪里去得最勤。'], words: ['台词', '单拎出来也站得住的话。'], six: ['几步之内', '任选两个人，看中间隔着谁。'], table: ['元素表', '把人物排成一张周期表。'], today: ['今天', '剧情里的今天发生过什么。'] };
 const href = id => PAGES.find(p => p[0] === id)[3];
+// 第一屏给个起点：看过的接着看，没看过的从头跟着走；来找东西的直接去搜
+{ const on = resume(follow, id => d.done(d.nodes.get(id)))[0], go = on ? link('go', BASE + 'map/#follow-' + on.c.id + on.mark, icon('path'), el('span', '', tr`接着看：${on.c.name}`, el('small', '', tr`第 ${on.n} 站 ${on.stop}`))) : link('go', BASE + 'map/#follow-' + follow[0].id, icon('path'), el('span', '', '从序章跟着走')); $('#start').append(go, link('', BASE + 'map/#search', icon('magnifying-glass'), el('span', '', '找地点、人物、剧情'))); }
 // 最想让人先看到的两样：能走进去，能自己建。图和网址都直达
 const lead = (to, img, ico, h, p, open, ...more) => { const i = el('img'); i.src = `${BASE}looks/${img}.webp`; i.alt = ''; i.onerror = () => i.remove(); return el('div', 'tile', link('to', to, el('div', 'shot', i), el('div', '', el('h2', '', icon(ico), h), el('p', '', p), el('span', 'open', open, icon('arrow-right')))), ...more); };
 if (GAME) $('#hook').append(lead(BASE + 'map/#in-kowloon', 'inside', 'person-simple-walk', '走进地图里', '对着地标一直放大，就会落进游戏的关卡，能走、能跑、能飞。', '去九龙走走'),

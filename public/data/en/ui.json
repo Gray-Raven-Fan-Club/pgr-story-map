@@ -579,5 +579,14 @@
 "输入名字或剧情里的几个字就能找。": "Type a name or a few words from the story.",
 "输入名字或剧情里的几个字就能找。按 / 随时回到这里。": "Type a name or a few words from the story. Press / to come back here.",
 "看人物介绍": "Read their profile",
-"路线上的剧情": "Story along the routes"
+"路线上的剧情": "Story along the routes",
+"下一章：{0}": "Next: {0}",
+"下一本：{0}": "Next book: {0}",
+"接着上次看": "Pick up where you left off",
+"第 {0} 站 {1}": "Stop {0}: {1}",
+"{0}：选一章": "{0}: pick a chapter",
+"第 {0} 站，共 {1} 站": "Stop {0} of {1}",
+"接着看：{0}": "Continue: {0}",
+"从序章跟着走": "Start from the Prologue",
+"找地点、人物、剧情": "Find a place, character or scene"
 }
