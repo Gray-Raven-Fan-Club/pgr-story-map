@@ -252,7 +252,6 @@
 "这件事在“{0}”那张图上": "This happened on the \"{0}\" map",
 "正文没写这件事在哪里": "The story doesn't say where this happened",
 "上一章": "Previous chapter",
-"这一章还没读，路线先收起。": "You haven't read this chapter yet, so its routes are hidden.",
 "下一章": "Next chapter",
 "看这一章各拨人去了哪里": "See where each group goes in this chapter",
 "跟着一个人": "Follow a character",
@@ -588,5 +587,16 @@
 "第 {0} 站，共 {1} 站": "Stop {0} of {1}",
 "接着看：{0}": "Continue: {0}",
 "从序章跟着走": "Start from the Prologue",
-"找地点、人物、剧情": "Find a place, character or scene"
+"找地点、人物、剧情": "Find a place, character or scene",
+"没读完？选读到哪里，后面的先不显示": "Still reading? Pick how far you are to hide what comes later",
+"可能是你还没读到的剧情。": "This may be something you haven't read yet.",
+"看看是什么": "Show me",
+"这一章还没读，路线先收起。读到了就在这里改：": "You haven't read this chapter yet, so its route is hidden. Once you have, change it here:",
+"还有 {0} 处没读到，先不显示": "{0|place|places} hidden until you read further",
+"这里还没读到，先不显示。在菜单里能改读到哪里": "You haven't read this far, so it's hidden. You can change that in the menu",
+"第一次来": "First visit",
+"玩家做的剧情地图，点地标看介绍。没读完的话，先选读到哪里。": "A fan-made story map. Tap a landmark to read about it. Still reading? Pick how far you are first.",
+"知道了": "Got it",
+"还没选，现在全都显示": "Not set - showing everything",
+"好，全部显示": "OK, showing everything"
 }

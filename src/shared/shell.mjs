@@ -70,19 +70,23 @@ export async function story() {
   const raw = await get('story'); for (const n of raw.nodes) if (n.cover) n.cover = BASE + n.cover; for (const n in raw.faces) raw.faces[n] = BASE + raw.faces[n];
   const nodes = new Map(raw.nodes.map(n => [n.id, n])), eraOf = new Map(raw.eras.map(e => [e.id, e])), run = new Set();
   const events = raw.events.map((e, i) => ({ ...e, i, era: eraOf.get(e.era), now: e.now.map(id => nodes.get(id)), from: e.from.map(id => nodes.get(id)) }));
-  let choice = 'all', upto = Infinity; const set = v => { choice = v; upto = v === 'all' ? Infinity : v === 'none' ? -1 : nodes.get(v)?.order ?? -1; }; try { set(localStorage.getItem('pgr-samples-read') || 'all'); } catch { /* 同上 */ }
+  let choice = 'all', upto = Infinity, picked = false; const set = v => { choice = v; upto = v === 'all' ? Infinity : v === 'none' ? -1 : nodes.get(v)?.order ?? -1; }; try { const v = localStorage.getItem('pgr-samples-read'); picked = !!v; set(v || 'all'); } catch { /* 同上 */ }
   // 剧透规则和年表一致：读过相关的一章才显示标题，全读过才显示经过。
   const done = n => upto === Infinity || n?.order != null && n.order <= upto, src = e => [...e.now, ...e.from], told = e => src(e).some(done), whole = e => src(e).every(done);
   const names = Object.keys(raw.faces).filter(n => n.length > 1 && n !== '修女'), named = new Map(events.map(e => [e, names.filter(n => e.text.includes(n) && !names.some(m => m !== n && m.includes(n) && e.text.includes(m)))]));
   const cast = e => [...new Set([...e.now.filter(done).flatMap(n => n.cast), ...whole(e) ? [...e.who, ...named.get(e)] : []])];
   return { eras: raw.eras, events, nodes, faces: raw.faces, main: raw.nodes.filter(n => n.main && n.order != null).sort((a, b) => a.order - b.order), all: raw.nodes, done, told, whole, cast, src,
-    get choice() { return choice; }, read(v) { set(v); try { localStorage.setItem('pgr-samples-read', v); } catch { /* 同上 */ } for (const f of run) f(); }, onRead(f) { run.add(f); },
+    get choice() { return choice; }, /* 自己选过没有 */ get picked() { return picked; }, read(v) { picked = true; set(v); try { localStorage.setItem('pgr-samples-read', v); } catch { /* 同上 */ } for (const f of run) f(); }, onRead(f) { run.add(f); },
     text: e => whole(e) ? e.text : told(e) ? '还有章节没读完，经过先收起。' : '还没读到。',
     chapter: e => e.now.filter(done).find(n => n.main) || e.now.find(done) || e.from.find(done) || null,
     people() { const c = new Map(); for (const e of events) if (told(e)) for (const n of cast(e)) c.set(n, (c.get(n) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n, face: raw.faces[name] })); } };
 }
 export function face(name, src, c = '') { const b = el('span', 'face ' + c); if (src) { const i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); b.textContent = tr(name)[0]; }; b.append(i); } else b.textContent = tr(name)[0]; return b; }
 
+// 选读到哪里的框：菜单里、首页第一屏、第一次打开地图时的说明里都用。从没选过的人，菜单以外的框写明“还没选”，免得以为已经收起了
+export function upto(data, id) { const s = el('select'), add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); return o; }; if (id) s.id = id; s.setAttribute('aria-label', tr('读到哪里')); const none = id || data.picked ? null : add(s, '', '还没选，现在全都显示');
+  add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = tr(c === 1 ? '一周目' : '二周目'); for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } const sync = () => { if (data.picked) none?.remove(); s.value = none?.parentNode ? '' : data.choice; }; sync(); data.onRead(sync);
+  s.onchange = () => { if (!s.value) return; data.read(s.value); say(data.choice === 'all' ? '好，全部显示' : '后面的内容已按读到的地方收起'); }; return s; }
 export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['words', '台词', 'quotes', BASE + 'words/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
 export const READY = new Set(PAGES.map(p => p[0]));
 export function shell(page, { tools = [], data = null } = {}) {
@@ -96,7 +100,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
   rail.append(langBtn('item tongue')); // 换语言单独占左栏最下面一格
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
-  if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = tr(c === 1 ? '一周目' : '二周目'); for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
+  if (data) menu.append(el('label', 'row', el('span', '', '读到哪里'), upto(data, 'upto')));
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
   { const now = btn('', '', () => {}); now.append(raw(NAME[en ? 'en' : 'zh'])); now.setAttribute('aria-pressed', 'true'); const to = btn('', '', switchLang); to.append(raw(NAME[other])); to.setAttribute('aria-pressed', 'false'); to.lang = other === 'en' ? 'en' : 'zh-CN'; menu.append(el('div', 'row', el('span', '', '语言'), el('div', 'seg langs', en ? [to, now] : [now, to]))); }
