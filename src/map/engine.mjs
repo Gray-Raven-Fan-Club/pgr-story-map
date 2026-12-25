@@ -209,7 +209,7 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   // 镜头：goal 是要去的地方，cur 每帧追过去。
   const HOME = { x: hx, z: hz, dist: home[2], az: 0, pol: home[3] || .58 }, cur = { ...HOME, dist: HOME.dist * 1.12, pol: .05, up: 0 }, goal = { ...HOME, up: 0 }; let rate = .9, gy = 0, off = 0, down = 0; const view = { off: 0, down: 0 };
   // 走不进去的地标（X.close 说了算）可以一直凑到墙跟前，离它越远最近距离越大。up：看着的那一点比地面高多少，凑近了才有
-  const MIN = board ? 45 : 60, MAX = board ? 2100 : 2900, TIGHT = 5, near1 = g => { let best = null, bd = 3; for (const p of stood) if (p.mesh?.visible && X.close?.(p)) { const d = Math.hypot(g.x - p.x, g.z - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return [best, bd]; }, least = g => mix(TIGHT, MIN, smooth((near1(g)[1] - 1.3) / 1.5)), lift = g => (g.up || 0) * smooth((110 - g.dist) / 50);
+  const MIN = board ? 45 : 60, FAR = board ? 2100 : 2900; let MAX = FAR; /* 路线太长时会放宽，见 roam.mjs */ const TIGHT = 5, near1 = g => { let best = null, bd = 3; for (const p of stood) if (p.mesh?.visible && X.close?.(p)) { const d = Math.hypot(g.x - p.x, g.z - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return [best, bd]; }, least = g => mix(TIGHT, MIN, smooth((near1(g)[1] - 1.3) / 1.5)), lift = g => (g.up || 0) * smooth((110 - g.dist) / 50);
   // 鼠标指着模型的哪一点。只查能凑近看的，凑近以后才查
   // 从一处飞到另一处：远近和平移连成一条弧，时间按“走过几个屏幕”算，不分两段冲。
   // 算法是 van Wijk 和 Nuij 的 Smooth and efficient zooming and panning，d3 的 interpolateZoom、Mapbox 的 flyTo 用的也是它。
@@ -239,7 +239,7 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
     if (dt > .036 && ++slow > 40 && dpr > .85) { slow = 0; dpr = Math.max(.85, dpr * .85); gl.setPixelRatio(dpr); resize(); } else if (dt < .03) slow = Math.max(0, slow - 1);
     for (const f of frame) f(dt); };
   let run = requestAnimationFrame(function loop(t) { run = requestAnimationFrame(loop); tick(t); });
-  return { X, gl, small, span: [W, H], far: MAX, surface, center: () => new T.Vector3(cur.x, gy + lift(cur), cur.z), S, geo, board, rest, lms, sharp: lms.sharp, cam, cur, goal, HOME, vw, places: spots, U, scene, world, height, ground, at, back, project, pick, aim, frame, resize, keep, view,
+  return { X, gl, small, span: [W, H], get far() { return MAX; }, set far(v) { MAX = Math.max(FAR, v || 0); }, surface, center: () => new T.Vector3(cur.x, gy + lift(cur), cur.z), S, geo, board, rest, lms, sharp: lms.sharp, cam, cur, goal, HOME, vw, places: spots, U, scene, world, height, ground, at, back, project, pick, aim, frame, resize, keep, view,
     fly, land, arc, hold(o) { leg = null; Object.assign(goal, o); keep(goal); Object.assign(cur, goal); }, get flying() { return !!leg; },
     go(to, r = 2.2) { drop(); Object.assign(goal, 'x' in to ? { up: 0 } : {}, to); goal.az = cur.az + ((goal.az - cur.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; keep(goal); rate = r; }, move(r = 9) { drop(); keep(goal); rate = r; }, 
     start() { intro.on = true; intro.t = 0; U.uRise.value = 0; Object.assign(cur, HOME, { dist: HOME.dist * 1.12, pol: .05 }); Object.assign(goal, HOME); rate = .9; }, settle() { if (leg) leg.cam = false; land(); intro.on = false; intro.t = 1; U.uRise.value = 1; Object.assign(cur, goal); off = view.off; down = view.down; gy = Math.max(0, ground(cur.x, cur.z)); place(); tick(performance.now()); }, async change(p, o) { const n = await lms.change(p, o); if (n) pose(p, n.h, n.foot); return !!n; }, info: () => gl.info.render,
