@@ -7,7 +7,7 @@ import { el, btn, icon, face, small, tall } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 
 // ui：faces 头像；shot(s) 小图；where(s) 不在图上时怎么说；peek(s, close) 点小图开的卡片里放什么；whole() 看整章；next() 下一章；stop() 不走了；moved() 重新算画面让出多少；at() 换了一站；label(s) 小图上的地名
-export function walk({ m, line, ui, calm }) {
+export function walk({ m, line, ui }) {
   const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale', 'sheet'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', '沿路线走'); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
   // stations 是所有的站，一拨人挨着一拨人；order 是按剧情先后排的次序；list 是现在这种看法要走的站；only 是只跟着第几拨，null 是一起看；T 是每一拨走到了第几步
   let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), run = 0, names = new Set();
@@ -30,7 +30,7 @@ export function walk({ m, line, ui, calm }) {
   // 小图
   const thumb = q => { const src = ui.shot(q); if (!src) return el('div', 'shot none', icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; i.onerror = () => i.replaceWith(icon('cube')); return i; };
   const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', `${ui.label(q)}，${ui.where(q)}`, () => open(q), thumb(q), el('span', '', ui.label(q))); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); };
-  const light = s => { const on = new Set(lost(s).map(key)); for (const [k, b] of tiles) b.classList.toggle('now', on.has(k)); const b = tiles.get(key(s.stops[0])) || [...on].map(k => tiles.get(k)).find(Boolean); if (b) dock.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - dock.clientWidth / 2, top: b.offsetTop + b.offsetHeight / 2 - dock.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' }); };
+  const light = s => { const on = new Set(lost(s).map(key)); for (const [k, b] of tiles) b.classList.toggle('now', on.has(k)); const b = tiles.get(key(s.stops[0])) || [...on].map(k => tiles.get(k)).find(Boolean); if (b) dock.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - dock.clientWidth / 2, top: b.offsetTop + b.offsetHeight / 2 - dock.clientHeight / 2, behavior: 'smooth' }); };
 
   // 文字和按钮
   const no = s => el('i', 'no', String(s.n)), who = s => groups[s.i], pic = i => { const g = groups[i], n = g.chars?.find(n => ui.faces[n]) || g.who; return face(n, ui.faces[n]); };
@@ -44,7 +44,7 @@ export function walk({ m, line, ui, calm }) {
 
   const open = q => { pause(); peek.replaceChildren(btn('x', '关闭', close, icon('x')), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
   const steps = k => groups.map((_, i) => { let t = -1; for (let j = 0; j <= k; j++) if (list[j].i === i) t = list[j].k; return t; });
-  const go = (k, cut) => { if (!list[k]) return; close(); rest(); const from = list[at], s = list[k], me = ++run, step = !cut && !calm && k === at + 1 && T[s.i] === s.k - 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
+  const go = (k, cut) => { if (!list[k]) return; close(); rest(); const from = list[at], s = list[k], me = ++run, step = !cut && k === at + 1 && T[s.i] === s.k - 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
     const done = () => { if (me !== run) return; moving = false; T[s.i] = s.k; tale.classList.remove('away'); again(); }, prev = step && s.k > 0 ? stations.find(q => q.i === s.i && q.k === s.k - 1) : only == null ? null : from;
     if (cut === 'still') { const to = only == null ? whole() : spots(s).length ? one(spots(s)) : null; if (to) m.go(to); m.settle(); done(); return; }
     const to = k === 0 || !from ? only == null ? whole() : spots(s).length ? one(spots(s)) : null : shot(prev, s); if (!step) { done(); if (to) m.fly(to, { least: 1.4 }); return; }
