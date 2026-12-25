@@ -1,4 +1,4 @@
-// 每页共用：左栏、总菜单、三版风格切换、剧情数据、读到哪里。
+// 每页共用：左栏、总菜单、换主题、剧情数据、读到哪里。
 import { MORE } from './icons.mjs';
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,7 +53,7 @@ export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏
 // 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
 export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !== 'full' || full.can) && (k.act !== 'enter' || GAME)).flatMap(k => [el('dt', '', k.key), el('dd', '', k.text)]));
 
-// 换风格要重搭地图，所以重新打开这一页；离开前由各页把位置记下。
+// 换主题要重搭地图，所以重新打开这一页；离开前由各页把位置记下。
 export const leave = [];
 export function setLook(v) { if (v === look) return; for (const f of leave) f(); try { localStorage.setItem('pgr-map-look', v); } catch { /* 只影响这一次 */ } const u = new URL(location); u.searchParams.delete('look'); u.searchParams.delete('still'); history.replaceState(null, '', u); location.reload(); }
 
@@ -80,17 +80,18 @@ export function shell(page, { tools = [], data = null } = {}) {
   const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', '主导航');
   const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
   const home = link('logo', BASE); home.setAttribute('aria-label', '首页'); home.title = '首页';
-  const menu = el('div', 'menu sheet'); menu.id = 'menu'; menu.hidden = true;
-  const open = btn('item', '', () => toggle(), icon('list'), el('span', '', '菜单')); open.setAttribute('aria-expanded', 'false');
-  const toggle = (v = menu.hidden) => { menu.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); };
-  const next = LOOKS[(LOOKS.findIndex(l => l[0] === look) + 1) % LOOKS.length];
-  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, btn('item skin', '换成' + next[1] + '版', () => setLook(next[0]), icon('palette'), el('span', '', '换风格')));
+  // 左栏上点开的小窗：菜单和主题。开一个就收起另一个，点别处、按 Esc 都收起
+  const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); pops.push(p); return p; };
+  const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题');
+  const choose = () => LOOKS.map(([v, n]) => { const s = el('i', 'swatch'), b = btn('', '', () => setLook(v), s, el('span', '', n)); s.dataset.look = v; b.setAttribute('aria-pressed', v === look); return b; });
+  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
   if (data) { const s = el('select'); s.id = 'upto'; const add = (to, v, t) => { const o = el('option', '', t); o.value = v; to.append(o); }; add(s, 'all', '全部读完了'); add(s, 'none', '还没开始读'); for (const c of [1, 2]) { const g = el('optgroup'); g.label = c === 1 ? '一周目' : '二周目'; for (const n of data.main) if (n.cycle === c) add(g, n.id, n.name); s.append(g); } s.value = data.choice; s.onchange = () => { data.read(s.value); say('后面的内容已按读到的地方收起'); }; const l = el('label', 'row', el('span', '', '读到哪里'), s); menu.append(l); }
-  menu.append(el('div', 'row', el('span', '', '风格'), el('div', 'seg', LOOKS.map(([v, n]) => { const b = btn('', '', () => setLook(v), n); b.setAttribute('aria-pressed', v === look); return b; }))));
-  document.body.append(menu);
-  addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !open.contains(e.target)) toggle(false); }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); open.focus(); e.stopImmediatePropagation(); } }, true);
+  // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
+  const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
+  document.body.append(menu, themes.box);
+  addEventListener('pointerdown', e => { for (const p of pops) if (!p.box.hidden && !p.box.contains(e.target) && !p.open.contains(e.target)) p.toggle(false); }, true);
+  addEventListener('keydown', e => { const p = e.key === 'Escape' && pops.find(p => !p.box.hidden); if (p) { p.toggle(false); p.open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };
 }
 
