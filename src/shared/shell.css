@@ -51,7 +51,7 @@ select,.field{background:var(--s-field);border:1px solid var(--s-line);color:var
 /* 去剧情站的链接：书本在前，离开本站的箭头在后 */
 .site{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--acc);font-size:16px}.site:hover span{text-decoration:underline;text-underline-offset:4px}.site svg{font-size:20px;flex:none}.site svg:last-child{font-size:15px}
 /* 换语言：左栏最下面一格，手机在菜单里和首页右上角。英文版的提醒条只给浏览器里没设中文的人看一次 */
-.menu .langs button{min-width:88px}@media(max-height:760px){#rail.has-tools .tongue{display:none}}@media(max-height:560px){#rail .tongue{display:none}}
+.menu .langs button{min-width:88px}@media(max-height:760px){#rail.has-tools .tongue{display:none}}@media(max-height:560px),(max-width:600px) and (orientation:portrait){#rail .tongue{display:none}}
 .offer{position:fixed;right:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;max-width:calc(100vw - var(--rail) - 32px);animation:rise .3s var(--ease)}.offer .main{padding:9px 16px;background:var(--btn);color:var(--btn-ink);white-space:nowrap}.offer .no{width:40px;height:40px;display:grid;place-items:center;font-size:18px;color:var(--s-soft)}
 @media(max-width:600px) and (orientation:portrait){.offer{left:12px;right:12px;bottom:calc(var(--foot) + 12px);max-width:none;justify-content:space-between}}
 /* 英文比中文长：按词折行，左栏的字小一号 */
