@@ -347,3 +347,12 @@ body:has(#ways) #tour .away{top:104px}
 #roam .more :is(.eye,.why){font-size:var(--t2);color:var(--s-soft)}
 .placing #roam{display:none}
 @media(min-width:601px){body.roaming #ways{top:4px;left:56%;right:auto;transform:translateX(-50%)}}
+/* 分镜和线的比较条，选定后删掉 */
+#roam .cmp{position:absolute;left:56%;top:44px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:20px;background:#111c;color:#fff;font-size:12px;white-space:nowrap;pointer-events:auto}
+#roam .cmp[hidden]{display:none}
+#roam .cmp div{display:flex;align-items:center}
+#roam .cmp div+div{border-left:1px solid #fff4;padding-left:8px}
+#roam .cmp span{opacity:.75;margin-right:4px}
+#roam .cmp button{height:34px;min-width:34px;padding:0 8px;color:#fff;border-radius:16px;display:grid;place-items:center}
+#roam .cmp [aria-pressed=true]{background:#fff;color:#111}
+@media(max-width:600px){#roam .cmp{left:50%;top:92px;display:grid;grid-template-columns:auto 34px;gap:0 4px;font-size:11px;padding:2px 6px}#roam .cmp div{grid-column:1}#roam .cmp div+div{border:0;padding:0}#roam .cmp>button{grid-area:1/2/3/3}#roam .cmp button{height:30px;padding:0 7px}}
