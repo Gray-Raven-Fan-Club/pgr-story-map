@@ -1,7 +1,7 @@
 // 立体地图：镜头、地形、地标、文字层。风格只改颜色和地形的画法，操作和布局都一样。
 import * as T from 'three';
-import { streamer, strike, bitmap } from './lm.mjs';
-import { unpackHeight } from './height.mjs'; import { grab } from '../shared/net.mjs';
+import { streamer, strike } from './lm.mjs';
+import { unpackHeight } from './height.mjs';
 import { stage, STAGE } from './boards.mjs';
 const ROOT = BASE;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t));
@@ -96,15 +96,15 @@ vec4 look(vec3 p, vec3 n, float side, vec2 cell, float edge){
 const HEAD = { fragment: `in vec3 vP; in vec3 vN; in float vS; flat in vec2 vC; in float vE; out vec4 o;` };
 
 export async function open(canvas, { style: styleId = 'sand', small = false, places = [], board = null, home = [45, 12, 2050], still = false, onProgress = () => {} }) {
-  const S = STYLES[styleId], geo = await grab(ROOT + 'geo/geo.json');
+  const S = STYLES[styleId], geo = await (await fetch(ROOT + 'geo/geo.json')).json();
   const { NX, NY, LON0, TOP } = geo, W = board ? 5200 : geo.W, H = board ? 5200 : geo.H, D = Math.PI / 180;
   const Y = lat => 1.25 * Math.asinh(Math.tan(.8 * lat * D)) / D * 10;
   const at = (lat, lon) => [((lon - LON0 + 360) % 360) * 10 - W / 2, TOP - Y(lat) - H / 2];
   const back = (x, z) => [Math.atan(Math.sinh((TOP - z - H / 2) / 10 * D / 1.25)) / .8 / D, ((x + W / 2) / 10 + LON0 + 540) % 360 - 180];
-  // 高度和第一张地形图同时下，有了就能开图。湖、河、近处的海岸和海深在另外两张里，开图以后再下，不和前面的抢网速，下好就换上；没下来地图也能用。图片交给浏览器在后台解码，不卡住页面。
-  const field = (n, near) => grab(ROOT + `geo/field${n}.webp`, 'blob').then(bitmap).then(img => { const t = new T.Texture(img); t.needsUpdate = true; t.flipY = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; return t; });
-  const main = field(''); main.catch(() => {});
-  const raw = board ? new Uint16Array(NX * NY) : unpackHeight(new Uint8Array(await new Response((await grab(ROOT + 'geo/height.bin.gz', 'blob')).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), NX, NY);
+  // 高度和三张地形图同时下，哪张先到都行。
+  const field = (n, near) => new T.TextureLoader().loadAsync(ROOT + `geo/field${n}.webp`).then(t => { t.flipY = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; return t; });
+  const fields = Promise.all(board ? [field('')] : [field(''), field('2'), field('3', true)]); fields.catch(() => {});
+  const raw = board ? new Uint16Array(NX * NY) : unpackHeight(new Uint8Array(await new Response((await fetch(ROOT + 'geo/height.bin.gz')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), NX, NY);
   onProgress(1);
   const height = board ? () => 0 : (x, z) => { const u = clamp((x / W + .5) * NX - .5, 0, NX - 1.01), v = clamp((z / H + .5) * NY - .5, 0, NY - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, g = (p, q) => half(raw[q * NX + p]); return mix(mix(g(i, j), g(i + 1, j), a), mix(g(i, j + 1), g(i + 1, j + 1), a), b); };
 
@@ -113,10 +113,8 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); gl.setPixelRatio(dpr);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
-  const fTex = await main; onProgress(2); const blank = (...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; }; // 占位：没有湖、没有河，海岸用粗的那份，海深取中间
-  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: board ? fTex : blank(255, 255, 128, 255) }, uFld3: { value: board ? fTex : blank(255, 255, 0, 255) }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
-
-  const sharpen = () => Promise.all((board ? [] : [['2', false, U.uFld2], ['3', true, U.uFld3]]).map(([n, near, u]) => field(n, near).then(t => { gl.initTexture(t); const was = u.value; u.value = t; was.dispose(); }).catch(e => console.warn('精细的地形图没下来，先用粗的', e.message))));
+  const [fTex, f2Tex = fTex, f3Tex = fTex] = await fields; onProgress(2);
+  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: f2Tex }, uFld3: { value: f3Tex }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
 
   // 有地标的地方先压平，免得模型半截埋在山里。
   const spots = board ? places : places.filter(p => p.lat != null).map(p => { const [x, z] = at(p.lat, p.lon); return Object.assign(p, { x: x + (p.dx || 0), z: z + (p.dz || 0), r: p.r || 13 }); }); // dx、dz：几处挤在同一座城里，摆开一点才看得清
@@ -124,10 +122,9 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   if (!board) for (const p of spots) if (p.lm) { p.r0 = p.r; p.cap = Math.min(p.r * 1.95, ...spots.filter(o => o !== p && o.lm).map(o => Math.hypot(o.x - p.x, o.z - p.z) * p.r / (p.r + (o.r0 || o.r)) * 1.02)); } for (const p of spots) if (p.cap) p.r = Math.max(7, Math.min(p.r, p.cap));
   const flat = spots.filter(p => p.lm), stand0 = p => { const hs = Array.from({ length: 12 }, (_, a) => Math.max(0, height(p.x + Math.cos(a * .5236) * p.r * .7, p.z + Math.sin(a * .5236) * p.r * .7))), c = height(p.x, p.z); p.y = Math.max(c > 1 ? Math.max(...hs, c) : hs.reduce((a, b) => a + b) / 12, .2) + .5; /* 陆上取最高处，海上取平均，免得埋进山或架在半空 */ }; for (const p of flat) if (board) p.y = p.alt || .06; else stand0(p);
   const stood = [...flat]; // 站在图上的地标；玩家后来标上去的也在里面，但不压平它脚下的地形
-  // 压平只管到 1.66 倍半径，更远的不用算。这个函数每帧要问几百次
-  const SPAN = 1.66, reach2 = flat.map(p => (p.r * SPAN) ** 2), ground = (x, z) => { let h = height(x, z); for (let i = 0; i < flat.length; i++) { const p = flat[i], dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz >= reach2[i]) continue; const k = 1 - smooth((Math.hypot(dx, dz) - p.r * 1.16) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
-  // 地面分成几十块，每块只算碰得到它的那几座地标。原来每个像素都把全部地标算四遍
-  const LIFT = n => `uniform vec4 uFlat[${n}]; uniform int uN; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<uN;i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.16) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
+  const ground = (x, z) => { let h = height(x, z); for (const p of flat) { const k = 1 - smooth((Math.hypot(x - p.x, z - p.z) - p.r * 1.16) / (p.r * .5)); if (k > 0) h = mix(h, p.y, k); } return h; };
+  const NF = Math.max(1, flat.length); U.uFlat = { value: flat.length ? flat.map(p => new T.Vector4(p.x, p.z, p.r, p.y)) : [new T.Vector4(1e6, 1e6, 1, 0)] };
+  const LIFT = `uniform vec4 uFlat[${NF}]; float grd(vec2 p){ float h = hgt(p); for(int i=0;i<${NF};i++){ vec4 q = uFlat[i]; float k = 1. - smoothstep(0., 1., (distance(p, q.xy) - q.z*1.16) / (q.z*.5)); h = mix(h, q.w, k); } return h * uRise; }`;
 
   const world = new T.Group(); scene.add(world);
   if (board) world.add(await stage(STAGE[board], styleId, { U, COMMON, FRAG, ROOT, geo, small }));
@@ -144,10 +141,9 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
     m.frustumCulled = false; world.add(m);
   } else {
     const CX = 12, CZ = 6, seg = small ? 60 : 110, cw = W / CX, ch = H / CZ, g = new T.PlaneGeometry(cw, ch, seg, seg).rotateX(-Math.PI / 2); g.boundingSphere = new T.Sphere(new T.Vector3(0, 6, 0), Math.hypot(cw, ch) / 2 + 40);
-    const near = (x, z) => flat.filter(p => Math.hypot(Math.max(0, Math.abs(p.x - x) - cw / 2), Math.max(0, Math.abs(p.z - z) - ch / 2)) < p.r * SPAN + 12 /* 算坡度时往旁边探的那一点 */), spot = (i, j) => [(i + .5) * cw - W / 2, (j + .5) * ch - H / 2], NF = Math.max(1, ...Array.from({ length: CX * CZ }, (_, k) => near(...spot(k % CX, k / CX | 0)).length)), lift = LIFT(NF);
-    const mat = ps => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, uN: { value: ps.length }, uFlat: { value: Array.from({ length: NF }, (_, k) => { const p = ps[k]; return p ? new T.Vector4(p.x, p.z, p.r, p.y) : new T.Vector4(1e6, 1e6, 1, 0); }) } }, vertexShader: COMMON + lift + `out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); w.y = grd(w.xz); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: FRAG + lift + `in vec3 vP; out vec4 o;` + LOOK[styleId] + `void main(){ float e = max(1.1, distance(vP, uEye) * .0012); vec2 p = vP.xz; vec3 n = normalize(vec3(grd(p - vec2(e,0.)) - grd(p + vec2(e,0.)), 2.*e / 1.5, grd(p - vec2(0.,e)) - grd(p + vec2(0.,e)))); o = vec4(fogged(look(vP, n, 0., vec2(0.), 0.).rgb, vP), 1.); }` });
-    const bare = mat([]); for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const [x, z] = spot(i, j), ps = near(x, z), m = new T.Mesh(g, ps.length ? mat(ps) : bare); m.position.set(x, 0, z); world.add(m); }
+    const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, vertexShader: COMMON + LIFT + `out vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); w.y = grd(w.xz); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: FRAG + LIFT + `in vec3 vP; out vec4 o;` + LOOK[styleId] + `void main(){ float e = max(1.1, distance(vP, uEye) * .0012); vec2 p = vP.xz; vec3 n = normalize(vec3(grd(p - vec2(e,0.)) - grd(p + vec2(e,0.)), 2.*e / 1.5, grd(p - vec2(0.,e)) - grd(p + vec2(0.,e)))); o = vec4(fogged(look(vP, n, 0., vec2(0.), 0.).rgb, vP), 1.); }` });
+    for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const m = new T.Mesh(g, mat); m.position.set((i + .5) * cw - W / 2, 0, (j + .5) * ch - H / 2); world.add(m); }
   }
   onProgress(3);
 
@@ -207,8 +203,8 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a); }` }));
     m.position.set(p.x, p.y + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05) + .03, p.z); m.renderOrder = 1; p.base = m; world.add(m); }; if (STAGE[board] !== 'space') flat.forEach(ring);
   // 离开场视野近的先搭好就开图，其余的在后台一座座立起来。
-  const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r); if (!first) opened();
-  const rest = Promise.all([ready.then(sharpen), ...Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })]); const warm = () => gl.compileAsync(scene, cam); /* 着色器在后台编译好再画第一帧，不然第一帧会卡住 */ await Promise.all([warm(), ready]); await warm();
+  const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r);
+  const rest = Promise.all(Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })); if (first) await ready;
 
   // 镜头：goal 是要去的地方，cur 每帧追过去。
   const HOME = { x: hx, z: hz, dist: home[2], az: 0, pol: home[3] || .58 }, cur = { ...HOME, dist: HOME.dist * 1.12, pol: .05, up: 0 }, goal = { ...HOME, up: 0 }; let rate = .9, gy = 0, off = 0, down = 0; const view = { off: 0, down: 0 };

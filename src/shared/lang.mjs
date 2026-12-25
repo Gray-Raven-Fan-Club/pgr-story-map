@@ -2,11 +2,10 @@
 // 代码和数据里照样写中文：显示的那一刻拿原文去词表里找译文，找不到就显示中文。比名字、搜索、网址用的都还是中文原文，不受影响。
 // 词表是 data/en/：names 是人名地名（由 docs/英文译名.md 生成），ui 是界面，其余和同名的数据文件一一对应。怎么补见 docs/英文版.md。
 // el、btn、link、say 会自己翻译收到的字；中间夹着变量的写成 tr`跟着${名字}走`，直接写进 textContent、title、画布的用 tr('…')。
-import { grab } from './net.mjs';
 export const en = document.documentElement.lang === 'en', HAN = /[\u3400-\u9fff]/;
 const words = new Map(), WITH = ['earth', 'other', 'boards', 'days', 'people', 'route', 'stops', 'story', 'words'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const missed = new Set(); window.missed = missed; // 没找到译文的，给检查脚本看
-const load = async n => { for (const [k, v] of Object.entries(await grab(`${BASE}data/en/${n}.json`).catch(() => ({})))) if (v) words.set(k, v); };
+const load = async n => { const r = await fetch(`${BASE}data/en/${n}.json`).catch(() => null); if (r?.ok) for (const [k, v] of Object.entries(await r.json())) if (v) words.set(k, v); };
 export const wordsFor = n => en && WITH.includes(n) ? load(n) : null; if (en) await Promise.all(['names', 'ui'].map(load));
 const one = s => { const v = words.get(s); if (v === undefined && HAN.test(s)) missed.add(s); return v ?? s; };
 // 译文里的 {0} 是第几个变量；{0:month} 换成月份名；{0|step|steps} 是数字加单复数

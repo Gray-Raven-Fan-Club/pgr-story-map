@@ -10,11 +10,6 @@ import { english, names, word } from './english.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs', 'swap/swap.mjs'];
-// 页面一打开就同时下它要的脚本和数据，不用等前一批跑起来才知道要下后一批。名单只影响快慢，漏了、多了都不影响能不能用。几兆的地形图不写进来：网慢时浏览器还没下完就被页面接手，会读失败、再下一遍
-const DATA = ['icons', 'read', 'earth', 'other', 'art', 'route', 'story', 'boards', 'levels', 'stops', 'credits'].map(n => `data/${n}.json`);
-function early(page, { outputs }, out, base) { let s = fs.readFileSync(page, 'utf8'); const entry = s.match(/<script type="module" src="([^"]+)"/)?.[1].slice(base.length); if (!entry) return; const key = f => Object.keys(outputs).find(k => path.resolve(k) === path.resolve(out, f)), seen = new Set(), dig = k => { for (const i of outputs[k]?.imports || []) if (i.kind === 'import-statement' && !seen.has(i.path)) { seen.add(i.path); dig(i.path); } }; dig(key(entry));
-  const js = [...seen].map(k => path.relative(out, path.resolve(k)).replaceAll('\\', '/')), data = entry === 'map/map.bundle.js' ? [...DATA, 'geo/geo.json'] : DATA.slice(0, 2);
-  s = s.replace('</head>', () => [...js.map(f => `<link rel="modulepreload" href="${base}${f}">`), ...data.map(f => `<link rel="preload" as="fetch" crossorigin href="${base}${f}">`)].join('') + '</head>'); fs.writeFileSync(page, s); }
 export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = 'https://pgr.050818.xyz', here = false, site = 'https://gray-raven-fan-club.github.io' } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
@@ -29,8 +24,7 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
     fs.writeFileSync(to, s); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
   const ver = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'level/worker.js'))).digest('hex').slice(0, 8); // 换了内容网址就变，不会配上浏览器里旧的那份
-  const { metafile } = await build({ metafile: true, entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), READER: JSON.stringify(reader) } });
-  for (const f of walk(src)) if (f.endsWith('.html')) early(path.join(out, path.relative(src, f)), metafile, out, base);
+  await build({ entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), READER: JSON.stringify(reader) } });
   fs.writeFileSync(path.join(out, '.nojekyll'), ''); return out;
 }
 if (process.argv[1] === import.meta.filename) { const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
