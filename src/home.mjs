@@ -1,7 +1,7 @@
 import { $, el, langTop, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, btn, upto, READY, PAGES, thanks, AUTHOR, GROUP } from './shared/shell.mjs';
 import { resume } from './shared/last.mjs';
-import { dust } from './shared/dust.mjs';
-const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); shell('home', { data: d });
+import { dust } from './shared/dust.mjs'; import { fullHint, menuRows } from './shared/fullhint.mjs';
+const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); { const { toggle } = shell('home', { data: d }); $('#menu .row').before(...menuRows(fullHint(), () => toggle(false))); }
 const T = { map: ['地图', GAME ? '关卡里的城市、基地和海上设施，立在它们该在的位置上。' : '城市、基地和海上设施，放在它们该在的位置上。'], time: ['年表', '从大低谷到二周目，点一件事就飞过去。'], follow: ['跟着读', '一章章翻，看各拨人从哪里走到哪里。', BASE + 'map/#follow'], kin: ['关系', '姐妹、师徒、队友和对手，一张图连起来。'], people: ['人物', '按名字找人，看出身、同伴和走过的地方。'], stat: ['统计', '谁话最多，哪一章最长，哪里去得最勤。'], words: ['台词', '单拎出来也站得住的话。'], six: ['几步之内', '任选两个人，看中间隔着谁。'], table: ['元素表', '把人物排成一张周期表。'], today: ['今天', '剧情里的今天发生过什么。'] };
 const href = id => PAGES.find(p => p[0] === id)[3];
 // 第一屏给个起点：看过的接着看，没看过的从头跟着走；来找东西的直接去搜
