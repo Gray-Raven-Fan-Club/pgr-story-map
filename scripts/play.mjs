@@ -4,6 +4,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { LOCKED } from '../src/map/marks-text.mjs';
 import { places } from './marks-table.mjs';
 const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), vp = +arg('votes-port', 4299), state = path.resolve(root, arg('state', '.preview-votes')), N = +arg('bots', 24), SITE = 'http://preview.test', url = `http://127.0.0.1:${vp}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const kids = [], quit = c => { for (const k of kids) k.kill(); process.exit(c); }; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => quit(0)); process.on('exit', () => { for (const k of kids) k.kill(); });
@@ -16,7 +17,7 @@ const post = async (p, o, ip) => { const r = await fetch(url + p, { method: 'POS
 const bot = async i => { const ip = `172.16.${i >> 8}.${i & 255}`, { salt, bits } = await (await fetch(url + '/start')).json(); let n = 0; while (crypto.createHash('sha256').update(salt + ':' + n).digest().readUInt32BE() >>> 32 - bits) n++; const { me } = await post('/join', { salt, n }, ip); return (id, at) => post('/vote', { me, id, at }, ip); };
 // 每次都投成同样的样子，好对比：用固定的种子
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, any = a => a[Math.floor(rnd() * a.length)], near = at => at[2] ? at : [at[0] + rnd() * .6 - .3, at[1] + rnd() * .6 - .3];
-if (N > 0) { const all = places(), had = Object.keys((await (await fetch(url + '/now')).json()).p).length, bots = await Promise.all(Array.from({ length: N }, (_, i) => bot(i)));
+if (N > 0) { const all = new Map([...places()].filter(([id]) => !LOCKED.has(id))), had = Object.keys((await (await fetch(url + '/now')).json()).p).length, bots = await Promise.all(Array.from({ length: N }, (_, i) => bot(i)));
   // 正文没写在哪里的 17 处，已经在图上的 7 处。康斯塔雷耶固定有三处，票数 6、3、1
   const none = [...all].filter(([id, e]) => !e.at && !e.from && id !== 'constanze'), put = [...all].filter(([, e]) => e.at && !e.at[2]), pick = (a, n) => a.filter((_, i) => i % Math.max(1, Math.floor(a.length / n)) === 0).slice(0, n), LAND = [[48, 11], [36, 104], [54, 38], [40, -100], [-15, -52], [6, 20], [24, 78], [-25, 134], [60, 95], [34, 44], [52, -108], [30, 6], [45, 127], [19, 100], [-28, 24], [64, 28]];
   const spots = new Map([['constanze', [[[48, 20], 6], [[41, -4], 3], [[56, 44], 1]]]]); pick(none, 17).forEach(([id, e], i) => { const moon = e.near === 'moon' || i % 8 === 3, n = 1 + i % 4, first = 1 + i % 7; spots.set(id, Array.from({ length: n }, (_, k) => { const [a, b] = LAND[(i * 5 + k * 3) % LAND.length]; return [moon && !k ? [(i * 13) % 90 - 40, (i * 29) % 80 - 40, 'moon'] : [a + i % 5 - 2, b + i % 7 - 3], Math.max(1, first - k * 2)]; })); });

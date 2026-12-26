@@ -8,6 +8,8 @@ export const inside = ([a, b, k = 'earth']) => k === 'earth' ? Math.abs(a) <= 85
 // 在哪张图的哪里，收成存下来的样子
 export const pin = (a, b, k = 'earth') => k === 'earth' ? [fix(a), fix(b)] : [Math.round(a) || 0, Math.round(b) || 0, k];
 
+// 不投票的地点：正文直接写了经纬度。网页和计票程序都看这一份，要放开哪处就删掉它的编号
+export const LOCKED = new Set(['lopratos', 'nellis-spaceport']);
 // 能标的地点：数据里有名字的都算，地面上的大区和海除外，再加上路线里没有编号、只有 sid 的站。编号对 { data 资料, at 现在的位置（没有就是 null）, near 大概在哪张图, from 哪一章的 }。
 // stops 是 stops.json：写了 same（和别的站是同一处）或 in（在某个地点里面）的不用单独标
 export function places({ earth, other, boards, route, stops }) { const info = new Map([...earth, ...other].map(p => [p.id, p])), out = new Map(), wide = p => /region|sea/.test(p.kind);
