@@ -26,13 +26,13 @@ export class Body {
   // 起飞：先往上带一下，离开地面。收起：从这里掉下去；下面没有站得下的地方就不收，返回 false
   soar(on) { if (on === this.fly) return true; if (on) { this.fly = true; this.air = this.hopped = false; this.want = 0; this.v.y = Math.max(0, this.v.y) + 4; return true; }
     const g = this.floor(this.feet, EYE - .05, this.spec.drop + 200); if (g === null || this.wedged(this.feet, g)) return false; this.fly = false; this.air = this.hopped = true; this.v.y = this.off = 0; return true; }
-  // wish：想要的速度（米每秒，世界坐标），飞的时候 y 也算；rise：-1 降、0、1 升
-  step(dt, wish, rise = 0) { this.edge = false; const v = this.v, moving = wish.x || wish.z || this.fly && wish.y || rise, k = 1 - Math.exp(-dt * (moving ? 9 : 12));
+  // wish：想要的速度（米每秒，世界坐标，只有水平的）；rise：-1 降、0、1 升
+  step(dt, wish, rise = 0) { this.edge = false; const v = this.v, moving = wish.x || wish.z || rise, k = 1 - Math.exp(-dt * (moving ? 9 : 12));
     if (rise > 0 && !this.fly) this.soar(true);
     this.late = this.air ? this.late + dt : 0; if (this.want > 0 && !this.fly) { if (!this.hopped && this.late < LATE) { v.y = Math.sqrt(2 * PULL * HOP); this.air = this.hopped = true; this.want = 0; } else this.want -= dt; }
     v.x += (wish.x - v.x) * k; v.z += (wish.z - v.z) * k; if (!moving && Math.hypot(v.x, v.z) < .02) v.x = v.z = 0;
-    if (this.fly) { v.y += ((wish.y || 0) + rise * this.spec.lift * (this.fast ? 2 : 1) - v.y) * k; if (Math.abs(v.y) < .01 && !rise) v.y = 0; const a = this.eye, was = a.clone(), to = a.clone().addScaledVector(v, dt); this.edge = this.fence(to); const n = this.solid.move(a, to, R + .05); this.fence(n);
-      this.feet.set(n.x, n.y - EYE, n.z); const g = this.floor(this.feet, EYE - .05, this.spec.drop + 200), down = rise < 0 || wish.y < -.35 * Math.hypot(wish.x, wish.y, wish.z); /* 往下看着飞才落地，平着贴地飞不算 */
+    if (this.fly) { v.y += (rise * this.spec.lift * (this.fast ? 2 : 1) - v.y) * k; if (Math.abs(v.y) < .01 && !rise) v.y = 0; const a = this.eye, was = a.clone(), to = a.clone().addScaledVector(v, dt); this.edge = this.fence(to); const n = this.solid.move(a, to, R + .05); this.fence(n);
+      this.feet.set(n.x, n.y - EYE, n.z); const g = this.floor(this.feet, EYE - .05, this.spec.drop + 200), down = rise < 0; // 按着降才落地，平着贴地飞不算
       if (g === null) n.y = Math.max(n.y, Math.min(was.y, this.spec.deep)); else if (n.y < g + EYE) { const head = this.t.set(n.x, g + EYE, n.z), free = head.y < this.spec.top && Math.hypot(n.x - this.spec.mid[0], n.z - this.spec.mid[2]) < this.dome(head.y) && !this.solid.hit(n, UP, g + EYE - n.y + R); if (down && free && !this.#cross(was, n) && !this.wedged(n, g)) { this.fly = this.air = this.hopped = false; v.y = 0; this.feet.y = g; this.safe.set(n.x, g, n.z); a.x = n.x; a.z = n.z; a.y = n.y; return this.#settle(dt); } if (free) n.y += (g + EYE - n.y) * (1 - Math.exp(-dt * 14)); }
       // 最后的位置要在穹顶里，而且和原来的在墙的同一侧，否则这一帧不动
       this.fence(n); if (this.#cross(was, n)) n.copy(was);

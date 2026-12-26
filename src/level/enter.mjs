@@ -6,8 +6,8 @@
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
-import { el, btn, icon, look as skin, fullBtn, input, tr } from '../shared/shell.mjs';
-import { FOV, fovOf } from './view.mjs';
+import { el, btn, icon, fullBtn, input, tr } from '../shared/shell.mjs';
+import { FOV, fovOf, RING } from './view.mjs';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // 手感都在这里调。放大多少按“倍数的对数”累计，和一次滚多少、分几次滚没有关系：普通滚轮一格约 .14 到 .17
 const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五格，双指约 1.9 倍
@@ -21,7 +21,7 @@ const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五�
 const glide = (a, v, b, t) => { const u = t * t, w = u * t; return a * (2 * w - 3 * u + 1) + v * (w - 2 * u + t) + b * (3 * u - 2 * w); };
 const STEPS = ['下载关卡', '下载贴图', '搭建场景'], MB = n => (n / 1e6).toFixed(1);
 // 进度环：三步各占一段，每段只按那一步真的进度填。形状跟着三套样子走
-const RING = { paper: 'M50 6 88 28V72L50 94 12 72V28Z', sand: 'M50 6 88 28V72L50 94 12 72V28Z', night: 'M50 8A42 42 0 1 1 49.900 8Z' }[skin], seg = i => `<path d="${RING}" pathLength="300" stroke-dasharray="0 300" stroke-dashoffset="${-100 * i - 3}"/>`;
+const seg = i => `<path d="${RING}" pathLength="300" stroke-dasharray="0 300" stroke-dashoffset="${-100 * i - 3}"/>`;
 export function enter(m, c, { levels, url, tex, worker, still = false, body = document.body, foot = () => 84, code = () => import('./inside.mjs') }) {
   const NEAR = m.board ? 45 : 60, UP = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), quiet = matchMedia('(prefers-reduced-motion: reduce)'), V = a => new T.Vector3(...a);
   // near：已经到地标跟前，开始沿路线走；going：关卡好了，正在飞进去；v：眼下走多快；bend：退回来时从人在的地方拐上原路，要多早拐
@@ -100,7 +100,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
       if (S.ready) { if (quiet.matches) swap(() => { if (S.on && !S.leaving) { S.going = true; S.s = 1; } }); else { S.going = true; S.from = [S.s, S.v]; S.t = 0; m.goal.az = m.cur.az; } } }
     else if (S.s < 1) { S.t += dt / FLY; const s = S.t >= 1 ? 1 : clamp(glide(S.from[0], S.from[1] * FLY, 1, S.t), 0, 1); S.v = dt ? (s - S.s) / dt : S.v; S.s = s; }
     if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { wheel: last, mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }); } if (S.leaving && S.t >= 1) { end(); return; } if (!S.s) return;
-    if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.q.copy(R.q); A.fov = R.fov; }
+    if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.p.y -= R.dip; A.q.copy(R.q); A.fov = R.fov; }
     else { path(S.s, P); const b = smooth(S.leaving ? S.bend : .7, 1, S.s); A.p.copy(P.p).lerp(free.p, b); if (S.leaving && S.bend < .7) A.p.y += 4 * b * (1 - b) * Math.min(10, L.roof ?? 10); A.q.copy(P.q).slerp(free.q, b); A.fov = mix(cam.fov, free.fov, b); }
     cam.position.copy(toMap(A.p)); cam.quaternion.copy(TQ.setFromAxisAngle(UP, turn())).multiply(A.q); if (!S.going) { cam.updateMatrixWorld(); return; }
     const v = lv.cam, h = A.p.distanceTo(look); v.position.copy(A.p); v.quaternion.copy(A.q); v.fov = A.fov; v.aspect = cam.aspect; v.view = cam.view ? { ...cam.view } : null; v.near = S.walk ? .08 : clamp(h * .02, .08, 4); v.far = Math.max(1200, lv.reach * 2.5 + h); v.updateProjectionMatrix();
