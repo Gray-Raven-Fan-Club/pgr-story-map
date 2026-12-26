@@ -8,10 +8,6 @@
 
 337 3D landmarks spread from real-world terrain and low orbit to the Moon and other worlds. Zoom straight into 207 of them.<br>Inside, the game's own shaders run live while you walk, run and fly. All you need is a browser.
 
-`interactive map` `3D web map` `WebGL2` `three.js` `real-time rendering` `original game shaders` `real terrain elevation`<br>
-`LOD streaming` `meshopt compression` `Web Workers` `BVH collision` `bloom and color grading`<br>
-`auto-directed story routes` `story timeline` `relationship chart` `community voting` `live chat` `5 languages`
-
 [![Open the map][badge-open]][site-en] [![Help build it][badge-join]](#join-in)
 
 [简体中文](README.md) · **English** · [日本語（パニグレ マップ）][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
