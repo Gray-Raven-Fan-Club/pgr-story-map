@@ -473,6 +473,7 @@
 "和地图上现在的一模一样，是不是选错文件了": "This is identical to the one on the map. Did you choose the wrong file?",
 "处理这个模型时出错了，换一种方式导出再试": "Something went wrong while processing this model. Export it another way and try again",
 "收件的程序出错了，过会儿再试": "The server ran into an error. Try again later",
+"等你来标": "Yours to pin",
 "位置不明": "Location unknown",
 "你标在{0}": "You pinned it on {0}",
 "在{0}里": "Inside {0}",
