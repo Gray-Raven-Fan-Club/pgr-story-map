@@ -6,8 +6,10 @@
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
-import { el, btn, icon, look as skin, fullBtn, input, tr } from '../shared/shell.mjs';
-const FOV = 55, D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
+import { el, btn, icon, fullBtn, input, tr } from '../shared/shell.mjs';
+import { FOV, fovOf, RING } from './view.mjs';
+import { fullHint } from '../shared/fullhint.mjs';
+const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // 手感都在这里调。放大多少按“倍数的对数”累计，和一次滚多少、分几次滚没有关系：普通滚轮一格约 .14 到 .17
 const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五格，双指约 1.9 倍
   LEAN = .15, // 快要进去时镜头跟着往前探多少
@@ -20,8 +22,8 @@ const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五�
 const glide = (a, v, b, t) => { const u = t * t, w = u * t; return a * (2 * w - 3 * u + 1) + v * (w - 2 * u + t) + b * (3 * u - 2 * w); };
 const STEPS = ['下载关卡', '下载贴图', '搭建场景'], MB = n => (n / 1e6).toFixed(1);
 // 进度环：三步各占一段，每段只按那一步真的进度填。形状跟着三套样子走
-const RING = { paper: 'M50 6 88 28V72L50 94 12 72V28Z', sand: 'M50 6 88 28V72L50 94 12 72V28Z', night: 'M50 8A42 42 0 1 1 49.900 8Z' }[skin], seg = i => `<path d="${RING}" pathLength="300" stroke-dasharray="0 300" stroke-dashoffset="${-100 * i - 3}"/>`;
-export function enter(m, c, { levels, url, tex, worker, still = false, body = document.body, foot = () => 84, code = () => import('./inside.mjs') }) {
+const seg = i => `<path d="${RING}" pathLength="300" stroke-dasharray="0 300" stroke-dashoffset="${-100 * i - 3}"/>`;
+export function enter(m, c, { levels, url, tex, worker, tales = () => [], still = false, body = document.body, foot = () => 84, code = () => import('./inside.mjs') }) {
   const NEAR = m.board ? 45 : 60, UP = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), quiet = matchMedia('(prefers-reduced-motion: reduce)'), V = a => new T.Vector3(...a);
   // near：已经到地标跟前，开始沿路线走；going：关卡好了，正在飞进去；v：眼下走多快；bend：退回来时从人在的地方拐上原路，要多早拐
   const S = { s: 0, v: 0, t: 0, near: false, going: false, lap: 0, from: null, still: null, bend: .7, walk: false, ready: false, fail: '', on: false, leaving: 0, p: null }; let idle = 0, L = null, kit = null, lv = null, solid = null, R = null, saveOff = null, home = null, homeT = 0, cutting = false, stall = 0, seen = -1, drop = 0;
@@ -29,16 +31,16 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   const askName = el('b'), askHow = el('small'), ask = btn('go sheet', '', () => askFor && go(askFor), icon('person-simple-walk'), el('span', '', askName, askHow), el('i'));
   const ring = el('div', 'ring', el('div', 'turn'), el('div', 'logo')), who = el('b'), step = el('p', 'step'), size = el('small'), again = btn('again', '', () => load(), '重试'), wait = el('div', 'wait sheet', ring, who, step, size, el('div', 'do', again, btn('', '', () => leave(), '不进了')));
   ring.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="bed">${[0, 1, 2].map(seg).join('')}</g><g class="done">${[0, 1, 2].map(seg).join('')}</g></svg>`); for (const e of ring.querySelectorAll('.bed path')) e.setAttribute('stroke-dasharray', '94 300'); const arcs = [...ring.querySelectorAll('.done path')];
-  step.setAttribute('role', 'status'); size.setAttribute('aria-hidden', 'true'); for (const e of [wait, ask, back, corner]) e.hidden = true; ui.append(veil, ask, wait, back, corner); body.append(ui);
+  step.setAttribute('role', 'status'); size.setAttribute('aria-hidden', 'true'); for (const e of [wait, ask, back, corner]) e.hidden = true; ui.append(veil, ask, wait, back, corner); body.append(ui); const wide = fullHint({ host: ui, at: 'level', button: corner.querySelector('.full') }); // 手机上怎么全屏
   // 正在换到另一处的，等换完再进，免得进错关卡
   // 已经在图上的地点，玩家标到别处的那座副本（带 moved）不能进，免得顶掉原来那座
   const spec = p => p && !p.moved && !p.turning && p.show !== false && p.mesh && levels[p.lm], hot = g => { let best = null, bd = 1.8; for (const p of m.places) if (spec(p)) { const d = Math.hypot(g[0] - p.x, g[1] - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return best; }, nameOf = p => p.view?.name || p.name;
-  let look, land, mid, endD, pol1, az1, askFor = null; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = FOV; };
+  let look, land, mid, endD, pol1, az1, askFor = null; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = fovOf(m.vw.w / m.vw.h); };
   const forget = () => { clearTimeout(drop); lv?.dispose(); lv = solid = null; S.ready = false; S.fail = ''; };
   const aimAt = p => { if (S.p === p && L === levels[p.lm]) return; forget(); S.p = p; L = levels[p.lm]; mid = new T.Vector3(L.mid[0], L.y0, L.mid[1]); look = V(L.look); land = V(L.eye); endD = land.distanceTo(look); pol1 = Math.acos(clamp((land.y - look.y) / endD, -1, 1)); az1 = Math.atan2(land.x - look.x, land.z - look.z); rest(); };
   // 下载：走到这里说明真的要进去了。失败以后再放大一次或点“重试”就重来；中途不进了，由 end 里的 forget 停掉下载
   const load = async () => { clearTimeout(drop); if (lv || S.busy) return; S.fail = ''; stall = 0; seen = -1; S.busy = true; const p = S.p, l = L, t0 = performance.now(); let me; try { kit ??= await code(); if (S.p !== p || L !== l || !S.on) return;
-      R ??= kit.roam({ c, ui, height: () => m.vw.h, exit: leave }); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; } }; if (m.small) me.post.samples = 2; me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: FOV }; S.busy = false; await me.load(); if (lv !== me) return; S.ready = true; api.ms = performance.now() - t0; }
+      R ??= kit.roam({ c, ui, height: () => m.vw.h, exit: leave, name: () => tr(nameOf(S.p)), sheet: v => { if (v) wide.tuck(); } }); m.crisp?.(true); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; } }; if (m.small) { me.post.samples = 2; me.post.smooth = true; } me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: free.fov }; S.busy = false; await me.load(); if (lv !== me) return; S.ready = true; api.ms = performance.now() - t0; }
     catch (e) { if (me ? lv === me : S.p === p && S.on) { S.fail = e.message || '下载失败'; lv?.dispose(); lv = solid = null; console.error('关卡没打开', e); } } finally { if (!me) S.busy = false; if (L !== l && S.on) load(); } };
   // 沙盘和关卡的换算：同一个点，两边只差平移、转角和大小
   const k = () => S.p.mesh.scale.x / L.R, turn = () => S.p.mesh.rotation.y + (L.yaw || 0) * D, toLevel = v => v.clone().sub(S.p.mesh.position).divideScalar(k()).applyAxisAngle(UP, -turn()).add(mid), toMap = v => v.clone().sub(mid).applyAxisAngle(UP, turn()).multiplyScalar(k()).add(S.p.mesh.position), TQ = new T.Quaternion();
@@ -53,7 +55,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   const shut = v => { for (const e of body.children) if (e !== ui && !/^(gl|ink)$/.test(e.id) && !/SCRIPT|STYLE/.test(e.tagName)) { if (v && !e.inert) { e.inert = true; e.dataset.dive = '1'; } else if (!v && e.dataset.dive) { e.inert = false; delete e.dataset.dive; } } };
   const begin = () => { if (S.on) return; S.on = true; S.near = S.going = false; S.s = S.v = S.t = 0; S.still = null; saveOff = { ...m.view }; m.view.off = m.view.down = 0; body.classList.add('dive'); shut(true); history.pushState({ ...history.state, dive: 1 }, ''); }; // 多记一笔历史：在关卡里按后退是回地图，不是离开网站
   addEventListener('popstate', () => { if (S.on && !history.state?.dive) leave(); });
-  const end = () => { const p = S.p; S.on = S.near = S.going = S.walk = false; S.s = S.v = S.t = S.leaving = 0; S.still = null; body.classList.remove('dive', 'inside'); shut(false); if (saveOff) Object.assign(m.view, saveOff); m.goal.dist = Math.max(m.goal.dist, NEAR); if (home) { Object.assign(m.goal, home); home = null; m.move(quiet.matches ? 60 : 3); } if (p?.mesh) p.mesh.visible = p.show !== false; if (p?.base) p.base.visible = p.show !== false; rest(); push = 0; lean = NEAR; mute = true; clearTimeout(drop); if (S.ready && !m.small) drop = setTimeout(forget, 20000); else forget(); };
+  const end = () => { const p = S.p; m.crisp?.(false); S.on = S.near = S.going = S.walk = false; S.s = S.v = S.t = S.leaving = 0; S.still = null; body.classList.remove('dive', 'inside'); shut(false); if (saveOff) Object.assign(m.view, saveOff); m.goal.dist = Math.max(m.goal.dist, NEAR); if (home) { Object.assign(m.goal, home); home = null; m.move(quiet.matches ? 60 : 3); } if (p?.mesh) p.mesh.visible = p.show !== false; if (p?.base) p.base.visible = p.show !== false; rest(); push = 0; lean = NEAR; mute = true; clearTimeout(drop); if (S.ready && !m.small) drop = setTimeout(forget, 20000); else forget(); };
   // 减少动态效果：不飞，淡出、换地方、再淡入
   const swap = f => { if (cutting) return; cutting = true; veil.classList.add('on'); setTimeout(() => { f(); setTimeout(() => { veil.classList.remove('on'); cutting = false; }, 80); }, 220); };
   // 退出时回到哪里：进去之前地图停着的地方。已经贴得很近的，退远一点，看得见这座地标
@@ -74,7 +76,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     const room = Math.max(0, Math.log(m.goal.dist / NEAR)); if (step < room) return false; if (!coast) push += step - room;
     probe(); if (push >= PUSH) go(p, true); return true; };
   // 离开：从人在的地方升起来，沿来路退回沙盘，再回到进入前的地图位置。还在下载的马上停
-  const leave = () => { if (!S.on || S.leaving || cutting) return; if (history.state?.dive) history.back(); pull = 0; if (!S.going) forget(); if (!S.s) { end(); return; } const away = () => { if (S.walk) { free.p.copy(R.eye); free.q.copy(R.q); free.fov = R.fov; R.stop(); S.bend = .5; S.v = 0; } else S.bend = .7; S.walk = false; }; if (quiet.matches) { swap(() => { away(); end(); }); return; } away(); S.leaving = S.s; S.from = [S.s, S.v]; S.still = null; S.t = 0; };
+  const leave = () => { if (!S.on || S.leaving || cutting) return; wide.tuck(); if (history.state?.dive) history.back(); pull = 0; if (!S.going) forget(); if (!S.s) { end(); return; } const away = () => { if (S.walk) { free.p.copy(R.eye); free.q.copy(R.q); free.fov = R.fov; R.stop(); S.bend = .5; S.v = 0; } else S.bend = .7; S.walk = false; }; if (quiet.matches) { swap(() => { away(); end(); }); return; } away(); S.leaving = S.s; S.from = [S.s, S.v]; S.still = null; S.t = 0; };
   const pts = new Map(); let two = null; const eat = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
   // 触控板松手以后还会自己滚一阵：很密，而且一下比一下小。连着五下不见涨、比刚才最大的小了一成，就当是惯性。普通滚轮每格一样大，不会这样
   let was = 0, top = 0, down = 0, wheelAt = 0; const coasting = e => { const d = Math.abs(e.deltaY), now = e.timeStamp; if (e.deltaMode || now - wheelAt > 60) { was = top = d; down = 0; wheelAt = now; return false; } wheelAt = now; if (d > was * 1.05) { down = 0; top = d; } else down++; was = d; return down >= 5 && d < top * .9; };
@@ -88,7 +90,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => { pts.delete(e.pointerId); two = null; }, { capture: true });
   addEventListener('keydown', e => { if (!S.on || R?.on || e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab' || /^F\d/.test(e.key) || /^(Enter| )$/.test(e.key) && ui.contains(document.activeElement)) return; if (e.key === 'Escape') leave(); eat(e); }, { capture: true });
   // 帧率不够就降一点清晰度
-  const pace = { t: 0, n: 0, slow: 0, scale: 1, age: 0 }, govern = dt => { if (still || (pace.age += dt) < 3) return; pace.t += dt; pace.n++; if (pace.t < 1) return; const ms = pace.t / pace.n * 1000; pace.t = pace.n = 0; if (ms > 24) { if (++pace.slow > 2) { pace.slow = 0; if (pace.scale > .55) pace.scale *= .85; } } else pace.slow = 0; };
+  const pace = { t: 0, n: 0, slow: 0, scale: 1, age: 0 }, govern = dt => { if (still || (pace.age += dt) < 3) return; pace.t += dt; pace.n++; if (pace.t < 1) return; const ms = pace.t / pace.n * 1000; pace.t = pace.n = 0; if (ms > 24) { if (++pace.slow > 1) { pace.slow = 0; pace.scale = Math.max(.5, pace.scale * clamp(Math.sqrt(18 / ms), .7, .88)); } } else pace.slow = 0; };
   // 每帧由地图引擎调用：先摆镜头，再决定画什么。返回 true 表示地图这帧不用画
   const pose = (cam, dt) => { if (!S.on) return; dt = Math.min(dt, .05);
     if (S.still != null) S.s = S.still;
@@ -98,8 +100,8 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
       if (!quiet.matches) { S.v += ((S.reach - S.s) * CREEP - S.v) * (1 - Math.exp(-dt * 3)); S.s = clamp(S.s + S.v * dt, 0, S.reach); if (!still) m.goal.az += dt * .05; }
       if (S.ready) { if (quiet.matches) swap(() => { if (S.on && !S.leaving) { S.going = true; S.s = 1; } }); else { S.going = true; S.from = [S.s, S.v]; S.t = 0; m.goal.az = m.cur.az; } } }
     else if (S.s < 1) { S.t += dt / FLY; const s = S.t >= 1 ? 1 : clamp(glide(S.from[0], S.from[1] * FLY, 1, S.t), 0, 1); S.v = dt ? (s - S.s) / dt : S.v; S.s = s; }
-    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); R.start(solid, land, ...aim(land, look), { wheel: last, mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }); } if (S.leaving && S.t >= 1) { end(); return; } if (!S.s) return;
-    if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.q.copy(R.q); A.fov = R.fov; }
+    if (S.s === 1 && !S.walk) { S.walk = true; pts.clear(); wide.show(); R.start(solid, land, ...aim(land, look), { wheel: last, mid: [L.c[0], 0, L.c[1]], dome: [[L.deep ?? L.low, L.r], [L.top, L.r]], top: L.top, low: L.deep ?? L.low, deep: (L.deep ?? L.low) + 1, drop: 30, lift: 5 }, tales(S.p)); } if (S.leaving && S.t >= 1) { end(); return; } if (!S.s) return;
+    if (S.walk) { R.frame(dt); A.p.copy(R.eye); A.p.y -= R.dip; A.q.copy(R.q); A.fov = R.fov; }
     else { path(S.s, P); const b = smooth(S.leaving ? S.bend : .7, 1, S.s); A.p.copy(P.p).lerp(free.p, b); if (S.leaving && S.bend < .7) A.p.y += 4 * b * (1 - b) * Math.min(10, L.roof ?? 10); A.q.copy(P.q).slerp(free.q, b); A.fov = mix(cam.fov, free.fov, b); }
     cam.position.copy(toMap(A.p)); cam.quaternion.copy(TQ.setFromAxisAngle(UP, turn())).multiply(A.q); if (!S.going) { cam.updateMatrixWorld(); return; }
     const v = lv.cam, h = A.p.distanceTo(look); v.position.copy(A.p); v.quaternion.copy(A.q); v.fov = A.fov; v.aspect = cam.aspect; v.view = cam.view ? { ...cam.view } : null; v.near = S.walk ? .08 : clamp(h * .02, .08, 4); v.far = Math.max(1200, lv.reach * 2.5 + h); v.updateProjectionMatrix();
@@ -117,7 +119,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
     lv.skyShow.value = sky; lv.post.fin.uniforms.alone.value = sky; lv.clipR.value = open >= 1 ? 1e6 : mix(L.R, lv.reach, open * open); lv.clipY.value = open >= 1 ? -1e6 : L.y0 - .03 * L.R - open * lv.reach;
     // 有屋顶的关卡：镜头在屋顶上面时把屋顶掀开，降到里面再盖回去。落地以后永远盖着
     const lid = L.roof && !S.walk ? Math.max(L.low + .3 + L.roof, L.eye[1] + 1.2) : 1e6; lv.clipT.value = A.p.y > lid ? lid : 1e6; lv.fogD.value = smooth(.3, .75, s) * lv.noFogD; lv.fogT.value = smooth(.2, .6, s) * lv.noFogH; lv.mir.on = s > .6;
-    p.mesh.visible = show < .97 && p.show !== false; if (p.base) p.base.visible = show < .97; const full = sky > .999; if (!full) m.gl.render(m.scene, m.cam); else { m.gl.setRenderTarget(null); m.gl.setClearColor(0x05060c, 1); m.gl.clear(); } lv.render(lv.cam, show, dt); return true; };
+    p.mesh.visible = show < .97 && p.show !== false; if (p.base) p.base.visible = show < .97; const full = sky > .999; if (!full) m.gl.render(m.scene, m.cam); else { m.gl.setRenderTarget(null); m.gl.setClearColor(0x05060c, 1); m.gl.clear(); } lv.render(lv.cam, show, dt); if (R?.shot.want) R.shot.took(m.gl.domElement); return true; };
   const api = { S, free, load, zoom, go, leave, pose, draw, path, has: p => !!levels[p?.lm], aimAt, get roam() { return R; }, get spec() { return L; }, get level() { return lv; }, get solid() { return solid; }, get home() { return home; }, pace, jump(s) { begin(); if (!S.near) side(); S.leaving = 0; S.near = S.going = true; S.s = s; S.still = s < 1 ? s : null; if (s < 1) { S.walk = false; R.stop(); } } };
   // 中途改主意没进去：已经下好的留 20 秒就清掉。很久没有一点进展的算失败
   m.frame.push(dt => { if (!S.on && lean < NEAR && pts.size < 2 && performance.now() - last > HOLD) relax(); if (lv && !S.on) { if ((idle += dt) > 20) forget(); } else idle = 0;
