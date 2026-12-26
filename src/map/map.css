@@ -85,7 +85,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ink{touch-ac
 #head .seg{position:fixed;margin:0;right:12px;bottom:calc(var(--foot) + 12px)}#head .seg button{padding:0 12px}
 .maps{position:fixed;left:0;right:0;top:calc(50px + env(safe-area-inset-top));margin:0;width:auto;max-width:none;background:none;flex-wrap:nowrap;gap:0;padding:0 6px;justify-content:space-between}.maps a{font-size:var(--t3);padding:0 6px;min-height:var(--h1);display:grid;align-items:center;white-space:nowrap;color:var(--ink)}
 #compass{width:44px;height:44px;top:calc(6px + env(safe-area-inset-top));right:12px}#compass text{display:none}
-#grain{background:linear-gradient(180deg,var(--bg) 40px,color-mix(in srgb,var(--bg) 70%,transparent) 84px,transparent 140px)!important}
+#grain{--in:env(safe-area-inset-top);background:linear-gradient(180deg,var(--bg) calc(40px + var(--in)),color-mix(in srgb,var(--bg) 70%,transparent) calc(84px + var(--in)),transparent calc(140px + var(--in)))!important}
 #tools{left:12px!important;transform:none;bottom:calc(var(--foot) + 12px)}#tools::before{display:none}#tools .wide{display:none}
 #panel{left:0;right:0;top:auto;bottom:var(--foot);width:auto;height:62vh;height:62dvh;transform:translateY(calc(100% + var(--foot)));border-width:1.5px 0 0!important}#panel .x svg{transform:rotate(-90deg)}#panel header{padding:16px 24px 8px}#panel h2{font-size:var(--t9)}.panelled :is(#tools,#follow),.panelled #head .seg{visibility:hidden}
 .eras{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.eras button{flex:none;padding:0 12px}#panel .tools{flex-wrap:wrap}#panel .tools select{width:150px}#panel .tools label,.sw{min-height:44px}input[type=checkbox]{width:20px;height:20px}.folk button,.hit{min-height:44px}details summary{min-height:44px}

@@ -11,6 +11,8 @@
 body:not(.walking) .fh-map.fh-tap .fh-mini{display:none}
 /* 手机横着：卡片和面板占满上下，让它们先；没在走路线时和页名一行，小按钮在指北针下面 */
 @media(max-height:560px){:is(.panelled,.open) .fh-map :is(.fh-bar,.fh-mini){visibility:hidden}body:not(.walking) .fh-map{top:calc(12px + env(safe-area-inset-top))}body:not(.walking) .fh-map .fh-mini{margin-top:72px}.fh{top:calc(56px + env(safe-area-inset-top));left:calc(var(--rail) + 12px)}.fh-steps{max-height:calc(100dvh - 72px);width:min(560px,100%);padding:12px 16px}.fh-steps ol{gap:8px}.fh-steps h2{margin-bottom:8px}}
+/* 平板：小按钮在指北针下面 */
+@media(min-width:601px) and (min-height:561px){.fh-map .fh-mini{margin-top:28px}}
 /* 关卡：画面是主角，用和关卡里别的提示一样的深底 */
 .fh-level{position:absolute;color:#fff}.fh-level .fh-bar{background:rgb(8 10 18/.66);border:0}.fh-level .fh-bar>svg{color:var(--glow)}.fh-level .fh-go{background:none;color:var(--glow)}.fh-level .fh-steps{color:var(--s-ink)}
 @media(orientation:portrait){.fh-level{top:calc(70px + env(safe-area-inset-top))}}@media(orientation:landscape){.fh-level{top:calc(12px + env(safe-area-inset-top));left:12px}}
