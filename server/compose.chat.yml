@@ -1,0 +1,21 @@
+# 聊天室。单独一个项目，和收模型的、计票的互不影响。直接用 node 的镜像，第一次开的时候在数据文件夹里下载 Ergo，对过校验值才用。
+# 只听本机的 8791，外面从反向代理进来（nginx.chat.conf）。管理员程序连的口在容器里面，外面连不到。用 node server/deploy-chat.mjs 管。
+name: pgr-map-chat
+services:
+  chat:
+    image: node:24-bookworm-slim
+    command: node server/chat/room.mjs --port=8791 --host=0.0.0.0 --state=/state --origins=https://gray-raven-fan-club.github.io,https://pgr.050818.xyz
+    working_dir: /app
+    user: "1001:1001"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 100
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+    ports: ["127.0.0.1:8791:8791"]
+    volumes: ["../:/app:ro", "../../../state:/state"]
+    tmpfs: ["/tmp:size=16m"]
+    mem_limit: 256m
+    cpus: 0.5

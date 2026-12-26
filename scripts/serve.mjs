@@ -1,13 +1,14 @@
 // node scripts/serve.mjs [--port=4173] [--local] [--votes=4299]   本机预览，只监听 127.0.0.1；改了 src 或 public 会自动重做，刷新页面就能看到。
-// --chat=端口 接上本机的聊天室（server/chat/room.mjs），网页从同源的 /map-chat 连它。
+// --chat=端口 接上本机的聊天室（server/chat/room.mjs），网页从同源的 /map-chat 连它。写网址（https://pgr.050818.xyz/map-chat）就接上服务器上那个，说的话别人真能看到。
 // --votes=端口 接上本机的计票程序（server/votes.mjs），网页从同源的 /map-marks 访问它。一条命令全开好用 scripts/play.mjs。
 import fs from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { make } from './build.mjs';
 
-const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), votes = +arg('votes', 0), chat = +arg('chat', 0), here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
+const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), votes = +arg('votes', 0), chat = arg('chat', '0') === '0' ? '' : arg('chat'), room = /^https:/.test(chat) ? new URL(chat) : null, here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
 const types = { '.md': 'text/markdown; charset=utf-8', '.ps1': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local, here, votes: votes ? '/map-marks' : '', chat: chat ? '/map-chat' : '' })).catch(e => console.error('没做成：', e.message)); await redo();
 for (const d of ['src', 'public', 'docs/英文译名.md']) fs.watch(path.join(root, d), { recursive: !d.endsWith('.md') }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });
@@ -24,7 +25,8 @@ http.createServer(async (req, res) => { if (votes && req.url.startsWith('/map-ma
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).on('error', () => res.destroy()).pipe(res); // 正好赶上重做，文件被换掉了
 }).on('upgrade', (req, sock, head) => { // 聊天的长连接。和投票一样，给每个浏览器一个假的来源地址，好在一台电脑上试多个人
   sock.on('error', () => {}); if (!chat || !/^\/map-chat\/?$/.test(req.url)) return sock.destroy(); const me = /(?:^|; *)preview-net=(\d+\.\d+\.\d+)/.exec(req.headers.cookie || '')?.[1] || [...crypto.randomBytes(3)].join('.');
-  const up = http.request({ host: '127.0.0.1', port: chat, path: '/', headers: { ...req.headers, 'x-forwarded-for': '10.' + me } }).on('error', () => sock.destroy()).on('response', () => sock.destroy()).on('upgrade', (r, s, first) => { s.on('error', () => sock.destroy()); s.on('close', () => sock.destroy()); sock.on('close', () => s.destroy()); const lines = ['HTTP/1.1 101 Switching Protocols']; for (let i = 0; i < r.rawHeaders.length; i += 2) lines.push(r.rawHeaders[i] + ': ' + r.rawHeaders[i + 1]); sock.write(lines.join('\r\n') + '\r\n\r\n'); if (first.length) sock.write(first); if (head.length) s.write(head); s.pipe(sock); sock.pipe(s); }); up.end();
+  const h = { ...req.headers }; if (room) { delete h.cookie; h.host = room.host; if (req.headers.origin && new URL(req.headers.origin).host === req.headers.host) h.origin = 'https://gray-raven-fan-club.github.io'; } else h['x-forwarded-for'] = '10.' + me; // 接服务器上的就用自己真的来源地址
+  const up = (room ? https : http).request(room ? { host: room.hostname, port: room.port || 443, path: room.pathname, headers: h } : { host: '127.0.0.1', port: +chat, path: '/', headers: h }).on('error', () => sock.destroy()).on('response', () => sock.destroy()).on('upgrade', (r, s, first) => { s.on('error', () => sock.destroy()); s.on('close', () => sock.destroy()); sock.on('close', () => s.destroy()); const lines = ['HTTP/1.1 101 Switching Protocols']; for (let i = 0; i < r.rawHeaders.length; i += 2) lines.push(r.rawHeaders[i] + ': ' + r.rawHeaders[i + 1]); sock.write(lines.join('\r\n') + '\r\n\r\n'); if (first.length) sock.write(first); if (head.length) s.write(head); s.pipe(sock); sock.pipe(s); }); up.end();
 }).listen(port, '127.0.0.1', function () { console.log(`http://127.0.0.1:${port}${base}`); rest(this); });
 // 没人用就自己关：连着 4 小时没有人打开、也没有页面还连着，就退出。--idle=小时 改时长，--idle=0 一直开着。
 // 按分钟数着走，不看钟：电脑睡眠的时间不算，不会一醒来就关
