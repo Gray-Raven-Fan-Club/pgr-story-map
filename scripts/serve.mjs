@@ -1,14 +1,20 @@
-// node scripts/serve.mjs [--port=4173] [--local]   本机预览，只监听 127.0.0.1；改了 src 或 public 会自动重做，刷新页面就能看到。
+// node scripts/serve.mjs [--port=4173] [--local] [--votes=4299]   本机预览，只监听 127.0.0.1；改了 src 或 public 会自动重做，刷新页面就能看到。
+// --votes=端口 接上本机的计票程序（server/votes.mjs），网页从同源的 /map-marks 访问它。一条命令全开好用 scripts/play.mjs。
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { make } from './build.mjs';
 
-const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
+const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), votes = +arg('votes', 0), here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
 const types = { '.md': 'text/markdown; charset=utf-8', '.ps1': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local, here })).catch(e => console.error('没做成：', e.message)); await redo();
+let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local, here, votes: votes ? '/map-marks' : '' })).catch(e => console.error('没做成：', e.message)); await redo();
 for (const d of ['src', 'public', 'docs/英文译名.md']) fs.watch(path.join(root, d), { recursive: !d.endsWith('.md') }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });
-http.createServer(async (req, res) => { await busy; let name; try { name = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
+// 转给计票程序。只在本机预览里：一家人、一台电脑上开的几个浏览器都算同一个网络，票会被限住，试不出多人，所以给每个浏览器发一个 cookie，当成一个假的网络地址。正式的网站上绝不能这样做
+const SITE = process.env.SITE || 'http://preview.test'; function relay(req, res) { let me = /(?:^|; *)preview-net=(\d+\.\d+\.\d+)/.exec(req.headers.cookie || '')?.[1], set = {}; if (!me) { me = [...crypto.randomBytes(3)].join('.'); set = { 'set-cookie': `preview-net=${me}; Path=/; Max-Age=2592000; SameSite=Lax` }; } const same = !req.headers.origin || new URL(req.headers.origin).host === (req.headers['x-forwarded-host'] || req.headers.host);
+  const up = http.request({ host: '127.0.0.1', port: votes, method: req.method, path: req.url.slice('/map-marks'.length) || '/', headers: { 'content-type': req.headers['content-type'] || 'text/plain', ...req.headers['content-length'] && { 'content-length': req.headers['content-length'] }, origin: same ? SITE : req.headers.origin, 'cf-connecting-ip': '10.' + me } }, r => { res.writeHead(r.statusCode, { ...r.headers, ...set }); res.flushHeaders(); r.on('error', () => res.destroy()); r.pipe(res); });
+  up.on('error', () => { if (res.headersSent) return res.destroy(); res.writeHead(502, { 'content-type': 'application/json' }); res.end('{"error":"计票程序没开"}'); }); res.on('close', () => up.destroy()); req.pipe(up); }
+http.createServer(async (req, res) => { if (votes && req.url.startsWith('/map-marks/')) return relay(req, res); await busy; let name; try { name = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (!name.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); }
   const top = name.startsWith(base + 'level/') && !name.endsWith('.js') ? path.join(root, 'level') : out; /* 关卡数据太大，不复制，直接从克隆读 */ let file = path.resolve(top === out ? out : root, name.slice(base.length)); if (file !== out && !file.startsWith(top + path.sep)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) { if (!name.endsWith('/')) { res.writeHead(302, { Location: encodeURI(name) + '/' }); return res.end(); } file = path.join(file, 'index.html'); }
