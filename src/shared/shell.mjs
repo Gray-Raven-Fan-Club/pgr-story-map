@@ -50,7 +50,9 @@ export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrP
 // 全屏时请浏览器把 Esc 交给网页（只有 Edge、Chrome 一类支持），先后就由网页定：先松开鼠标，再回地图，再关卡片和面板，都没有了才退出全屏。不支持的浏览器按一下 Esc 会先退出全屏并松开鼠标。
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
 export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
-  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await navigator.keyboard?.lock?.(['Escape']); } } catch { if (!full.on) say('这个浏览器没让全屏'); } } };
+  // 真的进去了才算。有的浏览器请求了不报错也不进去，等一秒半还没有就当没成
+  async enter() { try { await ask.call(root); for (let i = 0; i < 15 && !full.on; i++) await new Promise(f => setTimeout(f, 100)); if (full.on) navigator.keyboard?.lock?.(['Escape'])?.catch(() => {}); } catch { /* 没让 */ } return full.on; },
+  async toggle() { if (full.on) await Promise.resolve(quit.call(document)).catch(() => {}); else if (!await full.enter()) full.fail ? full.fail() : say('这个浏览器没让全屏'); } };
 export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = tr(full.on ? '退出全屏' : '全屏'); b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
 
 // 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
