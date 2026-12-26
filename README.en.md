@@ -16,9 +16,9 @@
 
 <div align="center">
 
-| 330+ | 200+ | 46 | 139 | 5 |
-| :---: | :---: | :---: | :---: | :---: |
-| 3D landmark models | you can walk into | chapters of routes | characters | languages |
+| 337 | 121 | 207 | 46 | 139 | 5 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 3D landmark models | built by players | you can walk into | chapters of routes | characters | languages |
 
 Nothing to install and no account needed. Works in desktop and phone browsers.
 
@@ -26,7 +26,7 @@ Nothing to install and no account needed. Works in desktop and phone browsers.
 
 ## Places from the story, standing on the map
 
-Click one to read about it and why it was placed there. Most models are cut from the game's stages, and some were built by players.
+Click one to read about it and why it was placed there. 216 of the models are cut from the game's stages, and 121 were built by players.
 
 <table>
 <tr>
@@ -91,7 +91,7 @@ Open it at the bottom right and start talking. No account, and any name you like
 <td width="56%"><img src="docs/img/readme/model.webp" alt="Rainbow Bridge Base, built by a player, with the author's name on its card"></td>
 <td>
 
-Players have built places the game never shows. Build one yourself, or improve one that's already there.
+Players have built **121** places that have no stage in the game. Build one yourself, or improve one that's already there.
 
 1. Click a landmark on the map
 2. Choose "Upload a model" on its card and pick a `.glb`
