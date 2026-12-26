@@ -43,8 +43,12 @@ export class Body {
   #cross(a, b) { const d = this.t.copy(b).sub(a), l = d.length(); return l > 1e-6 && !!this.solid.hit(a, d.divideScalar(l), l); }
   // 落脚：小落差直接踩下去，大落差掉下去。往上跳的时候不落脚，碰到头就停
   #drop(dt) { const f = this.feet, v = this.v, g = this.floor(f, STEP, this.spec.drop + 200);
-    if (this.air && v.y > 0) { if (dt) { let up = v.y * dt - PULL * dt * dt / 2; this.a.set(f.x, f.y + EYE, f.z); const h = this.solid.hit(this.a, UP, Math.max(0, up) + .15); if (h) { up = Math.max(0, h.distance - .15); v.y = 0; } f.y += up; v.y -= PULL * dt; } if (g !== null && f.y < g) f.y = g; return; }
-    if (g === null) return; const h = f.y - g; if (h < STEP && !(this.air && h > .02)) this.#land(g); else if (dt) { this.air = true; v.y = Math.max(-FAST, v.y - FALL * dt); f.y = Math.max(g, f.y + v.y * dt); if (f.y <= g + 1e-4) this.#land(g); } }
+    if (this.air && v.y > 0) { if (dt) { const top = Math.max(f.y + EYE, this.eye.y), to = Math.max(f.y + v.y * dt - PULL * dt * dt / 2, g ?? -1e9), h = this.solid.hit(this.a.set(f.x, top, f.z), UP, to - f.y + .15); v.y -= PULL * dt; if (h) v.y = 0; f.y = h ? Math.min(to, f.y + Math.max(0, h.distance - .15)) : to; } return; }
+    if (g === null) return; const h = f.y - g; if (h < STEP && !(this.air && h > .02)) { this.#land(g); return; } if (!dt) return;
+    this.air = true; v.y = Math.max(-FAST, v.y - FALL * dt); let y = Math.max(g, f.y + v.y * dt); const s = this.solid.hit(this.a.set(f.x, f.y + EYE, f.z), DOWN, f.y + EYE - y);
+    // 半空碰到很陡的坡：站不住，顺着坡往外滑；夹在里面滑不动，就改成飞，免得困住
+    if (s && s.point.y > g + .02 && Math.abs(s.face.normal.y) <= SLOPE) { const n = s.face.normal, k = Math.sign(n.y) || 1, l = Math.hypot(n.x, n.z) || 1, d = Math.min(.3, 5 * dt); y = Math.min(f.y, Math.max(y, s.point.y)); v.y = Math.max(v.y, -4); if (this.#try(n.x * k / l * d, n.z * k / l * d)) this.jam = 0; else if ((this.jam = (this.jam || 0) + dt) > .5) { this.jam = 0; this.soar(true); return; } }
+    f.y = y; if (f.y <= g + 1e-4) this.#land(g); }
   #land(g) { this.feet.y = g; this.air = this.hopped = false; this.v.y = 0; }
   // 眼睛的高度跟着脚走，上下台阶时抹平。off：起跳那一刻还没抹平的那一点，在空中接着抹，不会一下跳过去
   #settle(dt) { const y = this.feet.y + EYE; if (this.air) { this.off *= Math.exp(-dt * 13); this.eye.y = y + this.off; return; } this.eye.y = clamp(this.eye.y + (y - this.eye.y) * (1 - Math.exp(-dt * 13)), y - .75, y + .9); this.off = this.eye.y - y; }
