@@ -628,7 +628,7 @@
 "同一个网络投这一处的人太多，你这一票先不计": "Too many votes for this place from the same network, so yours isn't counted",
 "现在连不上，先记在这里，连上以后自动补": "Can't connect right now. Saved here and sent once you're back online",
 "这里是大家标的位置": "This spot was marked by players",
-"（大家标的，{0} 票）": " (marked by players, votes: {0})",
+" · {0} 票": " · votes: {0}",
 "还有 {0} 个地方": "{0} more places",
 "{0} 个位置，{1} 票": "Spots: {0} · Votes: {1}",
 "投出去了，大家都能看到": "Vote sent. Everyone can see it",

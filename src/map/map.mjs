@@ -62,7 +62,7 @@ const hash = h => { if (undo != null) { undo = h; return; } const st = history.s
 let opener = null; const inCard = () => card.contains(document.activeElement);
 const closeCard = () => { if (!picked) return; if (inCard() && input.keys) opener?.focus({ preventScroll: true }); opener = null; picked = nowEvent = null; room = 0; panel.mark(null); card.classList.remove('in'); document.body.classList.remove('open'); setTimeout(() => { if (!picked) card.hidden = true; }, 350); hash(route.hash); shift(false); }, shut = () => { closeCard(); forget(); };
 // 飞过去：转向不变，太平就抬到 42 度，已经更斜的不动；大片的地区和海离远一点。角度、快慢和“地区更远”照原站量出来的。
-const flyTo = p => { room = card.offsetHeight || 1; shift(false); m.go({ x: p.x, z: p.z, dist: p.lm ? Math.max(150, p.r * 8) : /region|sea/.test(p.kind) ? 620 : 260, pol: Math.max(m.goal.pol, .733) }); };
+const flyTo = p => { p = pins?.now(p) || p; room = card.offsetHeight || 1; shift(false); m.go({ x: p.x, z: p.z, dist: p.lm ? Math.max(150, p.r * 8) : /region|sea/.test(p.kind) ? 620 : 260, pol: Math.max(m.goal.pol, .733) }); };
 function scene(p) { const a = art.items[p.id]; if (!a || p.lm) return ''; const b = el('div', 'pic'); b.style.backgroundPosition = `${a.art % art.cols / (art.cols - 1) * 100}% ${Math.floor(a.art / art.cols) / (art.rows - 1) * 100}%`; b.style.backgroundSize = `${art.cols * 100}% ${art.rows * 100}%`; return b; }
 // 手机卡片的分区按钮排成一行横着滑，每次重做都会回到开头：把选中的挪到中间。只动这一行，排得下的时候不会动
 const showPicked = () => { const on = card.querySelector('.views [aria-pressed=true]'), row = on?.parentElement; if (row) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; };
