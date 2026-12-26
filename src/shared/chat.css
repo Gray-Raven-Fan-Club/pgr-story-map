@@ -1,0 +1,22 @@
+/* 右下角的聊天，配 chat.mjs 和 chat-box.mjs。颜色和尺寸用 shell.css 的变量；每一页放在哪里都写在这里。 */
+#chat{--right:22px;--low:22px;position:fixed;right:var(--right);bottom:var(--low);z-index:4;transition:right .35s ease;pointer-events:none}#chat>*{pointer-events:auto}#chat.on{z-index:6}
+.chat-open{position:relative;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;font-size:var(--i4);background:var(--s-bg);color:var(--s-ink);border:var(--edge)}.chat-open:hover,.on>.chat-open{background:var(--sel);color:var(--sel-ink)}
+.chat-open .dot{position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--north);box-shadow:0 0 0 2px var(--s-bg)}
+.chat-box{position:absolute;right:0;bottom:54px;width:320px;height:min(460px,calc(100dvh - 54px - 2*var(--low)));display:none;flex-direction:column;animation:rise .25s var(--ease)}.on>.chat-box{display:flex}
+.chat-box header{display:flex;align-items:baseline;gap:10px;padding:12px 48px 10px 16px;border-bottom:1px solid var(--s-line);flex:none}.chat-box h2{font:400 var(--t6)/1.3 "PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}.chat-box header small{font-size:var(--t2);color:var(--s-soft)}.chat-box .x{right:2px;top:2px}
+.chat-box .msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;scrollbar-width:thin;scrollbar-color:var(--s-line) transparent}.chat-box .msgs:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.chat-box :is(.hint,time){display:block;text-align:center;font-size:var(--t1);line-height:1.5;color:var(--s-soft)}.chat-box time{margin-top:12px;font-variant-numeric:tabular-nums}
+.msg{display:grid;grid-template-columns:auto auto auto 1fr;justify-items:start;align-items:center;margin-top:10px;max-width:88%}.msg.same{margin-top:4px}.msg.same b{display:none}.msg b{grid-column:1/-1;font-weight:400;font-size:var(--t1);color:var(--s-soft);margin-bottom:2px}.msg.boss b{color:var(--s-acc)}
+.chat-box .msg p{padding:6px 10px;background:var(--s-hover);font-size:var(--t4);line-height:1.45;overflow-wrap:anywhere;word-break:normal;min-width:0;-webkit-user-select:text;user-select:text}
+.msg.mine{margin-left:auto;width:fit-content}.msg.mine b{display:none}.msg.mine p{background:var(--sel);color:var(--sel-ink)}.msg .act{width:30px;height:34px;display:grid;place-items:center;font-size:var(--i1);color:var(--s-soft)}.msg .act:hover{color:var(--s-ink)}
+.chat-box .state{flex:none;padding:8px 16px;font-size:var(--t2);background:var(--s-hover)}
+.chat-box .me{flex:none;padding:0 16px;border-top:1px solid var(--s-line)}.chat-box .who{display:block;width:100%;min-height:var(--h1);text-align:left;font-size:var(--t2);color:var(--s-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-box .who:hover{color:var(--s-ink)}
+.chat-box form{flex:none;display:flex;gap:8px;padding:0 12px 12px}.chat-box .naming{padding:12px 12px 0}.chat-box form input{flex:1;min-width:0;height:var(--h2);padding:0 10px;background:var(--s-field);border:var(--edge);color:var(--s-ink)}.chat-box form button{flex:none;min-width:var(--h2);height:var(--h2);display:grid;place-items:center;padding:0 10px;background:var(--main);color:var(--main-ink);font-size:var(--t3)}.chat-box .send{font-size:var(--i3)}
+/* 电脑和平板：右边开着卡片时，让到卡片左边；关系图右下角有小地图，也让开 */
+@media(min-width:900px) and (min-height:561px){.open #chat{--right:384px}#chat[data-page=kin]{--right:284px}}
+/* 手机横着拿 */
+@media(max-height:560px){#chat{--right:calc(14px + env(safe-area-inset-right));--low:calc(12px + env(safe-area-inset-bottom))}.chat-box{right:54px;bottom:0;height:calc(100dvh - 24px)}:is(.open,.walking,.placing) #chat:not(.on){display:none}}
+/* 手机竖着拿：按钮在底栏上面靠右，地图页再让开“立体、平面”；打开是从底下升起的半屏。底下有卡片、面板、路线时先收起按钮 */
+@media(max-width:600px) and (orientation:portrait){#chat{--right:12px;--low:calc(var(--foot) + 12px)}#chat:is([data-page=map],[data-page=time]){--low:calc(var(--foot) + 68px)}:is(.open,.panelled,.walking,.following,.placing) #chat:not(.on){display:none}
+#chat.on{right:0;left:0;bottom:var(--foot)}#chat.on .chat-open{display:none}.chat-box{position:static;width:auto;height:62dvh;border-width:1.5px 0 0!important}.chat-box form input{font-size:16px}#chat.on.keys{bottom:var(--keys);z-index:8}.keys .chat-box{height:min(62dvh,calc(var(--room) - 60px))}}
+@media(max-height:560px){.chat-box form input{font-size:16px}#chat.on.keys .chat-box{height:calc(var(--room) - 16px);bottom:calc(var(--keys) - 8px)}}

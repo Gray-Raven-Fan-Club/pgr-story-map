@@ -1,0 +1,52 @@
+# 聊天室的服务端 Ergo（https://ergo.chat，MIT）的设置。全部可选项见它自带的 default.yaml。
+# {{…}} 由 server/chat/room.mjs 第一次开的时候填好，存到数据文件夹里。
+network: { name: PGRMap }
+server:
+  name: chat.map
+  listeners:
+    "{{WEB}}": { websocket: true }   # 网页从这里连，经过网站的反向代理
+    "{{INNER}}": {}                  # 管理员程序从这里连，不对外
+  websockets: { allowed-origins: [{{ORIGINS}}] }
+  casemapping: precis                # 名字可以用中文，长得像的算同一个
+  enforce-utf8: true
+  lookup-hostnames: false
+  check-ident: false
+  coerce-ident: "~web"
+  idle-timeouts: { registration: 30s, ping: 1m30s, disconnect: 2m30s }
+  proxy-allowed-from: [{{PROXIES}}]  # 只信反向代理写的来源地址
+  max-sendq: 96k
+  compatibility: { force-trailing: true, allow-truncation: false }
+  # 手机网络很多人共用一个地址，不能卡得太紧
+  ip-limits: { count: true, max-concurrent-connections: 24, throttle: true, window: 10m, max-connections-per-window: 90, cidr-len-ipv4: 32, cidr-len-ipv6: 64, exempted: [localhost] }
+  ip-cloaking: { enabled: true, enabled-for-always-on: true, netname: map, cidr-len-ipv4: 32, cidr-len-ipv6: 64, num-bits: 64 }  # 别人看不到真的来源地址
+  suppress-lusers: true
+accounts:
+  authentication-enabled: true
+  registration: { enabled: false, bcrypt-cost: 8 }   # 不用注册，也不给注册
+  login-throttling: { enabled: true, duration: 1m, max-attempts: 3 }
+  nick-reservation: { enabled: true, additional-nick-limit: 0, method: strict, guest-nickname-format: "访客*", force-nick-equals-account: true }  # “管理员”这个名字别人用不了
+  multiclient: { enabled: true, allowed-by-default: true, always-on: disabled, auto-away: disabled }
+channels:
+  default-modes: +ntCu               # u：不广播谁进来、谁走了，人多也不吵
+  max-channels-per-client: 2
+  operator-only-creation: true       # 只有一个聊天室，别人开不了新的
+  registration: { enabled: true, operator-only: true }
+oper-classes:
+  boss: { title: 管理员, capabilities: [kill, ban, nofakelag, sajoin, samode, accreg, chanreg, history, defcon, rehash] }
+opers:
+  keeper: { class: boss, hidden: true, password: "{{KEEPER}}" }  # 程序用
+  admin: { class: boss, hidden: true, password: "{{ADMIN}}" }    # 人用，在聊天框里登录
+logging: [{ method: stderr, type: "* -userinput -useroutput -connect-ip", level: warn }]
+lock-file: ircd.lock
+datastore: { path: ircd.db, autoupgrade: true, sqlite: { enabled: true, database-path: history.db, busy-timeout: 5s, max-conns: 1 } }
+languages: { enabled: false }
+limits: { nicklen: 40, identlen: 20, realnamelen: 40, channellen: 32, awaylen: 60, kicklen: 200, topiclen: 200, monitor-entries: 10, whowas-entries: 10, chan-list-modes: 200, registration-messages: 100, multiline: { max-bytes: 0, max-lines: 0 } }
+fakelag: { enabled: true, window: 10s, burst-limit: 12, messages-per-window: 4, cooldown: 10s, command-budgets: { CHATHISTORY: 8 } }  # 说得太快就排队
+history:
+  enabled: true
+  channel-length: 512
+  client-length: 8
+  chathistory-maxmessages: 100
+  restrictions: { expire-time: 30d, query-cutoff: none }   # 记录留 30 天
+  persistent: { enabled: true, unregistered-channels: false, registered-channels: mandatory, direct-messages: disabled }
+  retention: { allow-individual-delete: true }             # 管理员能删一句
