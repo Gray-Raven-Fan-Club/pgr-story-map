@@ -169,12 +169,12 @@ The code written for this project is under the [MIT License](LICENSE). That does
 
 <!-- 网址要和 README.md 末尾那一段一起改 -->
 
-[site-en]: https://gray-raven-fan-club.github.io/pgr-atlas/en/
-[site-ja]: https://gray-raven-fan-club.github.io/pgr-atlas/ja/
-[site-ko]: https://gray-raven-fan-club.github.io/pgr-atlas/ko/
-[site-tw]: https://gray-raven-fan-club.github.io/pgr-atlas/tw/
-[go-walk]: https://gray-raven-fan-club.github.io/pgr-atlas/en/map/#in-kowloon
-[go-follow]: https://gray-raven-fan-club.github.io/pgr-atlas/en/map/#follow-shengge-1
+[site-en]: https://atlas.050818.xyz/en/
+[site-ja]: https://atlas.050818.xyz/ja/
+[site-ko]: https://atlas.050818.xyz/ko/
+[site-tw]: https://atlas.050818.xyz/tw/
+[go-walk]: https://atlas.050818.xyz/en/map/#in-kowloon
+[go-follow]: https://atlas.050818.xyz/en/map/#follow-shengge-1
 [issues-new]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose
 [commits]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/commits/main
 [check]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/actions/workflows/check.yml

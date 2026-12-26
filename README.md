@@ -204,15 +204,15 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 - 字体：[Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) 和 [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch)，都是 SIL OFL 1.1。
 - 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标大部分切自游戏关卡，另一部分是玩家自己建的（卡片上有注明，见[地标来源](docs/地标来源.md)）。切自游戏的地标模型和贴图、走进关卡用的整关模型、贴图和着色器、人物头像、章节封面、剧情画面和引用的台词都取自游戏，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音和游戏自带的字体，也请不要提交这些内容。
 
-<!-- 网站和仓库的网址都在下面这一段，上面不直接写。换域名时把 https://gray-raven-fan-club.github.io/pgr-atlas/ 整段替换掉就行。 -->
+<!-- 网站和仓库的网址都在下面这一段，上面不直接写。换域名时把 https://atlas.050818.xyz/ 整段替换掉就行。 -->
 
-[site]: https://gray-raven-fan-club.github.io/pgr-atlas/
-[site-en]: https://gray-raven-fan-club.github.io/pgr-atlas/en/
-[site-ja]: https://gray-raven-fan-club.github.io/pgr-atlas/ja/
-[site-ko]: https://gray-raven-fan-club.github.io/pgr-atlas/ko/
-[site-tw]: https://gray-raven-fan-club.github.io/pgr-atlas/tw/
-[go-walk]: https://gray-raven-fan-club.github.io/pgr-atlas/map/#in-kowloon
-[go-follow]: https://gray-raven-fan-club.github.io/pgr-atlas/map/#follow-shengge-1
+[site]: https://atlas.050818.xyz/
+[site-en]: https://atlas.050818.xyz/en/
+[site-ja]: https://atlas.050818.xyz/ja/
+[site-ko]: https://atlas.050818.xyz/ko/
+[site-tw]: https://atlas.050818.xyz/tw/
+[go-walk]: https://atlas.050818.xyz/map/#in-kowloon
+[go-follow]: https://atlas.050818.xyz/map/#follow-shengge-1
 [issues-new]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose
 [kit]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/releases/tag/models-20261223
 [kit-cn]: https://pan.quark.cn/s/d4e688324bd0
