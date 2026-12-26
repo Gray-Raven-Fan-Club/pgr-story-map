@@ -41,7 +41,7 @@ export function trail(m, faces) {
   const trace = (x, qs) => { x.beginPath(); let pen = false; for (const q of qs) { if (q) pen ? x.lineTo(...q) : x.moveTo(...q); pen = !!q; } x.stroke(); };
   const spot = s => { const p = placed(s); if (p) { const [x, y, z] = m.project(p.x, high(p), p.z); return { x, y, ok: z < 1, p }; } const tile = walk && m.tile?.(s); if (tile) return { ...tile, key: keyOf(s), ok: true, chip: true }; const b = chips.get(keyOf(s))?.box; return b ? { x: diagram ? b.x + b.width / 2 : box.offsetLeft, y: b.y + b.height / 2, ok: true, chip: true } : null; };
   const api = {
-    get diagram() { return diagram && groups.length > 0; }, get on() { return groups.length > 0; }, get done() { return T >= stages; }, has: id => groups.some(g => g.stops.some(s => s.id === id)), set hot(v) { hot = v; }, placed, bend, keyOf, get walking() { return walk; },
+    get diagram() { return diagram && groups.length > 0; }, get on() { return groups.length > 0; }, get done() { return T >= stages; }, has: id => groups.some(g => g.stops.some(s => s.id === id)), set hot(v) { hot = v; }, placed, bend, lane, keyOf, get walking() { return walk; },
     boxes: [], /* 头像占着的地方，地名让开 */ get spots() { return ids; }, /* 路线到过的地方，地名先放 */ pose(only, t, now, a) { walk = { only, t, now, a }; },
     lay: spread, clear() { groups = []; chips.clear(); ids = new Set(); bends.clear(); ties.clear(); api.boxes = []; box.hidden = true; box.replaceChildren(); heads.replaceChildren(); document.body.classList.remove('diagram', 'aside'); },
     // list：[{who, chars, stops:[{id,name}]}]
