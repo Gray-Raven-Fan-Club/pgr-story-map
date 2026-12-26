@@ -1,0 +1,17 @@
+/* 手机上怎么全屏，配 fullhint.mjs。尺寸和颜色用 shell.css 的变量；位置在这里改，不写进 map.css。 */
+.fh{position:fixed;z-index:3;inset:calc(100px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) auto calc(12px + env(safe-area-inset-left));display:flex;justify-content:center;pointer-events:none;color:var(--s-ink);font-size:var(--t3);text-align:left}
+.fh [hidden]{display:none!important}.walking .fh{z-index:8}.fh:has(.fh-steps:not([hidden])){z-index:9}
+.fh-bar,.fh-mini,.fh-steps{pointer-events:auto;animation:fh-in .3s var(--ease) both}@keyframes fh-in{from{opacity:0;transform:translateY(-6px)}}
+.fh-bar{display:flex;align-items:center;height:44px;padding-left:12px;max-width:100%;background:var(--s-bg);border:var(--edge)}.fh-bar>svg{flex:none;font-size:var(--i2);color:var(--s-acc);margin-right:8px}.fh-bar span{min-width:0;line-height:1.25}
+.fh-go{align-self:stretch;flex:none;margin-left:12px;padding:0 16px;background:var(--main);color:var(--main-ink);white-space:nowrap}.fh-x{align-self:stretch;flex:none;width:44px;display:grid;place-items:center;font-size:var(--i1)}
+.fh-mini{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;font-size:var(--i3);background:var(--s-bg);border:var(--edge)}
+.fh-steps{position:relative;width:min(420px,100%);max-height:calc(100dvh - 180px);overflow-y:auto;padding:16px 20px}.fh-steps h2{font:400 var(--t6)/1.3 "PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;margin-bottom:12px}
+.fh-steps ol{list-style:none;padding:0;display:grid;gap:12px;counter-reset:n}.fh-steps li{display:grid;grid-template-columns:10px 40px 1fr;align-items:center;gap:12px;font-size:var(--t4);line-height:1.45;counter-increment:n}.fh-steps li::before{content:counter(n);color:var(--s-soft)}.fh-steps li svg{width:40px;height:40px;padding:8px;color:var(--s-acc);background:var(--s-hover)}.fh-steps p{margin-top:12px;font-size:var(--t2);color:var(--s-soft)}
+/* 地图工具条上已经有全屏按钮的，那条在的时候不另放小按钮；沿路线走时工具条不在，才放 */
+body:not(.walking) .fh-map.fh-tap .fh-mini{display:none}
+/* 手机横着：卡片和面板占满上下，让它们先；没在走路线时和页名一行，小按钮在指北针下面 */
+@media(max-height:560px){:is(.panelled,.open) .fh-map :is(.fh-bar,.fh-mini){visibility:hidden}body:not(.walking) .fh-map{top:calc(12px + env(safe-area-inset-top))}body:not(.walking) .fh-map .fh-mini{margin-top:72px}.fh{top:calc(56px + env(safe-area-inset-top));left:calc(var(--rail) + 12px)}.fh-steps{max-height:calc(100dvh - 72px);width:min(560px,100%);padding:12px 16px}.fh-steps ol{gap:8px}.fh-steps h2{margin-bottom:8px}}
+/* 关卡：画面是主角，用和关卡里别的提示一样的深底 */
+.fh-level{position:absolute;color:#fff}.fh-level .fh-bar{background:rgb(8 10 18/.66);border:0}.fh-level .fh-bar>svg{color:var(--glow)}.fh-level .fh-go{background:none;color:var(--glow)}.fh-level .fh-steps{color:var(--s-ink)}
+@media(orientation:portrait){.fh-level{top:calc(70px + env(safe-area-inset-top))}}@media(orientation:landscape){.fh-level{top:calc(12px + env(safe-area-inset-top));left:12px}}
+.fh-point{outline:2px solid var(--glow);outline-offset:-2px}
