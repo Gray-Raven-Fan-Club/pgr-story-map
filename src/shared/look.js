@@ -1,3 +1,5 @@
+// 从旧网址跳过来时，旧网址把那边存的进度、标注和设置放在网址 # 后面的 ~old= 里带来（scripts/moved.mjs）。只收一次，只补这边没有的，收完从网址里去掉
+{const[a,o]=location.hash.split('~old=');if(o!=null){try{if(new URL(document.referrer).origin==='https://gray-raven-fan-club.github.io'&&!localStorage.getItem('pgr-map-moved')){for(const[k,v]of Object.entries(JSON.parse(decodeURIComponent(o))))if(/^pgr-[a-z0-9-]+$/.test(k)&&typeof v==='string'&&localStorage.getItem(k)==null)localStorage.setItem(k,v);localStorage.setItem('pgr-map-moved','1')}}catch{}history.replaceState(history.state,'',location.pathname+location.search+(a.length>1?a:''))}}
 (()=>{const ok=['night','sand','paper'],q=new URLSearchParams(location.search).get('look');let v=ok.includes(q)?q:null;try{if(v)localStorage.setItem('pgr-map-look',v);else v=localStorage.getItem('pgr-map-look')}catch{}document.documentElement.dataset.look=v=ok.includes(v)?v:'paper'
 // 从主屏幕图标打开时，手机最上面放时间的那一条跟着样子换颜色；在浏览器里不动
 if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){const m=document.createElement('meta');m.name='theme-color';m.content={paper:'#e2e7e8',night:'#0a1020',sand:'#253c3e'}[v];document.head.append(m)}
