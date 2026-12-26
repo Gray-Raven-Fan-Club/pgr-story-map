@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { build } from 'esbuild';
 import { LEVELS } from './levels.mjs';
 import { english, names, word } from './english.mjs';
+import { app, icons } from './app.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs', 'swap/swap.mjs'];
@@ -16,11 +17,11 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
   fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
   if (local) fs.cpSync(path.join(root, 'local'), out, { recursive: true });
   const src = path.join(root, 'src'), opt = { bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'linked', logLevel: 'warning' };
-  const N = names(), W = { ...word('ui'), ...N }; fs.writeFileSync(path.join(out, 'data/en/names.json'), JSON.stringify(N));
+  icons(out); const N = names(), W = { ...word('ui'), ...N }; fs.writeFileSync(path.join(out, 'data/en/names.json'), JSON.stringify(N));
   for (const f of walk(src)) { if (f.endsWith('.mjs')) continue; const to = path.join(out, path.relative(src, f)); fs.mkdirSync(path.dirname(to), { recursive: true });
     let s = fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")\//g, `$1${base}`).replace(/url\(\//g, `url(${base}`);
     if (f.endsWith('.html')) { const at = path.relative(src, f).replaceAll('\\', '/').replace(/index\.html$/, ''), alt = (l, u) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${u}${at}">`, en = path.join(out, 'en', path.relative(src, f)); // 告诉搜索引擎这两页是同一页的两种语言
-      s = s.replace(/<title>/, alt('zh-CN', '') + alt('en', 'en/') + alt('x-default', '') + '<title>'); fs.mkdirSync(path.dirname(en), { recursive: true }); fs.writeFileSync(en, english(s, base, W)); }
+      s = s.replace(/<title>/, alt('zh-CN', '') + alt('en', 'en/') + alt('x-default', '') + '<title>'); fs.mkdirSync(path.dirname(en), { recursive: true }); fs.writeFileSync(en, english(s, base, W).replace('<title>', app(out, base, 'en/' + at, 'en') + '<title>')); s = s.replace('<title>', app(out, base, at, 'zh') + '<title>'); }
     fs.writeFileSync(to, s); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
   const ver = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'level/worker.js'))).digest('hex').slice(0, 8); // 换了内容网址就变，不会配上浏览器里旧的那份

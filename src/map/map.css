@@ -372,3 +372,5 @@ body:has(#ways) #tour .away{top:104px}
 #roam .more :is(.eye,.why){font-size:var(--t2);color:var(--soft)}
 .placing #roam{display:none}
 /* 分镜和线的比较条，选定后删掉 */
+/* 手机横着、从主屏幕打开：左右让开刘海 */
+@media(max-height:560px){#compass{right:calc(14px + env(safe-area-inset-right))}#card,#follow,#follow.upright{right:calc(12px + env(safe-area-inset-right))}#dock{right:calc(8px + env(safe-area-inset-right))}.aside #stops{right:calc(320px + env(safe-area-inset-right))}.walking #head{left:calc(14px + env(safe-area-inset-left))!important}#ways{left:calc(8px + env(safe-area-inset-left))}#roam :is(.bar,.say){border:0 solid transparent;border-width:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}}
