@@ -48,3 +48,6 @@ export function parse(line) { const s = flat(line); if (s.includes(flat(HEAD).sl
   const map = /^[^\d北南横(-]*/.exec(to)[0].replace(/[^\p{L}\p{N}]/gu, ''), k = map ? MARKED.find(k => flat(MAPS[k][0]) === map) : 'earth'; if (!k) return { bad: `没有叫“${map}”的图` };
   const n = /(-?\d+(?:\.\d+)?)[,、;](-?\d+(?:\.\d+)?)/.exec(to), w = k === 'earth' ? /([北南])纬:?(\d+(?:\.\d+)?)[°度]?[,、;]?([东西])经:?(\d+(?:\.\d+)?)/.exec(to) : /横:?(-?\d+(?:\.\d+)?)[,、;]?纵:?(-?\d+(?:\.\d+)?)/.exec(to), a = n && pin(+n[1], +n[2], k), b = w && (k === 'earth' ? pin(w[1] === '南' ? -w[2] : w[2], w[3] === '西' ? -w[4] : w[4]) : pin(+w[1], +w[2], k)), at = a || b;
   if (!at) return { bad: '新位置没看懂' }; if (a && b && (Math.abs(a[0] - b[0]) > .02 || Math.abs(a[1] - b[1]) > .02)) return { bad: '新位置的两种写法对不上' }; if (!inside(at)) return { bad: '新位置不在地图范围里' }; return { id, at }; }
+// 标的时候可以写的一句原因。没有人审，所以只收短短一行，链接和联系方式不收；网页和计票程序用同一套
+export const WHY = 60, tidy = s => typeof s === 'string' ? [...s.normalize('NFC').replace(/[\p{C}\p{Z}\s]+/gu, ' ').replace(/\p{M}{3,}/gu, '').trim()].slice(0, WHY).join('').trim() : '';
+export const advert = s => /https?:|www\.|[a-z0-9]\.(com|cn|net|org|top|xyz|cc|io|me|vip|shop|club|site|info|link|app)(?![a-z])|\S@\S+\.|\d[\d\s-]{4,}\d|(加|\+)\s*(v|q|微|群)|微信|薇信|qq|群号|telegram|discord/i.test(s.normalize('NFKC'));

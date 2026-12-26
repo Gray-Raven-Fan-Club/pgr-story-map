@@ -1,11 +1,11 @@
 // 计票的程序：收票、把票数实时推给开着地图的人、算出每个地点哪一处领先。规则在 votes-rules.mjs，说明在 docs/联网标注.md。
-// 对外只有 PORT；INNER 是给待审页用的，只在容器之间能连到，不能写进反向代理。玩家交来的只有地点编号和坐标，没有任何文字。
+// 对外只有 PORT；INNER 是给待审页用的，只在容器之间能连到，不能写进反向代理。玩家交来的是地点编号、坐标，还有可以不写的一句原因；原因有链接、联系方式就不收，只收票。
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { LOCKED, places, inside, pin } from '../src/map/marks-text.mjs';
+import { LOCKED, places, inside, pin, tidy, advert } from '../src/map/marks-text.mjs';
 import { MARKED } from '../src/shared/maps.mjs';
 import { Box, RULES } from './votes-rules.mjs';
 const E = process.env, PORT = +(E.PORT || 8789), INNER = +(E.INNER || 8790), HOST = E.HOST || '0.0.0.0', INNER_HOST = E.INNER_HOST || HOST, STATE = E.STATE || '/state', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SITE = (E.SITE || new URL(MAP).origin).split(','), DATA = E.DATA || MAP + 'data/', BITS = +(E.BITS || 16), TICK = +(E.TICK || 30000), R = { ...RULES, ...JSON.parse(E.RULES || '{}') };
@@ -20,7 +20,8 @@ const db = new DatabaseSync(path.join(STATE, 'votes.db')); db.exec(`PRAGMA journ
   CREATE INDEX IF NOT EXISTS votes_t ON votes(t);
   CREATE TABLE IF NOT EXISTS acts(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, did TEXT NOT NULL, what TEXT NOT NULL, undone INTEGER NOT NULL DEFAULT 0);
   CREATE TABLE IF NOT EXISTS conf(k TEXT PRIMARY KEY, v TEXT NOT NULL);`);
-const Q = { add: db.prepare('INSERT INTO votes(t,place,who,net,at) VALUES(?,?,?,?,?)'), all: db.prepare('SELECT * FROM votes WHERE void=0 ORDER BY id'), act: db.prepare('INSERT INTO acts(t,did,what) VALUES(?,?,?)'), acts: db.prepare('SELECT * FROM acts ORDER BY id DESC LIMIT 60'), conf: db.prepare('SELECT v FROM conf WHERE k=?'), set: db.prepare('INSERT OR REPLACE INTO conf VALUES(?,?)') };
+if (!db.prepare('PRAGMA table_info(votes)').all().some(c => c.name === 'why')) db.exec("ALTER TABLE votes ADD COLUMN why TEXT NOT NULL DEFAULT ''");
+const Q = { add: db.prepare('INSERT INTO votes(t,place,who,net,at,why) VALUES(?,?,?,?,?,?)'), all: db.prepare('SELECT * FROM votes WHERE void=0 ORDER BY id'), act: db.prepare('INSERT INTO acts(t,did,what) VALUES(?,?,?)'), acts: db.prepare('SELECT * FROM acts ORDER BY id DESC LIMIT 60'), conf: db.prepare('SELECT v FROM conf WHERE k=?'), set: db.prepare('INSERT OR REPLACE INTO conf VALUES(?,?)') };
 // open 正常；hold 不收新票，已有的照样显示；off 全部停掉，网页上什么都不显示
 const MODES = ['open', 'hold', 'off']; let mode = Q.conf.get('mode')?.v || 'open';
 
@@ -57,9 +58,10 @@ function join(o, net) { const m = /^([0-9a-f]{16}\.([0-9a-z]+))\.([0-9a-f]{32})$
 function vote(o, net) {
   if (mode !== 'open') throw no(503, '投票暂时停了'); const m = /^([0-9a-f]{24})\.([0-9a-f]{32})$/.exec(o.me); if (!m || !same(m[2], mac('me', m[1]))) throw no(401, '要重新领一次身份'); if (LOCKED.has(o.id)) throw no(400, '正文写明了经纬度，这里不投票'); if (typeof o.id !== 'string' || !known.has(o.id)) throw no(400, '没有这个地点');
   let at = o.at; if (at !== null && at !== 'keep') { if (!Array.isArray(at) || at.length < 2 || at.length > 3 || !Number.isFinite(at[0]) || !Number.isFinite(at[1]) || at[2] !== undefined && (at[2] === 'earth' || !MARKED.includes(at[2])) || !inside(at)) throw no(400, '位置不对'); at = pin(...at); }
+  let why = Array.isArray(at) ? tidy(o.why) : ''; if (advert(why)) why = '';
   const who = mac('who', m[1]), b = boxOf(o.id), had = b.votes.get(who); if (at === null && !had) return { ok: 1, to: null };
   if (many('v' + who, LIMIT.votes) || many('n' + net, LIMIT.netVotes)) throw no(429, '投得太快了，过会儿再来'); if (many('day', LIMIT.day, DAY)) throw no(503, '今天投票的人太多了，明天再来');
-  const t = Date.now(), id = Number(Q.add.run(t, o.id, who, net, JSON.stringify(at)).lastInsertRowid), to = b.put({ id, t, place: o.id, who, net, at }); changed(o.id); return { ok: 1, to, counted: !to || b.tally().counted.has(who) };
+  const t = Date.now(), id = Number(Q.add.run(t, o.id, who, net, JSON.stringify(at), why).lastInsertRowid), to = b.put({ id, t, place: o.id, who, net, at, why }); changed(o.id); return { ok: 1, to, why, counted: !to || b.tally().counted.has(who) };
 }
 
 const body = async (req, max = 2000) => { let s = ''; for await (const c of req) { s += c; if (s.length > max) throw no(413, '太长了'); } let o; try { o = JSON.parse(s); } catch { throw no(400, '没看懂'); } if (!o || typeof o !== 'object') throw no(400, '没看懂'); return o; };
@@ -78,7 +80,8 @@ http.createServer({ requestTimeout: 2e4, headersTimeout: 1e4 }, async (req, res)
 // 给待审页用的几个动作
 const act = { mode(o) { if (!MODES.includes(o.to)) throw no(400, '没有这一档'); const was = mode; mode = o.to; Q.set.run('mode', mode); Q.act.run(Date.now(), 'mode', JSON.stringify([was, mode])); },
   back(o) { if (!Number.isFinite(o.t)) throw no(400, '没写时间'); wipe('back', o.t, 'void=0 AND t>?', o.t); }, net(o) { if (!/^[0-9a-f]{32}$/.test(o.net)) throw no(400, '没有这个网络'); wipe('net', o.net, 'void=0 AND net=?', o.net); },
+  hush(o) { const v = db.prepare("SELECT * FROM votes WHERE id=? AND why!=''").get(+o.id || 0); if (!v) throw no(409, '这句已经没有了'); db.prepare("UPDATE votes SET why='' WHERE place=? AND who=? AND why=?").run(v.place, v.who, v.why); Q.act.run(Date.now(), 'hush', v.place); replay(); }, // 删掉一句原因，票还在
   undo(o) { const a = db.prepare("SELECT * FROM acts WHERE id=? AND undone=0 AND did IN('back','net')").get(+o.id || 0); if (!a) throw no(409, '已经恢复过了'); db.exec('BEGIN'); try { db.prepare('UPDATE votes SET void=0 WHERE void=?').run(a.id); db.prepare('UPDATE acts SET undone=1 WHERE id=?').run(a.id); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } replay(); } };
 const wipe = (did, what, where, v) => { db.exec('BEGIN'); try { const id = Number(Q.act.run(Date.now(), did, String(what)).lastInsertRowid); db.prepare(`UPDATE votes SET void=? WHERE ${where}`).run(id, v); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } replay(); };
-const look = () => { const now = Date.now(), name = id => known.get(id) || id, day = db.prepare('SELECT count(*) n, count(DISTINCT who) p FROM votes WHERE void=0 AND t>?').get(now - DAY); return { mode, watching: lives.size, votes: day.n, people: day.p, places: boxes.size, frozen: [...boxes].filter(([, b]) => b.frozen > now).map(([id, b]) => ({ id, name: name(id), until: b.frozen })), nets: db.prepare("SELECT net, count(*) n, count(DISTINCT who) p, max(t) t FROM votes WHERE void=0 AND length(net)=32 AND t>? GROUP BY net ORDER BY n DESC LIMIT 5").all(now - 7 * DAY), acts: Q.acts.all() }; };
+const look = () => { const now = Date.now(), name = id => known.get(id) || id, day = db.prepare('SELECT count(*) n, count(DISTINCT who) p FROM votes WHERE void=0 AND t>?').get(now - DAY); return { mode, watching: lives.size, votes: day.n, people: day.p, places: boxes.size, frozen: [...boxes].filter(([, b]) => b.frozen > now).map(([id, b]) => ({ id, name: name(id), until: b.frozen })), nets: db.prepare("SELECT net, count(*) n, count(DISTINCT who) p, max(t) t FROM votes WHERE void=0 AND length(net)=32 AND t>? GROUP BY net ORDER BY n DESC LIMIT 5").all(now - 7 * DAY), whys: db.prepare("SELECT id, t, place, why FROM votes WHERE void=0 AND why!='' ORDER BY id DESC LIMIT 40").all().map(v => ({ ...v, name: name(v.place) })), acts: Q.acts.all() }; };
 http.createServer(async (req, res) => { const json = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); }, P = req.url.slice(1); try { if (req.method === 'POST') { if (!Object.hasOwn(act, P)) throw no(404, '没有这个动作'); act[P](await body(req)); push(mode === 'off' ? { all: 1, mode, p: {} } : whole()); } json(200, look()); } catch (e) { if (!Number.isInteger(e.code)) console.error(e); json(Number.isInteger(e.code) ? e.code : 500, { error: e.message }); } }).listen(INNER, INNER_HOST);

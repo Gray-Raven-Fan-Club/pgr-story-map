@@ -670,5 +670,10 @@
 "看列表": "Show list",
 "再点一下就标在这里": "Tap again to mark it here",
 "{0} 公里": "{0} km",
-"离": "from"
+"离": "from",
+"加上": "Add",
+"为什么是这里？可以不写": "Why here? (optional)",
+"原因里不能写链接和联系方式": "No links or contact details in the reason",
+"原因加上了，大家能看到": "Reason added. Everyone can see it",
+"原因去掉了": "Reason removed"
 }
