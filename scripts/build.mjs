@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { LEVELS } from './levels.mjs';
 import { english, names, word, LANGS as TONGUES } from './english.mjs';
 import { app, icons } from './app.mjs';
+import { search, lists } from './search.mjs';
 import { REPO, OLD, READER } from './names.mjs';
 
 // 日文、韩文、繁中不下载简体字体（字形不对，字也不全），把同一个字体名指到系统里那种语言的字体；系统里没有就用浏览器替这种语言选的
@@ -25,10 +26,11 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
   if (local) fs.cpSync(path.join(root, 'local'), out, { recursive: true });
   const src = path.join(root, 'src'), opt = { bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'linked', logLevel: 'warning' };
   icons(out); const W = {}; for (const g in TONGUES) { const N = names(g); W[g] = { ...word('ui', g), ...N }; fs.mkdirSync(path.join(out, 'data', g), { recursive: true }); fs.writeFileSync(path.join(out, 'data', g, 'names.json'), JSON.stringify(N)); }
+  const home = site + base, spots = JSON.parse(fs.readFileSync(path.join(root, 'public/data/earth.json'), 'utf8')), seo = (s, p, g) => search(s, { home, base, g, p, places: p === 'map' ? spots.map(q => [q.id, g !== 'zh' && word('earth', g)[q.name] || W[g]?.[q.name] || q.name]) : [] }); lists(out, home);
   for (const f of walk(src)) { if (f.endsWith('.mjs')) continue; const to = path.join(out, path.relative(src, f)); fs.mkdirSync(path.dirname(to), { recursive: true });
     let s = fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")\//g, `$1${base}`).replace(/url\(\//g, `url(${base}`).replaceAll('https://github.com/REPO', 'https://github.com/' + REPO);
     if (f.endsWith('.html')) { const at = path.relative(src, f).replaceAll('\\', '/').replace(/index\.html$/, ''), alt = (l, u) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${u}${at}">`; // 告诉搜索引擎这几页是同一页的几种语言
-      s = s.replace(/<title>/, alt('zh-CN', '') + Object.entries(TONGUES).map(([g, t]) => alt(t.tag, g + '/')).join('') + alt('x-default', '') + '<title>'); for (const [g, t] of Object.entries(TONGUES)) { const page = path.join(out, g, path.relative(src, f)); fs.mkdirSync(path.dirname(page), { recursive: true }); fs.writeFileSync(page, english(FACES[g] ? s.replaceAll('shared/shell.css', `shared/shell.${g}.css`) : s, base, W[g], g).replace('<title>', app(out, base, `${g}/${at}`, g, t.tag) + '<title>')); } s = s.replace('<title>', app(out, base, at, 'zh', 'zh-CN') + '<title>'); }
+      s = s.replace(/<title>/, alt('zh-CN', '') + Object.entries(TONGUES).map(([g, t]) => alt(t.tag, g + '/')).join('') + alt('x-default', '') + '<title>'); for (const [g, t] of Object.entries(TONGUES)) { const page = path.join(out, g, path.relative(src, f)); fs.mkdirSync(path.dirname(page), { recursive: true }); fs.writeFileSync(page, seo(english(FACES[g] ? s.replaceAll('shared/shell.css', `shared/shell.${g}.css`) : s, base, W[g], g).replace('<title>', app(out, base, `${g}/${at}`, g, t.tag) + '<title>'), at.slice(0, -1), g)); } s = seo(s.replace('<title>', app(out, base, at, 'zh', 'zh-CN') + '<title>'), at.slice(0, -1), 'zh'); }
     if (/shared[\\/]shell\.css$/.test(f)) for (const g in FACES) fs.writeFileSync(to.replace(/\.css$/, `.${g}.css`), faces(s, g));
     fs.writeFileSync(to, s); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
