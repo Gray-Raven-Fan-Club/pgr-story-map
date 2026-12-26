@@ -1,0 +1,22 @@
+# 计票程序。单独一个项目，和收模型的（compose.yml）互不影响。没有要装的东西，直接用 node 的镜像，代码只读地挂进去。
+# 只听本机的 8789，外面从反向代理进来（nginx.votes.conf）。管理口在容器里面，外面连不到，用 node server/deploy-votes.mjs 管。
+name: pgr-map-votes
+services:
+  votes:
+    image: node:24-bookworm-slim
+    command: node --disable-warning=ExperimentalWarning server/votes.mjs
+    working_dir: /app
+    user: "1001:1001"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 100
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+    environment: { PORT: "8789", INNER: "8790", INNER_HOST: 127.0.0.1, STATE: /state, DATA: /app/public/data }
+    ports: ["127.0.0.1:8789:8789"]
+    volumes: ["..:/app:ro", "../../../state:/state"]
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 256m
+    cpus: 0.5
