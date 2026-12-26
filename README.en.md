@@ -8,13 +8,13 @@
 
 337 3D landmarks spread from real-world terrain and low orbit to the Moon and other worlds. Zoom straight into 207 of them.<br>Inside, the game's own shaders run live while you walk, run and fly. All you need is a browser.
 
-`3D web map` `WebGL2` `three.js` `real-time rendering` `original game shaders` `real terrain elevation`<br>
+`interactive map` `3D web map` `WebGL2` `three.js` `real-time rendering` `original game shaders` `real terrain elevation`<br>
 `LOD streaming` `meshopt compression` `Web Workers` `BVH collision` `bloom and color grading`<br>
 `auto-directed story routes` `story timeline` `relationship chart` `community voting` `live chat` `5 languages`
 
 [![Open the map][badge-open]][site-en] [![Help build it][badge-join]](#join-in)
 
-[简体中文](README.md) · **English** · [日本語][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
+[简体中文](README.md) · **English** · [日本語（パニグレ マップ）][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
 
 [![Last commit][badge-commit]][commits] [![Check][badge-check]][check] [![Code: MIT][badge-license]](LICENSE)
 
@@ -34,7 +34,7 @@ Nothing to install and no account needed. Works in desktop and phone browsers.
 
 ## Places from the story, standing on the map
 
-Click one to read about it and why it was placed there. 216 of the models are cut from the game's stages, and 121 were built by players.
+This is an interactive Punishing: Gray Raven world map. Click a landmark to read about it and why it was placed there. 216 of the models are cut from the game's stages, and 121 were built by players.
 
 <table>
 <tr>
@@ -115,10 +115,12 @@ No GitHub account needed, and you can stay anonymous. If you don't model, the ca
 
 ## More to explore
 
+The PGR world map also comes with a story timeline and a character relationship chart.
+
 <table>
 <tr>
-<td width="33%"><img src="docs/img/readme/time.webp" alt="Timeline"><br><b>Timeline</b><br>Click an event and the map flies there</td>
-<td width="33%"><img src="docs/img/readme/kin.webp" alt="Relationship chart"><br><b>Relationships</b><br>Family, mentors, teammates and rivals in one chart</td>
+<td width="33%"><img src="docs/img/readme/time.webp" alt="Timeline"><br><b>PGR story timeline</b><br>Click an event and the map flies there</td>
+<td width="33%"><img src="docs/img/readme/kin.webp" alt="Relationship chart"><br><b>Character relationship chart</b><br>Family, mentors, teammates and rivals in one chart</td>
 <td width="33%"><img src="docs/img/readme/people.webp" alt="Character list"><br><b>Characters</b><br>Origins, companions, places visited, things said</td>
 </tr>
 <tr>

@@ -8,9 +8,9 @@
 
 337 座 3D 地标，从真实地形、近地轨道一直铺到月面和别的世界，其中 207 座一路放大就能走进去。<br>关卡里跑的是游戏原版着色器，能走、能跑、能飞，打开浏览器就能玩。
 
-`网页端 3D 地图` `WebGL2` `three.js` `实时渲染` `游戏原版着色器` `真实地形高程`<br>
+`战双 地图` `网页端 3D 地图` `WebGL2` `three.js` `实时渲染` `游戏原版着色器` `真实地形高程`<br>
 `LOD 流式加载` `meshopt 压缩` `Web Worker 多线程` `BVH 碰撞` `泛光与调色后期`<br>
-`剧情路线自动分镜` `剧情年表` `人物关系图` `多人标注投票` `实时聊天` `五种语言`
+`剧情路线自动分镜` `剧情时间线` `人物关系图` `多人标注投票` `实时聊天` `五种语言`
 
 [![打开地图][badge-open]][site] [![进群一起做][badge-join]](#一起来做)
 
@@ -61,7 +61,7 @@
 
 ## 跟着人物走完一章
 
-从序章到第 45 章，每章都能自己播放：人物的头像沿着路线走，走到哪，镜头跟到哪，底下是一两句剧情。想停下来看，点一下就停。
+按战双剧情顺序，从序章到第 45 章，每章都能自己播放：人物的头像沿着路线走，走到哪，镜头跟到哪，底下是一两句剧情。想停下来看，点一下就停。
 
 <img src="docs/img/readme/follow.webp" width="100%" alt="人物头像沿路线移动，镜头一段一段跟过去">
 
@@ -115,10 +115,12 @@
 
 ## 还能看什么
 
+想补战双世界观，除了战双帕弥什地图，还可以看时间线梳理和人物关系图。
+
 <table>
 <tr>
-<td width="33%"><a href="docs/img/readme/time.webp"><img src="docs/img/readme/time.webp" alt="年表"></a><br><b>年表</b><br>从大低谷到二周目，点一件事，地图飞过去</td>
-<td width="33%"><a href="docs/img/readme/kin.webp"><img src="docs/img/readme/kin.webp" alt="人物关系图"></a><br><b>关系</b><br>姐妹、师徒、队友和对手，一张图连起来</td>
+<td width="33%"><a href="docs/img/readme/time.webp"><img src="docs/img/readme/time.webp" alt="战双时间线"></a><br><b>战双时间线（年表）</b><br>从大低谷到二周目，点一件事，地图飞过去</td>
+<td width="33%"><a href="docs/img/readme/kin.webp"><img src="docs/img/readme/kin.webp" alt="战双人物关系图"></a><br><b>战双人物关系图</b><br>姐妹、师徒、队友和对手，一张图连起来</td>
 <td width="33%"><a href="docs/img/readme/people.webp"><img src="docs/img/readme/people.webp" alt="人物列表"></a><br><b>人物</b><br>出身、同伴、走过的地方、说过的话</td>
 </tr>
 <tr>
