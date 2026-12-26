@@ -11,7 +11,7 @@ import { enter } from '../level/enter.mjs';
 import { field } from './field.mjs';
 import { roam } from './roam.mjs';
 import { MAPS, bid } from '../shared/maps.mjs';
-import { keep, resume } from '../shared/last.mjs';
+import { keep, resume } from '../shared/last.mjs'; import { fullHint, fullRow } from '../shared/fullhint.mjs';
 import { $, el, btn, icon, link, face, copy, say, full, fullBtn, look, leave, small, tall, get, story, shell, read, chapterOf, upto, input, en, tr, joinDots, pageUrl, off, GROUP, REPO } from '../shared/shell.mjs';
 const q = new URLSearchParams(location.search), page = document.documentElement.dataset.page || 'map', still = q.has('still') || sessionStorage.getItem('pgr-map-cam');
 const [earth, other, art, follow, d, boards, levels, stops, credits] = await Promise.all([get('earth'), get('other'), get('art'), get('route'), story(), get('boards'), get('levels'), get('stops'), get('credits').catch(() => ({ models: {}, people: {} })) /* 没有署名表也能看地图 */]);
@@ -19,7 +19,7 @@ if (!GAME) for (const p of [...earth, ...Object.values(boards).flatMap(b => b.pl
 // 每个地点归哪张图；这一页的地点放进 places，其余的只在卡片和搜索里出现。
 const info = new Map([...earth, ...other].map(p => [p.id, p])), board = boards[bid], mine = b => ({ ...info.get(b.of || b.id), ...b }); for (const p of earth) if (p.lat != null) p.on = 'earth'; for (const k in boards) for (const b of boards[k].places) { const p = info.get(b.id); if (p) { p.on ||= k; p.pic ||= !!b.lm; } }
 const places = board ? board.places.map(mine) : earth.filter(p => p.lat != null);
-const T = (id, name, ico) => ({ id, name, icon: ico, run: () => panel.toggle(id) }), { rail } = shell(page, { data: d, tools: [T('events', '事件', 'flag-banner'), T('search', '搜索', 'magnifying-glass'), ...board ? [] : [T('route', '路线', 'path')], ...GAME && bid !== 'lost' ? [T('marks', '标注', 'map-pin-plus')] : [], T('layer', '图层', 'stack'), T('about', '说明', 'info')] });
+const T = (id, name, ico) => ({ id, name, icon: ico, run: () => panel.toggle(id) }), { rail, toggle: menuOpen } = shell(page, { data: d, tools: [T('events', '事件', 'flag-banner'), T('search', '搜索', 'magnifying-glass'), ...board ? [] : [T('route', '路线', 'path')], ...GAME && bid !== 'lost' ? [T('marks', '标注', 'map-pin-plus')] : [], T('layer', '图层', 'stack'), T('about', '说明', 'info')] });
 
 // 竖着拿时画面窄，镜头按地标左右占多宽来定远近。
 const upright = b => { const x0 = Math.min(...b.places.map(p => p.x - (p.r || 20))), x1 = Math.max(...b.places.map(p => p.x + (p.r || 20))); return [(x0 + x1) / 2, b.home[1], (x1 - x0) * 1.2 / (2 * .3443 * innerWidth / innerHeight), b.home[3]]; };
@@ -189,9 +189,12 @@ if (still) { await m.rest; openHash(true); if (saved) Object.assign(m.goal, JSON
 loading = false; { const st = history.state; if (st?.panel) { if (small || tall) { held = st; panel.open(st.panel); } else history.replaceState(null, ''); } else landed = !!panel.now; } // 刷新、从别的网页退回来时，面板照样开着
 addEventListener('hashchange', () => { cur = location.hash; if (skip) { skip = false; return; } const h = cur.slice(1), id = h === 'follow' ? 'route' : h; if ((small || tall) && ['events', 'search', 'route', 'layer', 'about', 'marks'].includes(id)) { landed = false; history.replaceState({ panel: id, link: 1 }, '', location.pathname + location.search); cur = ''; } openHash(false, h); track(); });
 Object.assign(window, { dive, map: m, steps, showPlace: (id, v) => { const p = m.byId.get(id); show.place(p, true, p.views?.find(o => o.id === v) || null); }, route, panel, line, marking: pins }); document.documentElement.dataset.ready = '1';
+// 手机上怎么全屏。第一次来的说明还在时先不出现，关掉说明再说
+const hint = fullHint(); $('#menu .row').before(fullRow(hint, () => menuOpen(false)));
 // 第一次打开地图：说清这是什么、从哪里开始，顺便问读到哪里。选过进度、按过“知道了”就不再出现；开着面板、卡片、路线时先让开
 if (page === 'map' && !board && !still && !location.hash && !d.picked) { const KEY = 'pgr-map-hi'; let met = false; try { met = !!localStorage.getItem(KEY); } catch { /* 存不了就每次都问 */ }
-  if (!met) { const box = document.body.appendChild(el('section', 'sheet')), bye = () => { box.remove(); try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } }; box.id = 'hi'; box.setAttribute('aria-label', tr('第一次来')); box.append(el('p', '', '玩家做的剧情地图，点地标看介绍。没读完的话，先选读到哪里。'), upto(d), el('div', 'row', btn('main', '', () => { bye(); route.chapter(follow[0].id); }, '从序章跟着走'), btn('', '', bye, '知道了'))); d.onRead(bye); } }
+  if (!met) { const box = document.body.appendChild(el('section', 'sheet')), bye = () => { box.remove(); hint.show(); try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } }; box.id = 'hi'; box.setAttribute('aria-label', tr('第一次来')); box.append(el('p', '', '玩家做的剧情地图，点地标看介绍。没读完的话，先选读到哪里。'), upto(d), el('div', 'row', btn('main', '', () => { bye(); route.chapter(follow[0].id); }, '从序章跟着走'), btn('', '', bye, '知道了'))); d.onRead(bye); } }
+if (!still && !$('#hi')) hint.show();
 // 换走法：一个小按钮，写着现在是哪种，点开选。换了要重开这一页，停在同一站
 { const box = document.body.appendChild(el('div', '')), list = el('div', 'sheet'), open = btn('', '换走法', () => show(list.hidden), icon('path'), el('span', '', WAYS.find(w => w[0] === way)[1] || '换走法'), icon('caret-right')), show = v => { list.hidden = !v; open.setAttribute('aria-expanded', v); if (v) steps.pause?.(); }; box.id = 'ways';
   const choose = k => { show(false); if (k === way) return; try { sessionStorage.setItem(KEY, k); localStorage.setItem(KEY, k); } catch { /* 只写在网址里 */ } const u = new URL(location.href); u.searchParams.set('way', k); history.replaceState(null, '', u); location.reload(); };
