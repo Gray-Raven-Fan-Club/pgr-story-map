@@ -14,4 +14,8 @@ http.createServer(async (req, res) => { await busy; let name; try { name = decod
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) { if (!name.endsWith('/')) { res.writeHead(302, { Location: encodeURI(name) + '/' }); return res.end(); } file = path.join(file, 'index.html'); }
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end('404'); }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); fs.createReadStream(file).on('error', () => res.destroy()).pipe(res); // 正好赶上重做，文件被换掉了
-}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}${base}`));
+}).listen(port, '127.0.0.1', function () { console.log(`http://127.0.0.1:${port}${base}`); rest(this); });
+// 没人用就自己关：连着 4 小时没有人打开、也没有页面还连着，就退出。--idle=小时 改时长，--idle=0 一直开着。
+// 按分钟数着走，不看钟：电脑睡眠的时间不算，不会一醒来就关
+function rest(server) { const hours = +arg('idle', 4), step = Math.min(6e4, hours * 9e5); if (!(hours > 0)) return; let quiet = 0; server.on('request', () => { quiet = 0; });
+  setInterval(() => server.getConnections((e, n) => { quiet = n ? 0 : quiet + step; if (quiet >= hours * 36e5) { console.log(`${hours} 小时没人用，关了。再开：node scripts/serve.mjs ${process.argv.slice(2).join(' ')}`); process.exit(); } }), step); }
