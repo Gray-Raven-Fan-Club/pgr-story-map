@@ -3,7 +3,7 @@ import { tr } from '../shared/lang.mjs';
 // 大区名：每个备几处落点，哪处不压地标就放哪处。
 const BIG = [['北极航线联合', [72, 78], [64, 82], [67, 108], [75, 104]], ['环大西洋经济共同体', [55, -42], [22, -46], [59, -44], [14, -36]]], SEA = [['大西洋', 8, -27], ['太平洋', 12, 158], ['印度洋', -22, 78], ['北冰洋', 79, 160], ['南大洋', -54, 40]];
 const F = { zh: '"PGR Mid","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', bold: '"PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', thin: '"PGR Light","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif' };
-export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank, only, taken, first }) {
+export function ink(canvas, m, look, { picked, onHover, layers, faint, quiet, blank, only, taken, first }) {
   const x = canvas.getContext('2d'), I = m.S.ink; let W = 0, H = 0, k = 1, hot = null, hits = [], keep = [], seen = -1e9;
   const fit = () => { k = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
   document.fonts.load('16px "PGR Bold"', '九'); document.fonts.load('16px "PGR Mid"', '九'); document.fonts.load('16px "PGR Light"', '九');
@@ -43,7 +43,7 @@ export function ink(canvas, m, look, { picked, onHover, layers, quiet, blank, on
         if (lifted) { bx = px - w / 2 - 8; by = py - 15; const mid = bx, put = y => [bx, y - fs / 2 - 5, bx + w + 16, y + fs / 2 + 5]; box = put(by);
           // 上面放不下就放到底圈下面，再不行就压在底圈边上。上次放在哪边，这次先试哪边，免得来回跳。
           if (want && p.mesh) { const r = p.mesh.scale.x * 1.12, low = m.project(p.x + Math.sin(m.cur.az) * r, p.y, p.z + Math.cos(m.cur.az) * r)[1] + fs / 2 + 5, all = [[mid, by], [mid, low], [mid, low - fs - 7]], g = p.mesh.scale.x * H / 2 / Math.tan(.3316) / far; if (near?.has(p.id)) all.push([px + g + 6, py0], [px - g - w - 22, py0], [px + g + 6, by - 12], [px - g - w - 22, by - 12], [px + g + 6, low], [px - g - w - 22, low]); const at = i => { [bx, by] = all[i]; return box = put(by); }; const i = [l.spot || 0, ...all.keys()].find(i => all[i] && free(at(i), 1) && whole(box)); if (i != null) l.spot = i; at(all[l.spot] ? l.spot : 0); } } else { bx = px + (look === 'sand' ? 13 : 11); by = py; box = [px - 10, py - fs / 2 - 5, bx + w + 14, py + fs / 2 + 5]; if (!whole(box)) { bx = px - w - 13; box = [bx - 4, box[1], px + 10, box[3]]; } }
-        if (box[0] < edge || !whole(box)) want = false; if (want && !on && !free(box, p.mesh ? 1 : 3)) want = false; if (want) used.push(box); l.a += ((want ? 1 : 0) - l.a) * (1 - Math.exp(-dt * 7)); if (l.a < .02) continue; x.globalAlpha = l.a; x.font = `${fs}px ${F.zh}`;
+        if (box[0] < edge || !whole(box)) want = false; if (want && !on && !free(box, p.mesh ? 1 : 3)) want = false; if (want) used.push(box); l.a += ((want ? 1 : 0) - l.a) * (1 - Math.exp(-dt * 7)); if (l.a < .02) continue; x.globalAlpha = l.a * (faint?.() && p.id !== faint() ? .4 : 1); /* 在地图上投票时，别的地名淡一些，别抢票数 */ x.font = `${fs}px ${F.zh}`;
         if (lifted) { x.strokeStyle = look === 'night' ? 'rgba(255,216,58,.8)' : look === 'paper' ? '#0a0b0d' : '#e8f1f1'; x.lineWidth = 1; if (!l.spot) { x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px, py + 5); x.stroke(); } plate(name, bx, by, w, fs, on); } else { pin(px, py, on, p.sure); if (look === 'sand' || on) plate(name, bx, by, w, fs, on); else text(name, bx, by, I.name, I.halo); }
         if (l.a > .5) hits.push([...box, p]); }
       used.push(...seas);
