@@ -128,6 +128,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 /* 冒一下就走的读数：放大几倍、飞行中 */
 #dive .gauge { position: absolute; left: 50%; top: max(22px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: rgb(8 10 18 / .5); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .25s; }
 #dive .gauge.on { opacity: 1; }
+#dive:has(.fh-bar:not([hidden])) .gauge { margin-top: 48px; }
 #dive .gauge svg { font-size: var(--i2); color: var(--acc); }
 #dive .gauge b { font-weight: 400; }
 /* 放大到底以后，底下出现的“走进某地” */

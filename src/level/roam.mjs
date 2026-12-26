@@ -19,11 +19,11 @@ import { wide, fovOf, SHAPE } from './view.mjs';
 import { full, el, btn, icon, keyList, input, tr } from '../shared/shell.mjs';
 import { WALK as MOVE, LEVEL, ACT } from '../shared/keys.mjs';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, SOAR = 2.5, DOUBLE = 350, SWIPE = 1.15, FLICK = 1.7, LOOK = 1.553, STICK = 52, NEAR = 5, GLASS = 2.6, REST = 3500; // SOAR：飞比走快几倍；DOUBLE：两下隔多久以内算连按；SWIPE：景物比手指多走一点；FLICK：甩得最快时再多转几倍；STICK：摇杆半径；NEAR：最多放大几倍；GLASS：按住 C 再放大几倍；REST：几毫秒没动，角落的按钮变淡
-export function roam({ c, ui, height, exit }) {
+export function roam({ c, ui, height, exit, sheet: onsheet = () => {} }) {
   ui.insertAdjacentHTML('beforeend', `<p class="tip"></p><div class="stick" hidden>${SHAPE}<i></i></div><div class="lift" hidden></div>`);
   // 每个键里两种图标都放着，走和飞各露一个
   const key = (c, ...icons) => { const b = el('button', c, ...icons.map(n => icon(n))); b.insertAdjacentHTML('afterbegin', SHAPE); return b; };
-  const latch = btn('lock', '锁定鼠标', () => R.locked ? unlock() : lock(), icon('lock-simple-open')), gauge = el('div', 'gauge'); gauge.hidden = true; ui.append(gauge); // gauge：放大几倍、正在飞，只在变的时候冒一下
+  const latch = btn('lock', '锁定鼠标', () => R.locked ? unlock() : lock(), icon('lock-simple-open')), gauge = el('div', 'gauge'); gauge.hidden = latch.hidden = true; ui.append(gauge); // gauge：放大几倍、正在飞，只在变的时候冒一下
   const info = btn('info', '操作说明', () => sheet(!open), icon('info'), '操作'), keys = el('div', 'keys sheet', el('h2', '', '操作说明'), btn('x', '关掉操作说明', () => sheet(false), icon('x')), el('div', 'list')); keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', tr('操作说明')); info.setAttribute('aria-expanded', 'false'); ui.append(keys); ui.querySelector('.corner').prepend(latch, info);
   const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.lastChild, lift = ui.querySelector('.lift'), hop = key('hop', 'arrow-fat-line-up', 'caret-double-up'), soar = key('soar', 'bird', 'arrow-line-down'), sink = key('sink', 'caret-double-down'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), spot = new Vector3();
   knob.append(icon('person-simple-walk'), icon('person-simple-run')); lift.append(hop, soar, sink); sink.setAttribute('aria-label', tr('下降'));
@@ -76,7 +76,7 @@ export function roam({ c, ui, height, exit }) {
   const list = () => keys.lastChild.replaceChildren(keyList(LEVEL[input.touch ? 'touch' : 'pc']));
   // 中途换了手指或鼠标：提示、升降按钮、操作说明一起换
   input.on(() => { if (!R.on) return; if (input.touch) unlock(); lift.hidden = !input.touch; if (!walk) idle(); if (open) list(); else if (tour.on) tour.swap(input.touch ? 'touch' : 'pc'); else hush(); beckon(); });
-  const sheet = (v, relock = true) => { if (v === open) return; open = v; if (v) { back = R.locked; release(); tour.stop(); hush(); list(); unlock(); } keys.hidden = !v; info.setAttribute('aria-expanded', v); document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };
+  const sheet = (v, relock = true) => { if (v === open) return; open = v; onsheet(v); if (v) { back = R.locked; release(); tour.stop(); hush(); list(); unlock(); } keys.hidden = !v; info.setAttribute('aria-expanded', v); document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };
   const mouse = steady((x, y) => turn(-clamp(x, -400, 400), -clamp(y, -400, 400), 1.15)); on(document, 'mousemove', e => { if (R.locked) mouse.move(e.movementX, e.movementY, e.timeStamp); });
   document.addEventListener('pointerlockchange', () => { mouse.clear(); if (R.locked) { pads.clear(); tour.did('lock'); if (!tour.on) say([['lock-simple', '鼠标锁定了，按 L 或 Esc 松开']], 2.5); } else if (R.on) { unlocked = performance.now(); if (!tour.on) hush(); } beckon(); });
   addEventListener('keydown', e => { if (!R.on || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code, own = document.activeElement?.closest?.('#dive button');
