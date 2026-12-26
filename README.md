@@ -70,7 +70,7 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 - 项目灵感：[LotrProject](https://lotrproject.com/)。与它和它的作者无关，没有用它的图片和文字。
 - 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
 - 地形用 NOAA 的 ETOPO5，海岸线、湖泊、河流、国界和海域名用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
-- [three.js](https://threejs.org/)（MIT）、[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[esbuild](https://esbuild.github.io/)（MIT）。
+- [three.js](https://threejs.org/)（MIT）、[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[driver.js](https://driverjs.com/)（MIT，第一次进地图的引导）、[esbuild](https://esbuild.github.io/)（MIT）。
 - 添加到桌面的部分步骤和图示改自 [pwa-add-to-homescreen](https://github.com/philfung/add-to-homescreen)（MIT，Philip Fung），许可全文在 `src/shared/browsers.mjs` 开头。
 - 字体：[Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) 和 [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch)，都是 SIL OFL 1.1。
 - 《战双帕弥什》及相关内容的权利归原权利人所有。本项目由玩家自发制作，与库洛游戏没有隶属或合作关系。`public/lm/` 里的地标大部分切自游戏关卡，另一部分是玩家自己建的（卡片上有注明，见[地标来源](docs/地标来源.md)）。切自游戏的地标模型和贴图、走进关卡用的整关模型、贴图和着色器、人物头像、章节封面、剧情画面和引用的台词都取自游戏，权利不属于本项目，不能当作 MIT 内容再授权。仓库和网站里没有游戏的语音和游戏自带的字体，也请不要提交这些内容。

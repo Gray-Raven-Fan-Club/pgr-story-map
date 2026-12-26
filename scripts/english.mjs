@@ -32,7 +32,7 @@ const ONLY = new Set(['count', 'dust']); // 没有自己的词表，里面的名
 // 源码：esbuild 去掉注释，再把字符串和模板认出来。写给开发者看的报错、着色器里的注释不算。
 const INSIDE = [/^(简体中文|繁體中文|日本語|漢)$/, /^后台线程/, /^已经离开$/, /^特效出错$/, /^整片粒子出错$/, /^关卡没打开$/, /^下载失败 $/, /^不是 LM2 文件$/, /^精细版没下来/, /^地标没读出来$/, /^做一座地标\.md$/, /^(\.md)?#自己用-blender-建的模型$/, /^精细的地形图没下来/, /^没下来：/, /^高度图大小不对$/, /^(六边沙盘|白色关卡图|夜色战区)$/, /^(系统|批次|粒子|上限| ?泛光|星空|九)$/, /^阿八嚓/, /^一二三$/, /^零一二三四五六七八九$/, /^十$/, /^修女$/, /^自己建的模型$/, /^<(circle|path) /, /^[、\u3000]$/];
 export function strings(code) {
-  const s = transformSync(code, { charset: 'utf8', minifyWhitespace: true }).code, out = [], bare = []; let i = 0, last = '';
+  const s = transformSync(code, { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code, out = [], bare = []; let i = 0, last = '';
   const template = tagged => { let key = '', n = 0; for (i++; i < s.length && s[i] !== '`'; i++) { if (s[i] === '\\') { key += s[i + 1] === 'n' ? '\n' : s[i + 1]; i++; } else if (s[i] === '$' && s[i + 1] === '{') { i += 2; scan('}'); i--; key += `{${n++}}`; } else key += s[i]; } i++; (tagged ? out : bare).push(key); };
   const scan = end => { let deep = 0; last = ''; for (; i < s.length;) { const c = s[i];
     if (c === '"' || c === "'") { let v = ''; for (i++; i < s.length && s[i] !== c; i++) { if (s[i] === '\\') { i++; v += { n: '\n', t: '\t' }[s[i]] ?? s[i]; } else v += s[i]; } i++; out.push(v); last = '"'; }
