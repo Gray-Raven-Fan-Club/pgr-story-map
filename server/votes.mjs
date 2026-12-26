@@ -9,7 +9,7 @@ import { LOCKED, places, inside, pin, tidy, advert } from '../src/map/marks-text
 import { MARKED } from '../src/shared/maps.mjs';
 import { Box, RULES } from './votes-rules.mjs';
 const E = process.env, PORT = +(E.PORT || 8789), INNER = +(E.INNER || 8790), HOST = E.HOST || '0.0.0.0', INNER_HOST = E.INNER_HOST || HOST, STATE = E.STATE || '/state', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SITE = (E.SITE || new URL(MAP).origin).split(','), DATA = E.DATA || MAP + 'data/', BITS = +(E.BITS || 16), TICK = +(E.TICK || 30000), R = { ...RULES, ...JSON.parse(E.RULES || '{}') };
-const HOUR = 36e5, DAY = 864e5, LIMIT = { votes: 60, netVotes: 200, joins: 20, lives: 20, allLives: 1000, day: 5000, ...JSON.parse(E.LIMIT || '{}') };
+const HOUR = 36e5, DAY = 864e5, LIMIT = { votes: 300, spotVotes: 20, netVotes: 600, joins: 20, lives: 20, allLives: 1000, day: 20000, /* 每小时：一个人投几次、同一处改几次、一个网络投几次。一个人在一处始终只算一票，放宽总数是为了连着标很多处的人 */ ...JSON.parse(E.LIMIT || '{}') };
 const no = (code, t) => Object.assign(Error(t), { code });
 fs.mkdirSync(STATE, { recursive: true });
 const KEY = (() => { const f = path.join(STATE, 'key'); if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 }); return fs.readFileSync(f, 'utf8'); })(), mac = (use, s) => crypto.createHmac('sha256', KEY).update(use + ':' + s).digest('hex').slice(0, 32), same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -60,7 +60,7 @@ function vote(o, net) {
   let at = o.at; if (at !== null && at !== 'keep') { if (!Array.isArray(at) || at.length < 2 || at.length > 3 || !Number.isFinite(at[0]) || !Number.isFinite(at[1]) || at[2] !== undefined && (at[2] === 'earth' || !MARKED.includes(at[2])) || !inside(at)) throw no(400, '位置不对'); at = pin(...at); }
   let why = Array.isArray(at) ? tidy(o.why) : ''; if (advert(why)) why = '';
   const who = mac('who', m[1]), b = boxOf(o.id), had = b.votes.get(who); if (at === null && !had) return { ok: 1, to: null };
-  if (many('v' + who, LIMIT.votes) || many('n' + net, LIMIT.netVotes)) throw no(429, '投得太快了，过会儿再来'); if (many('day', LIMIT.day, DAY)) throw no(503, '今天投票的人太多了，明天再来');
+  if (many('s' + who + o.id, LIMIT.spotVotes) || many('v' + who, LIMIT.votes) || many('n' + net, LIMIT.netVotes)) throw no(429, '投得太快了，过会儿再来'); if (many('day', LIMIT.day, DAY)) throw no(503, '今天投票的人太多了，明天再来');
   const t = Date.now(), id = Number(Q.add.run(t, o.id, who, net, JSON.stringify(at), why).lastInsertRowid), to = b.put({ id, t, place: o.id, who, net, at, why }); changed(o.id); return { ok: 1, to, why, counted: !to || b.tally().counted.has(who) };
 }
 

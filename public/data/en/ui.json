@@ -732,5 +732,15 @@
 "点气泡投票，点空白处另标": "Tap a bubble, or mark a new spot",
 "共 {0} 条": "{0} in total",
 "写原因，可以不写": "Add a reason (optional)",
-"修改": "Edit"
+"修改": "Edit",
+"标得太快了，先记在这里，过几分钟自动补": "Too fast. Saved here and sent in a few minutes",
+"连着标": "Mark one after another",
+"还有 {0} 个没标，随时能停": "{0} left. Stop any time",
+"上一个": "Previous",
+"跳过，下一个": "Skip to next",
+"上一个标好了，点 ‹ 能改": "Marked. ‹ to change it",
+"这一轮到头了，跳过的下次还在": "End of this round. Skipped ones come back next time",
+"都标完了，谢谢你": "All marked. Thank you",
+"点气泡或另标": "Tap a bubble or map",
+"点地图标位置": "Tap the map"
 }
