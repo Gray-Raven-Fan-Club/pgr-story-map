@@ -2,7 +2,7 @@
 
 [<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/banner-dark.webp"><img src="docs/img/readme/banner-light.webp" width="100%" alt="战双世界地图：《战双帕弥什》的剧情，放到一张能转动的 3D 地图上"></picture>][site]
 
-# 最强的战双地图
+# 战双世界地图
 
 **战双世界地图（PGR Atlas）是一套跑在网页端的 3D 地图系统，用 three.js 和 WebGL2 实时渲染《战双帕弥什》（Punishing: Gray Raven，PGR）的剧情世界。**
 
