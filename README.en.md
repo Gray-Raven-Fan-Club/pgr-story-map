@@ -12,9 +12,6 @@
 
 </div>
 
-> [!WARNING]
-> The site and the images below contain story spoilers. If you haven't finished the story, open "Menu → How far you've read" at the bottom left of the site first, and later content stays hidden.
-
 <img src="docs/img/readme/tour.webp" width="100%" alt="Zooming from the whole world into Kowloong and landing in the stage">
 
 <div align="center">

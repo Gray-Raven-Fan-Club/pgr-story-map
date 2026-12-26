@@ -12,9 +12,6 @@
 
 </div>
 
-> [!WARNING]
-> 网站和下面的图都有剧透。没读完的话，先在网站左下角“菜单 → 读到哪里”选好进度，后面的内容会自动收起。
-
 <img src="docs/img/readme/tour.webp" width="100%" alt="从整张世界地图一路放大到九龙，落进关卡">
 
 <div align="center">
