@@ -657,6 +657,16 @@
 "退回去了，你原来那票还在": "Undone. Your earlier vote is back",
 "撤回": "Undo",
 "好了": "Done",
-"大家标了 {0} 处 · 在地图上投": "Spots marked: {0} · Vote on the map",
-"投票停了": "Voting has stopped"
+"投票停了": "Voting has stopped",
+"已投": "Voted",
+"离原位置约 {0} 公里": "about {0} km from the original spot",
+"同意第 {0} 处": "Agree with spot {0}",
+"还有 {0} 处": "{0} more",
+"觉得位置不对？": "Think this spot is wrong?",
+"你这一票还没发出去，连上以后自动补。": "Your vote hasn't been sent yet. It goes out once you're back online.",
+"投票暂时停了，已经投的还在。": "Voting is paused. Votes already cast are kept.",
+"都不对？另标一处": "None of these? Mark another spot",
+"路线里的一站": "A stop on the route",
+"在“{0}”。": "In \"{0}\".",
+"看列表": "Show list"
 }
