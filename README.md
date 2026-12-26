@@ -2,7 +2,15 @@
 
 [<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/banner-dark.webp"><img src="docs/img/readme/banner-light.webp" width="100%" alt="战双世界地图：《战双帕弥什》的剧情，放到一张能转动的 3D 地图上"></picture>][site]
 
-**看得到九龙在哪，跟得上灰鸦走到哪，还能落到地面自己走一圈。**
+# 最强的战双地图
+
+**战双世界地图（PGR Atlas）是一套跑在网页端的 3D 地图系统，用 three.js 和 WebGL2 实时渲染《战双帕弥什》（Punishing: Gray Raven，PGR）的剧情世界。**
+
+337 座 3D 地标，从真实地形、近地轨道一直铺到月面和别的世界，其中 207 座一路放大就能走进去。<br>关卡里跑的是游戏原版着色器，能走、能跑、能飞，打开浏览器就能玩。
+
+`网页端 3D 地图` `WebGL2` `three.js` `实时渲染` `游戏原版着色器` `真实地形高程`<br>
+`LOD 流式加载` `meshopt 压缩` `Web Worker 多线程` `BVH 碰撞` `泛光与调色后期`<br>
+`剧情路线自动分镜` `剧情年表` `人物关系图` `多人标注投票` `实时聊天` `五种语言`
 
 [![打开地图][badge-open]][site] [![进群一起做][badge-join]](#一起来做)
 

@@ -2,7 +2,15 @@
 
 [<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/banner-dark.webp"><img src="docs/img/readme/banner-light.webp" width="100%" alt="PGR Atlas: the story of Punishing: Gray Raven on a 3D map"></picture>][site-en]
 
-**The story of Punishing: Gray Raven on a 3D map. See where Kowloong is, follow Gray Raven across the world, then land and walk around.**
+# The ultimate PGR map
+
+**PGR Atlas (战双世界地图) is a 3D map system that runs in your browser. It renders the story world of Punishing: Gray Raven (PGR, 战双帕弥什) in real time with three.js and WebGL2.**
+
+337 3D landmarks spread from real-world terrain and low orbit to the Moon and other worlds. Zoom straight into 207 of them.<br>Inside, the game's own shaders run live while you walk, run and fly. All you need is a browser.
+
+`3D web map` `WebGL2` `three.js` `real-time rendering` `original game shaders` `real terrain elevation`<br>
+`LOD streaming` `meshopt compression` `Web Workers` `BVH collision` `bloom and color grading`<br>
+`auto-directed story routes` `story timeline` `relationship chart` `community voting` `live chat` `5 languages`
 
 [![Open the map][badge-open]][site-en] [![Help build it][badge-join]](#join-in)
 
