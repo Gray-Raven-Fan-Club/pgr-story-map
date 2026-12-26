@@ -40,5 +40,7 @@
 {"id":"tanling-city","name":"昙灵族的城市","full":"昙灵族的地表城市与地下都市","map":"beyond","kind":"city","desc":"罗斯所在星球上的城市：地面是凿岩而建的矮屋，地下是灰白色的都市。","why":"在另一颗星球上，正文没写星球的名字。","first":"huiyang-6"},
 {"id":"sacred-mountain-village","name":"圣山下的村落","full":"圣山下的村落","map":"beyond","kind":"city","desc":"亚利乌斯幻梦里的高原村落，远处是盖着白雪的漆黑圣山。","why":"幻梦里的地方，正文没写在哪里。","first":"huiyang-6"},
 {"id":"departed-town","name":"故去者的小镇","full":"故去者的小镇","map":"beyond","kind":"city","desc":"罗塞塔受伤后意识恍惚时看见的海湾小镇，爷爷普夫说这里是故去者们的国度。","why":"不在现实里，是罗塞塔恍惚中看见的地方。","first":"canpian-extra-246"},
-{"id":"shadow-realm","name":"影的领域","full":"影的领域","map":"beyond","kind":"natural","desc":"“影”占据的幻境，荒原中央的撞击坑里斜插着空中花园的残骸，天空像几张拼不拢的画布。","why":"不在现实里，是阿尔法和指挥官在雾域战斗后落进的幻境。","first":"canpian-extra-247"}
+{"id":"shadow-realm","name":"影的领域","full":"影的领域","map":"beyond","kind":"natural","desc":"“影”占据的幻境，荒原中央的撞击坑里斜插着空中花园的残骸，天空像几张拼不拢的画布。","why":"不在现实里，是阿尔法和指挥官在雾域战斗后落进的幻境。","first":"canpian-extra-247"},
+{"id":"demon-castle","name":"魔王城堡","full":"魔王城堡","map":"beyond","kind":"facility","desc":"虚拟剧本《勇闯魔王堡》里长满荆棘的城堡，魔王住在里面。","why":"是虚拟剧本里的地方，不在现实里。","first":"canpian-extra-245"},
+{"id":"endymion-star","name":"安迪密恩星","full":"安迪密恩星","map":"beyond","kind":"region","desc":"有两颗太阳和行星环的星球，司的飞船停在林间空地上。","why":"是另一颗星球，不在地球的地图上。","first":"canpian-extra-245"}
 ]
