@@ -14,6 +14,7 @@ float hgt(vec2 p){ return texture(uHgt, toUv(p)).r; }
 float hash(vec2 p){ uvec2 q = uvec2(ivec2(floor(p)) + 32768); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = (h ^ (h >> 15)) * 2246822519u; h ^= h >> 13; return float(h & 0xffffffu) / 16777215.; }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = .5, s = 0.; for(int i=0;i<5;i++){ s += a*noise(p); p = p*2.03 + 17.; a *= .5; } return s; }
+uniform float uPale; vec3 paled(vec3 c){ return mix(c, uFog, uPale); } /* 标地点时模型褪淡，地形不褪 */
 vec3 fogged(vec3 c, vec3 p){ float d = distance(p, uEye), e = max(abs(p.x)/uSize.x, abs(p.z)/uSize.y)*2.; float f = smoothstep(uFogAt.x, uFogAt.y, d); f = max(f, smoothstep(.93, 1., e)); return mix(c, uFog, f); }
 `;
 
@@ -114,7 +115,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
   const fTex = await main; onProgress(2); const blank = (...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; }; // 占位：没有湖、没有河，海岸用粗的那份，海深取中间
-  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: board ? fTex : blank(255, 255, 128, 255) }, uFld3: { value: board ? fTex : blank(255, 255, 0, 255) }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
+  const U = { uHgt: { value: hTex }, uFld: { value: fTex }, uFld2: { value: board ? fTex : blank(255, 255, 128, 255) }, uFld3: { value: board ? fTex : blank(255, 255, 0, 255) }, uSize: { value: new T.Vector2(W, H) }, uRise: { value: 1 }, uPale: { value: 0 }, uTime: { value: 0 }, uFog: { value: bg }, uFogAt: { value: new T.Vector2(...S.fog) }, uEye: { value: cam.position }, uSun: { value: new T.Vector3(-.62, .58, -.45).normalize() } };
 
   const sharpen = () => Promise.all((board ? [] : [['2', false, U.uFld2], ['3', true, U.uFld3]]).map(([n, near, u]) => field(n, near).then(t => { gl.initTexture(t); const was = u.value; u.value = t; was.dispose(); }).catch(e => console.warn('精细的地形图没下来，先用粗的', e.message))));
 
@@ -157,7 +158,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
   const CELL = `vec3 cell(float w, vec2 t, out float l, out float a){ l = floor(w / 256.); a = (w - l*256.) / 255.; if(l < 0.) l += 256.; float k = floor(l / 64.); l -= k * 64.; return vec3(t * (k < .5 ? 2. : k < 1.5 ? 16. : k < 2.5 ? 256. : 8192.), l); }`;
   const lmMat = (tex, n, light, lift = 1) => new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...U, uTex: { value: tex }, uK: { value: n }, uSat: { value: S.lm.sat }, uGain: { value: new T.Vector3(...S.lm.gain).multiplyScalar(lift) }, uSky: { value: tint(S.lm.sky, light?.[1], .3) }, uSunC: { value: tint(S.lm.sun, light?.[0]) }, uShade: { value: new T.Vector3(...S.lm.shade) }, uOn: { value: 1 }, uHot: { value: 0 } },
     vertexShader: `precision highp float; in vec4 aP; in vec2 aT; uniform float uK, uOn; out vec3 vP; out vec3 vT; out float vA; out float vH; ${CELL} void main(){ float l; vT = cell(aP.w, aT, l, vA); vec3 q = aP.xyz / 32767. * uK; q.y *= uOn; vH = q.y; vec4 w = modelMatrix * vec4(q, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: FRAG + `precision highp sampler2DArray; uniform sampler2DArray uTex; uniform float uSat, uHot, uOn; uniform vec3 uGain, uSky, uSunC, uShade; in vec3 vP; in vec3 vT; in float vA; in float vH; out vec4 o; void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(n, uEye - vP) < 0.) n = -n; float ao = pow(vA, 1.35); vec3 c = t.rgb; float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, uSat) * uGain; vec3 L = mix(uShade, uSky, ao * (.66 + .34 * n.y)) + uSunC * max(dot(n, uSun), 0.) * smoothstep(.25, .8, vA); c *= L; c *= mix(.72, 1., smoothstep(0., .12, vH)); c += uHot * vec3(.10); o = vec4(fogged(c, vP), 1.); }` });
+    fragmentShader: FRAG + `precision highp sampler2DArray; uniform sampler2DArray uTex; uniform float uSat, uHot, uOn; uniform vec3 uGain, uSky, uSunC, uShade; in vec3 vP; in vec3 vT; in float vA; in float vH; out vec4 o; void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(n, uEye - vP) < 0.) n = -n; float ao = pow(vA, 1.35); vec3 c = t.rgb; float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, uSat) * uGain; vec3 L = mix(uShade, uSky, ao * (.66 + .34 * n.y)) + uSunC * max(dot(n, uSun), 0.) * smoothstep(.25, .8, vA); c *= L; c *= mix(.72, 1., smoothstep(0., .12, vH)); c += uHot * vec3(.10); o = vec4(paled(fogged(c, vP)), 1.); }` });
   // 有关卡光影的地标，按客户端 XScenePBR 的算式画（依据：客户端着色器里的 GLSL，不是目测）：
   //   漫反射 = 底色 ×（1 - 金属）×（主光 × n·l + 环境光与光影图按关卡给的比例混合）；高光用 GGX；反射取关卡自己的环境立方体图（压成二阶球谐）；
   //   阴影不是把主光去掉，而是整体乘 mix(阴影色, 1, …)；自发光最后加；曲线是后处理里的 (1 - e^(-3.25·s))^1.81，s 是伽马值。
@@ -187,7 +188,7 @@ void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec
   float a2 = max(ro*ro, .002); a2 *= a2; float nh = max(dot(n, h), 0.), dd = (nh*a2 - nh)*nh + 1.00001, sp = min(a2 * .3183 / (dd*dd), 24.);
   vec3 lit = c * (.96 - .96*me) * (uSunC*nl + amb) + F * (sp*nl*uSunC*step(.001, uSpec.g) + sky(reflect(-v, n), mix(1., .667, ro), mix(1., .25, ro)) * uSpec * vS.y * mix(.4, 1., vA));
   lit *= mix(uDark.rgb, vec3(1.), 1. - uDark.a * (1. - sh)); lit += c * vM.rgb * em * uGlow; lit *= uExp * (1. + uHot * .25);
-  vec3 k = pow(1. - exp(-3.25 * pow(lit, vec3(1./2.2))), vec3(1.81)); k = mix(vec3(dot(k, vec3(.3,.59,.11))), k, uSat) * uTint; o = vec4(fogged(min(k, 1.), vP), 1.); }` }); };
+  vec3 k = pow(1. - exp(-3.25 * pow(lit, vec3(1./2.2))), vec3(1.81)); k = mix(vec3(dot(k, vec3(.3,.59,.11))), k, uSat) * uTint; o = vec4(paled(fogged(min(k, 1.), vP)), 1.); }` }); };
   // 曝光只在远处小模型上算一次，精细版沿用，换档时亮度不会跳。
   // 贴图本来就亮的压暗一点，免得在强光下变成一片白
   const dimmer = (mean, pos, ix) => { let w = 0, v = 0; const step = Math.max(1, ix.length / 9000 | 0) * 3; for (let i = 0; i < ix.length; i += step) { const p = ix[i] * 4, q = ix[i + 1] * 4, r = ix[i + 2] * 4, a = [0, 1, 2].map(k => pos[q + k] - pos[p + k]), b = [0, 1, 2].map(k => pos[r + k] - pos[p + k]), A = Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); w += A; v += A * mean[(pos[p + 3] >> 8) & 63]; } return clamp(.42 / Math.max(v / w, .01), .78, 1); };
@@ -204,7 +205,7 @@ void main(){ vec4 t = texture(uTex, vT); if(t.a < .42 || uOn < .02) discard; vec
     fragmentShader: FRAG + `uniform sampler2D uFoot; uniform vec2 uTurn; in vec3 vP; in vec2 vL; out vec4 o; float foot(vec2 p){ p = vec2(p.x*uTurn.x - p.y*uTurn.y, p.x*uTurn.y + p.y*uTurn.x); return texture(uFoot, p / 2.7 + .5).r; }
 void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill = vec3(0.); ${RING}
   float sh = max(foot(vL) * ${styleId === 'paper' ? '.42' : '.62'}, foot(vL + uSun.xz * .13) * ${styleId === 'paper' ? '.30' : '.45'}) * (1. - smoothstep(1.2, 1.34, d));
-  vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a); }` }));
+  vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a * (1. - uPale)); }` }));
     m.position.set(p.x, p.y + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05) + .03, p.z); m.renderOrder = 1; p.base = m; world.add(m); }; if (STAGE[board] !== 'space') flat.forEach(ring);
   // 离开场视野近的先搭好就开图，其余的在后台一座座立起来。
   const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r); if (!first) opened();
