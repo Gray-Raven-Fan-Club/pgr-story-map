@@ -13,7 +13,7 @@ export const args = () => { const a = process.argv.slice(2), o = {}, _ = []; for
 const J = n => JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR || path.join(ROOT, 'public/data'), n + '.json'), 'utf8'));
 // 用到这个模型的地点；一座里有几处的，也算上
 export const placeOf = id => placeIn({ earth: J('earth'), other: J('other'), boards: J('boards') }, id);
-export const need = id => { if (!/^[a-z0-9-]+$/.test(id || '')) die('要写模型编号，例如 hervoya-station'); return placeOf(id) || die(`地图上没有哪个地点在用 ${id}`); };
+export const need = id => { if (!/^[a-z0-9_-]+$/.test(id || '')) die('要写模型编号，例如 hervoya-station'); return placeOf(id) || die(`地图上没有哪个地点在用 ${id}`); };
 // 读网页用的精细版，还原成一个个点
 export function readLm2(file) { const b = fs.readFileSync(file); if (b.toString('latin1', 0, 4) !== 'LM2 ') die(`${file} 不是 .lm2 文件`); const l = b.readUInt32LE(4), h = JSON.parse(b.subarray(8, 8 + l)), part = k => new Uint8Array(b.subarray(8 + l + h.parts[k][0], 8 + l + h.parts[k][0] + h.parts[k][1])), get = (k, n, w, mode) => { const o = new Uint8Array(n * w); MD.decodeGltfBuffer(o, n, w, part(k), mode); return o.buffer; };
   const pos = new Int16Array(get('p', h.n, 8, 'ATTRIBUTES')), t = new Uint16Array(get('c', h.n, 4, 'ATTRIBUTES')), uv = new Float32Array(h.n * 2), layer = new Uint8Array(h.n), lit = h.lit ? new Uint8Array(get('l', h.n, 4, 'ATTRIBUTES')) : null, x = get('x', h.i, h.wide ? 4 : 2, 'TRIANGLES');

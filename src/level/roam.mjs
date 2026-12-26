@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, F
 export function roam({ c, ui, height, exit }) {
   ui.insertAdjacentHTML('beforeend', `<p class="tip"></p><div class="stick" hidden><i></i></div><div class="lift" hidden><button aria-label="${tr('上升')}">${tr('升')}</button><button aria-label="${tr('下降')}">${tr('降')}</button></div>`);
   const call = el('div', 'call', icon('cursor-click'), el('b', '', '点击鼠标，沉浸式查看'), el('small', '', 'WASD 走，H 看全部操作，Esc 回地图')); call.hidden = true; ui.append(call);
-  const info = btn('info', '操作说明', () => sheet(!open), icon('info'), '操作'), keys = el('div', 'keys sheet', el('h2', '', '操作说明'), btn('x', '关掉操作说明', () => sheet(false), icon('x')), el('div', 'list')); keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', tr('操作说明')); info.setAttribute('aria-expanded', 'false'); ui.append(keys); ui.querySelector('.corner').prepend(info);
+  const info = btn('info', '操作说明', () => sheet(!open), icon('info'), '操作'), keys = el('div', 'keys sheet', el('h2', '', '操作说明'), btn('x', '关掉操作说明', () => sheet(false), icon('x')), el('div', 'list'), el('p', 'invite', '想改这座地标，回地图点它的卡片，选“上传模型”。收下以后，卡片上会写你的名字。')); keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', tr('操作说明')); info.setAttribute('aria-expanded', 'false'); ui.append(keys); ui.querySelector('.corner').prepend(info);
   const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.firstChild, lift = ui.querySelector('.lift'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), spot = new Vector3();
   const R = { on: false, body: null, yaw: 0, pitch: 0, fov: FOV, zoom: 1, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get open() { return open; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
   let pads = new Map(), walk = null, pinch = null, z = 1, open = false, back = false, tipT = 0, tapped = 0, unlocked = -1e9, told = false, stuck = 0, hinted = -1e9, wheelT = 0, carry = true, stir = 0;
@@ -47,7 +47,7 @@ export function roam({ c, ui, height, exit }) {
   // 刚松开鼠标的一秒左右，浏览器不让再锁
   const lock = () => { const no = () => R.on && !R.locked && say('刚松开鼠标，等一下再点', 2); try { c.requestPointerLock()?.catch?.(no); } catch { no(); } };
   // 操作说明：打开时松开鼠标、停住；关掉时，原来锁着鼠标的接着锁上（按 Esc 关的浏览器不让锁，点一下就行）
-  const list = () => keys.lastChild.replaceChildren(keyList(LEVEL[input.touch ? 'touch' : 'pc']));
+  const list = () => keys.querySelector('.list').replaceChildren(keyList(LEVEL[input.touch ? 'touch' : 'pc']));
   // 中途换了手指或鼠标：提示、升降按钮、操作说明一起换
   input.on(() => { if (!R.on) return; if (input.touch) unlock(); lift.hidden = !input.touch; if (open) list(); else hush(); beckon(); });
   const sheet = (v, relock = true) => { if (v === open) return; open = v; if (v) { back = R.locked; release(); hush(); list(); unlock(); } keys.hidden = !v; info.setAttribute('aria-expanded', v); document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };
