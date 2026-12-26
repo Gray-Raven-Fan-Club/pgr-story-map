@@ -12,7 +12,7 @@ import { field } from './field.mjs';
 import { pointer } from './where.mjs';
 import { roam } from './roam.mjs';
 import { MAPS, bid } from '../shared/maps.mjs';
-import { keep, resume } from '../shared/last.mjs'; import { fullHint, fullRow } from '../shared/fullhint.mjs';
+import { keep, resume } from '../shared/last.mjs'; import { fullHint, menuRows } from '../shared/fullhint.mjs';
 import { $, el, btn, icon, link, face, copy, say, full, fullBtn, look, leave, small, tall, get, story, shell, read, chapterOf, upto, input, lang, tr, joinDots, pageUrl, off, GROUP, REPO } from '../shared/shell.mjs';
 const q = new URLSearchParams(location.search), page = document.documentElement.dataset.page || 'map', still = q.has('still') || sessionStorage.getItem('pgr-map-cam');
 const [earth, other, art, follow, d, boards, levels, stops, credits] = await Promise.all([get('earth'), get('other'), get('art'), get('route'), story(), get('boards'), get('levels'), get('stops'), get('credits').catch(() => ({ models: {}, people: {} })) /* 没有署名表也能看地图 */]);
@@ -197,8 +197,8 @@ if (still) { await m.rest; openHash(true); if (saved) Object.assign(m.goal, JSON
 loading = false; { const st = history.state; if (st?.panel) { if (small || tall) { held = st; panel.open(st.panel); } else history.replaceState(null, ''); } else landed = !!panel.now; } // 刷新、从别的网页退回来时，面板照样开着
 addEventListener('hashchange', () => { cur = location.hash; if (skip) { skip = false; return; } const h = cur.slice(1), id = h === 'follow' ? 'route' : h; if ((small || tall) && ['events', 'search', 'route', 'layer', 'about', 'marks'].includes(id)) { landed = false; history.replaceState({ panel: id, link: 1 }, '', location.pathname + location.search); cur = ''; } openHash(false, h); track(); });
 Object.assign(window, { dive, map: m, steps, showPlace: (id, v) => { const p = m.byId.get(id); show.place(p, true, p.views?.find(o => o.id === v) || null); }, route, panel, line, marking: pins }); document.documentElement.dataset.ready = '1';
-// 手机上怎么全屏。第一次来的说明还在时先不出现，关掉说明再说
-const hint = fullHint(); $('#menu .row').before(fullRow(hint, () => menuOpen(false)));
+// 手机上怎么全屏、怎么添加成 App。第一次来的说明还在时先不出现，关掉说明再说
+const hint = fullHint(); $('#menu .row').before(...menuRows(hint, () => menuOpen(false)));
 // 第一次打开地图：说清这是什么、从哪里开始，顺便问读到哪里。选过进度、按过“知道了”就不再出现；开着面板、卡片、路线时先让开。
 // 暂时不问，直接进地图，没选过的全部显示；要恢复就把 GREET 改成 true。读到哪里在菜单和首页里随时能选
 const GREET = false;

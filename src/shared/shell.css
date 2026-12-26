@@ -29,7 +29,7 @@ svg{width:1em;height:1em;display:block}
 .menu{position:fixed;left:calc(var(--rail) + 10px);bottom:16px;width:380px;max-width:calc(100vw - var(--rail) - 20px);max-height:calc(100vh - 32px);overflow-y:auto;z-index:8;padding:20px;animation:rise .3s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .menu .pages{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-bottom:12px}.menu .pages a{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:var(--t5)}.menu .pages svg{font-size:var(--i3);color:var(--s-acc)}.menu .pages a:hover,.menu .pages .now{background:var(--s-hover)}
-.menu .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--s-line)}.menu select{max-width:230px}
+.menu .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--s-line)}.menu select{max-width:230px}.menu kbd{margin-left:8px;font:inherit;font-size:var(--t2);color:var(--s-soft)}
 select,.field{background:var(--s-field);border:var(--edge);color:var(--s-ink);padding:0 10px;height:var(--h2)}select option,select optgroup{background:#fff;color:#111}
 .sheet{background:var(--s-bg);color:var(--s-ink)}
 /* 主题和语言：左栏上点开，竖着排。主题前面一小块是那一套的底色和强调色 */

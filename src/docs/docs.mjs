@@ -1,7 +1,8 @@
 // 地图以外的页面：人物、关系、统计、台词、几步之内、元素表、今天。
-import { $, el, btn, icon, link, face, copy, get, story, shell, small, clamp, rank, read, say, thanks, AUTHOR, lang, away, TAGS, tr, joined, joinDots, num, finds, pageUrl } from '../shared/shell.mjs';
+import { $, el, btn, icon, link, face, copy, get, story, shell, small, clamp, rank, read, say, thanks, AUTHOR, lang, away, TAGS, tr, joined, joinDots, num, finds, pageUrl } from '../shared/shell.mjs'; import { fullHint, menuRows } from '../shared/fullhint.mjs';
 const page = document.documentElement.dataset.page, need = { kin: ['people'], people: ['people', 'words', 'route'], stat: ['count'], words: ['words', 'people', 'route'], six: ['count', 'people'], table: ['people'], today: ['days'] }[page], d = await story(), D = {}; await Promise.all(need.map(async n => D[n] = await get(n)));
-const T = (id, name, ico) => ({ id, name, icon: ico, run: () => window.kinTool?.(id) }), { rail } = shell(page, { data: d, tools: page === 'kin' ? [T('find', '搜索', 'magnifying-glass'), T('mark', '高亮', 'funnel'), T('key', '图例', 'list-dashes')] : [] });
+const T = (id, name, ico) => ({ id, name, icon: ico, run: () => window.kinTool?.(id) }), { rail, toggle: menuOpen } = shell(page, { data: d, tools: page === 'kin' ? [T('find', '搜索', 'magnifying-glass'), T('mark', '高亮', 'funnel'), T('key', '图例', 'list-dashes')] : [] });
+$('#menu .row').before(...menuRows(fullHint(), () => menuOpen(false)));
 const main = $('main'), KIND = { family: '亲人', made: '制造', team: '同队', love: '恋人', friend: '朋友', foe: '对手', teach: '师徒', same: '同一人', serve: '效力', kill: '死于' };
 const by = D.people && new Map(D.people.people.map(p => [p.id, p])), named = D.people && new Map(D.people.people.flatMap(p => [p.name, ...(p.aka || [])].map(n => [n, p]))), groups = D.people && new Map(D.people.groups.map(g => [g.id, g]));
 const seen = p => d.done(d.nodes.get(p.first)), pic = p => d.faces[p.name] || (p.aka || []).map(a => d.faces[a]).find(Boolean), F = (p, c) => face(p.name, pic(p), c), links = () => D.people.links.filter(l => d.done(d.nodes.get(l.from)) && by.has(l.a) && by.has(l.b) && seen(by.get(l.a)) && seen(by.get(l.b)));
