@@ -16,7 +16,7 @@ const FAR = 2600, WALK = [3, 6]; // 镜头最远退到哪；一段路走几秒
 export function walk({ m, line, ui }) {
   const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', tr('沿路线走')); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
   // stations 是所有的站，一拨人挨着一拨人；order 是按剧情先后排的次序；list 是现在这种看法要走的站；only 是只跟着第几拨，null 是一起看；T 是每一拨走到了第几步
-  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), seats = new Map(), adrift = 0, north = null, held = null, run = 0, names = new Set();
+  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), seats = new Map(), adrift = 0, north = null, back = false, run = 0, names = new Set();
   const hand = () => small || tall, main = s => line.placed(s.stops[0]) || s.stops.map(line.placed).find(Boolean) || null, spots = s => s.stops.map(line.placed).filter(Boolean), lost = s => s.stops.filter(q => !line.placed(q)), key = q => line.keyOf(q), of = (i, k) => stations.find(s => s.i === i && s.k === k);
   const rest = () => { clearTimeout(timer); timer = 0; };
   // 自动播放：走到了，留够读完这段字的时间再走
@@ -75,16 +75,16 @@ export function walk({ m, line, ui }) {
   const pic = i => { const g = groups[i], n = g.chars?.find(n => ui.faces[n]) || g.who; return face(n, ui.faces[n]); };
   const draw = () => { const s = list[at]; if (!s) return; const c = COLORS[s.i % 4], end = at === list.length - 1, q = s.stops[0], off = !main(s), note = off ? q.none ? '' : ui.where(q) : ui.mine(s), more = s.stops.slice(1); for (const e of all4) { e.style.setProperty('--c', c); e.style.setProperty('--p', (at + 1) / list.length); }
     const k = (c, label, ico, run, ...w) => btn(c, label, run, icon(ico), ...w), prev = k('prev', '上一站', 'caret-left', () => step(-1)); prev.disabled = at < 1;
-    const [label, ico, act] = !end ? ['下一站', 'caret-right', () => step(1)] : ui.next() && only == null ? ['下一章', 'caret-double-right', ui.next()] : groups.length > 1 ? ['回到一起看', 'users-three', () => view(null)] : ['从头再走', 'arrow-counter-clockwise', () => { held = null; playing = true; go(0, true); }], next = k('main', label, ico, act, el('span', '', label));
+    const [label, ico, act] = !end ? ['下一站', 'caret-right', () => step(1)] : ui.next() && only == null ? ['下一章', 'caret-double-right', ui.next()] : groups.length > 1 ? ['回到一起看', 'users-three', () => view(null)] : ['从头再走', 'arrow-counter-clockwise', () => { playing = true; go(0, true); }], next = k('main', label, ico, act, el('span', '', label));
     const words = el('div', 'words', el('p', 'at', el('i', 'dot'), q.none ? el('b', 'name', s.name) : btn('name', '', () => open(q), s.name), el('span', 'who', s.who), note ? btn('note', '', () => open(q), icon('map-pin'), note) : '', ...more.map(q => btn('note', '', () => open(q), icon('map-pin'), tr`还有${ui.label(q)}`))), el('p', 'text', s.text));
     const people = groups.length > 1 ? el('div', 'who', k('together', '大家一起看', 'users-three', () => view(null)), ...groups.map((g, i) => { const b = btn('', tr`只跟着${g.who}`, () => view(i), pic(i)); b.style.setProperty('--c', COLORS[i % 4]); b.setAttribute('aria-pressed', i === only); return b; })) : ''; people && people.firstChild.setAttribute('aria-pressed', only == null);
-    const auto = playing ? k('auto', '暂停', 'pause', () => pause(true), el('span', '', '暂停')) : k('auto', '自动播放', 'play', play, el('span', '', '自动播放')), tools = [k('', '复制这一站的链接', 'link-simple', () => { pause(true); ui.share(); }), k('', ui.name(), 'list-dashes', ui.whole), k('', '不走了', 'x', ui.stop)], was = document.activeElement?.title;
+    const auto = playing ? k('auto', '暂停', 'pause', () => pause(), el('span', '', '暂停')) : k('auto', '自动播放', 'play', play, el('span', '', '自动播放')), tools = [k('', '复制这一站的链接', 'link-simple', () => { pause(); ui.share(); }), k('', ui.name(), 'list-dashes', ui.whole), k('', '不走了', 'x', ui.stop)], was = document.activeElement?.title;
     if (hand()) { box.replaceChildren(people, auto, ...tools); tale.replaceChildren(prev, words, next); } else { box.replaceChildren(people, auto, prev, next, ...tools); tale.replaceChildren(words); } body.classList.toggle('hand', hand()); body.style.setProperty('--say', tale.offsetHeight + 'px'); light(s);
     if (was && document.activeElement === body) [...box.querySelectorAll('button'), ...tale.querySelectorAll('button')].find(b => b.title === was && !b.disabled)?.focus({ preventScroll: true }); }; // 按钮每换一站重做一次，键盘的焦点留在同一个按钮上
 
   // 点地名或小图：这是哪里，这一站的剧情画面也放在这里，不点就不出来
   const scenery = q => { const s = list[at], src = s?.stops.includes(q) && ui.pic(s); if (!src) return ''; const i = el('img', 'scene'); i.src = src; i.alt = ''; i.onerror = () => i.remove(); return i; };
-  const open = q => { pause(true); peek.replaceChildren(btn('x', '关闭', close, icon('x')), scenery(q), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
+  const open = q => { pause(); peek.replaceChildren(btn('x', '关闭', close, icon('x')), scenery(q), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
   const steps = k => groups.map((_, i) => { let t = -1; for (let j = 0; j <= k; j++) if (list[j].i === i) t = list[j].k; return t; });
   const go = (k, cut) => { const s = list[k]; if (!s) return; close(); rest(); const me = ++run, ahead = !cut && k === at + 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
     const done = () => { if (me !== run) return; moving = false; T[s.i] = s.k; tale.classList.remove('away'); again(); };
@@ -92,11 +92,10 @@ export function walk({ m, line, ui }) {
     if (!ahead) { done(); const to = still(); if (to) m.fly(to, { least: 1.4 }); seat(cut); return; }
     const f = film(s); moving = true; if (s.k > 0) T[s.i] = s.k - 1; tale.classList.add('away'); m.fly(f.to, { sec: f.sec, track: f.track || (() => ({})), each: (t, end) => { if (me !== run) return; if (s.k > 0) T[s.i] = s.k - 1 + f.who(t); if (end) done(); } }); seat(); };
   // 往前往后一站。人还在走时再点“下一站”，就直接走到
-  const step = d => { pause(true); if (d > 0 && moving) m.land(); else go(at + d); };
+  const step = d => { pause(); if (d > 0 && moving) m.land(); else go(at + d); };
   // 换看法：i 是只跟着第几拨，null 是一起看。尽量停在同一站
-  const view = (i, n) => { pause(true); const s = n ?? list[at]; only = i; list = i == null ? order.map(j => stations[j]) : stations.filter(s => s.i === i); at = -1; T = groups.map(() => -1); lay(); let k = list.indexOf(s); if (k < 0) { const seenAt = order.indexOf(stations.indexOf(s)); k = Math.max(0, list.findLastIndex(q => order.indexOf(stations.indexOf(q)) <= seenAt)); } go(k, true); };
-  // hand 是人自己停的：记住，标完位置回到同一章时不接着放
-  const pause = hand => { if (hand) held = groups; if (!playing) return; playing = false; rest(); draw(); }, play = () => { held = null; playing = true; if (moving) draw(); else if (at === list.length - 1) go(0, true); else go(at + 1); };
+  const view = (i, n) => { pause(); const s = n ?? list[at]; only = i; list = i == null ? order.map(j => stations[j]) : stations.filter(s => s.i === i); at = -1; T = groups.map(() => -1); lay(); let k = list.indexOf(s); if (k < 0) { const seenAt = order.indexOf(stations.indexOf(s)); k = Math.max(0, list.findLastIndex(q => order.indexOf(stations.indexOf(q)) <= seenAt)); } go(k, true); };
+  const pause = () => { if (!playing) return; playing = false; rest(); draw(); }, play = () => { playing = true; if (moving) draw(); else if (at === list.length - 1) go(0, true); else go(at + 1); };
   tale.onclick = e => { if (hand() && !e.target.closest('button')) tale.querySelector('.main').click(); }; addEventListener('resize', () => { if (at >= 0) { draw(); for (const b of tiles.values()) { const h = b.hidden; b.hidden = false; b.w = b.offsetWidth; b.h = b.offsetHeight; b.hidden = h; } ui.moved(); seat(); } });
   m.pickPawn = i => { if (at < 0) return; view(only === i && groups.length > 1 ? null : i); };
   // 小图在屏幕上的哪里：虚线从正中间接出去，被小图盖住一截，看着就是从边上出来的；dx、dy 是人站的地方，在小图上沿
@@ -106,9 +105,10 @@ export function walk({ m, line, ui }) {
     // 现在停在第几站：mark 写进网址，一起看是“~第几个”，只跟一拨人是“@第几站”，编号都从 1 开始
     get mark() { return at < 0 ? '' : only == null ? at ? '~' + (at + 1) : '' : '@' + (stations.indexOf(list[at]) + 1); },
     // gs：[{who, chars, stops}]，all：每一站 {i 第几拨, k 第几步, stops 这一站的几个地方, who, name, text}，seq：按剧情先后的次序，mark：从哪一站开始
-    start(gs, all, seq, mark = '', fixed = false) { groups = gs; stations = all; order = seq || all.map((_, i) => i); moving = false; if (!all.length) return; for (const e of [box, tale]) e.hidden = false; body.classList.add('walking'); const [, kind, n] = /^([@~])(\d+)$/.exec(mark) || [], j = clamp(+n - 1 || 0, 0, all.length - 1), first = kind === '@' || gs.length < 2 ? all[j] : all[order[j]]; only = kind === '@' || gs.length < 2 ? first.i : null; /* 指定了某个人的某一站，是要看那一站，不往下放 */ playing = !fixed && kind !== '@' && held !== gs; list = only == null ? order.map(i => all[i]) : all.filter(s => s.i === only); at = -1; T = gs.map(() => -1); lay(); m.far = tall ? 4300 : 0; /* 竖屏窄，横跨半个地球的几章要退得比平时更远才装得下 */ go(list.indexOf(first), fixed ? 'still' : true); },
-    // fresh 是读者自己不走了：下次打开同一章，照样自动播放
-    stop(fresh) { if (fresh) held = null; run++; rest(); m.land(); at = -1; list = []; playing = moving = false; m.far = 0; for (const e of all4) e.hidden = true; tale.classList.remove('away'); body.classList.remove('walking', 'docked', 'peeking', 'hand'); },
+    start(gs, all, seq, mark = '', fixed = false) { groups = gs; stations = all; order = seq || all.map((_, i) => i); moving = false; if (!all.length) return; for (const e of [box, tale]) e.hidden = false; body.classList.add('walking'); const [, kind, n] = /^([@~])(\d+)$/.exec(mark) || [], j = clamp(+n - 1 || 0, 0, all.length - 1), first = kind === '@' || gs.length < 2 ? all[j] : all[order[j]]; only = kind === '@' || gs.length < 2 ? first.i : null; /* 不管从哪里进来都自动播放；只有标完位置回到原来那一站时停着，让人看看标的地方 */ playing = !fixed && !back; back = false; list = only == null ? order.map(i => all[i]) : all.filter(s => s.i === only); at = -1; T = gs.map(() => -1); lay(); m.far = tall ? 4300 : 0; /* 竖屏窄，横跨半个地球的几章要退得比平时更远才装得下 */ go(list.indexOf(first), fixed ? 'still' : true); },
+    // 标完位置，马上要回到路线
+    back() { back = true; },
+    stop() { run++; rest(); m.land(); at = -1; list = []; playing = moving = false; m.far = 0; for (const e of all4) e.hidden = true; tale.classList.remove('away'); body.classList.remove('walking', 'docked', 'peeking', 'hand'); },
     // 自己动了地图：自动播放停下，镜头交给他，人照样走完
-    free() { if (at >= 0) { pause(true); adrift = 1e-3; } } };
+    free() { if (at >= 0) { pause(); adrift = 1e-3; } } };
 }
