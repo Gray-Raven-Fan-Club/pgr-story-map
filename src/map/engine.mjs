@@ -207,10 +207,9 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   float sh = max(foot(vL) * ${styleId === 'paper' ? '.42' : '.62'}, foot(vL + uSun.xz * .13) * ${styleId === 'paper' ? '.30' : '.45'}) * (1. - smoothstep(1.2, 1.34, d));
   vec3 c = fill; float a = k; c = mix(c, ${styleId === 'paper' ? 'vec3(.16,.20,.23)' : 'vec3(.0,.008,.02)'}, a > 0. ? sh / (sh + a*(1.-sh) + 1e-4) : 1.); a = sh + a*(1. - sh); c = mix(c, line, ring); a = max(a, ring); if(a < .004) discard; o = vec4(fogged(c, vP), a * (1. - uPale)); }` }));
     m.position.set(p.x, p.y + (styleId === 'sand' && !board ? p.y * .2 + .72 : .05) + .03, p.z); m.renderOrder = 1; p.base = m; world.add(m); }; if (STAGE[board] !== 'space') flat.forEach(ring);
-  // 开图要的 14 座一次全要，离服务器远的人不用等三个来回。
   // 离开场视野近的先搭好就开图，其余的在后台一座座立起来。
   const [hx, hz] = board ? [home[0], home[1]] : at(home[0], home[1]), queue = [...flat].sort((a, b) => Math.hypot(a.x - hx, a.z - hz) - Math.hypot(b.x - hx, b.z - hz)), first = Math.min(queue.length, 14); let got = 0, opened; const ready = new Promise(r => opened = r); if (!first) opened();
-  const rest = Promise.all([ready.then(sharpen), ...Array.from({ length: 16 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })]); const warm = () => gl.compileAsync(scene, cam); /* 着色器在后台编译好再画第一帧，不然第一帧会卡住 */ await Promise.all([warm(), ready]); await warm();
+  const rest = Promise.all([ready.then(sharpen), ...Array.from({ length: 6 }, async () => { for (let p; p = queue.shift();) { try { await lms.far(p); } catch (e) { console.error('地标没读出来', p.lm, e.message); } onProgress(3 + Math.min(1, ++got / first)); if (got === first) opened(); } })]); const warm = () => gl.compileAsync(scene, cam); /* 着色器在后台编译好再画第一帧，不然第一帧会卡住 */ await Promise.all([warm(), ready]); await warm();
 
   // 镜头：goal 是要去的地方，cur 每帧追过去。
   const HOME = { x: hx, z: hz, dist: home[2], az: 0, pol: home[3] || .58 }, cur = { ...HOME, dist: HOME.dist * 1.12, pol: .05, up: 0 }, goal = { ...HOME, up: 0 }; let rate = .9, gy = 0, off = 0, down = 0; const view = { off: 0, down: 0 };
