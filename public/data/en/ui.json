@@ -631,6 +631,7 @@
 " · {0} 票": " · votes: {0}",
 "还有 {0} 个地方": "{0} more places",
 "{0} 个位置，{1} 票": "Spots: {0} · Votes: {1}",
+"正文写明了经纬度，这里不投票": "The story gives exact coordinates, so there is no vote here",
 "投出去了，大家都能看到": "Vote sent. Everyone can see it",
 "把我以前标的 {0} 处也投出去": "Also send my earlier marks ({0})",
 "大家正在标": "Being marked now",
