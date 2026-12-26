@@ -1,13 +1,18 @@
 // node scripts/build.mjs [--base=/pgr-story-map/] [--out=dist] [--local] [--site=https://…]
 // 把 src 和 public 做成一个可以直接放到静态托管上的文件夹。模型放在 public/lm，会一起发布；--local 再叠上 local/ 里还没提交的模型。
-// 每个网页做两份：中文在原来的地址，英文在 en/ 下面，脚本、数据和图片共用。英文见 docs/英文版.md。
+// 每个网页每种语言做一份：中文在原来的地址，别的在 en/、ja/、ko/、tw/ 下面，脚本、数据和图片共用。见 docs/多语言.md。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { build } from 'esbuild';
 import { LEVELS } from './levels.mjs';
-import { english, names, word } from './english.mjs';
+import { english, names, word, LANGS as TONGUES } from './english.mjs';
 
+// 日文、韩文、繁中不下载简体字体（字形不对，字也不全），把同一个字体名指到系统里那种语言的字体；系统里没有就用浏览器替这种语言选的
+const FACES = { ja: { Mid: ['Hiragino Sans W4', 'HiraginoSans-W4', 'Yu Gothic Medium', 'YuGothic-Medium', 'Noto Sans CJK JP Medium', 'Meiryo'], Bold: ['Hiragino Sans W7', 'HiraginoSans-W7', 'Yu Gothic Bold', 'YuGothic-Bold', 'Noto Sans CJK JP Bold', 'Meiryo Bold'], Light: ['Hiragino Sans W3', 'HiraginoSans-W3', 'Yu Gothic Regular', 'YuGothic-Regular', 'Noto Sans CJK JP Regular', 'Meiryo'] },
+  ko: { Mid: ['Apple SD Gothic Neo Medium', 'AppleSDGothicNeo-Medium', 'Malgun Gothic', 'MalgunGothic', 'Noto Sans CJK KR Medium'], Bold: ['Apple SD Gothic Neo Bold', 'AppleSDGothicNeo-Bold', 'Malgun Gothic Bold', 'MalgunGothicBold', 'Noto Sans CJK KR Bold'], Light: ['Apple SD Gothic Neo Regular', 'AppleSDGothicNeo-Regular', 'Malgun Gothic', 'MalgunGothic', 'Noto Sans CJK KR Regular'] },
+  tw: { Mid: ['PingFang TC Medium', 'PingFangTC-Medium', 'Microsoft JhengHei', 'MicrosoftJhengHeiRegular', 'Noto Sans CJK TC Medium'], Bold: ['PingFang TC Semibold', 'PingFangTC-Semibold', 'Microsoft JhengHei Bold', 'MicrosoftJhengHeiBold', 'Noto Sans CJK TC Bold'], Light: ['PingFang TC Regular', 'PingFangTC-Regular', 'Microsoft JhengHei', 'MicrosoftJhengHeiRegular', 'Noto Sans CJK TC Regular'] } };
+const faces = (css, g) => css.replace(/(@font-face\{font-family:"PGR (Mid|Bold|Light)";src:)[^;]*/g, (_, a, w) => a + FACES[g][w].map(n => `local("${n}")`).join());
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs', 'swap/swap.mjs'];
 export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = 'https://pgr.050818.xyz', here = false, site = 'https://gray-raven-fan-club.github.io' } = {}) {
@@ -16,11 +21,12 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
   fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
   if (local) fs.cpSync(path.join(root, 'local'), out, { recursive: true });
   const src = path.join(root, 'src'), opt = { bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'linked', logLevel: 'warning' };
-  const N = names(), W = { ...word('ui'), ...N }; fs.writeFileSync(path.join(out, 'data/en/names.json'), JSON.stringify(N));
+  const W = {}; for (const g in TONGUES) { const N = names(g); W[g] = { ...word('ui', g), ...N }; fs.mkdirSync(path.join(out, 'data', g), { recursive: true }); fs.writeFileSync(path.join(out, 'data', g, 'names.json'), JSON.stringify(N)); }
   for (const f of walk(src)) { if (f.endsWith('.mjs')) continue; const to = path.join(out, path.relative(src, f)); fs.mkdirSync(path.dirname(to), { recursive: true });
     let s = fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")\//g, `$1${base}`).replace(/url\(\//g, `url(${base}`);
-    if (f.endsWith('.html')) { const at = path.relative(src, f).replaceAll('\\', '/').replace(/index\.html$/, ''), alt = (l, u) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${u}${at}">`, en = path.join(out, 'en', path.relative(src, f)); // 告诉搜索引擎这两页是同一页的两种语言
-      s = s.replace(/<title>/, alt('zh-CN', '') + alt('en', 'en/') + alt('x-default', '') + '<title>'); fs.mkdirSync(path.dirname(en), { recursive: true }); fs.writeFileSync(en, english(s, base, W)); }
+    if (f.endsWith('.html')) { const at = path.relative(src, f).replaceAll('\\', '/').replace(/index\.html$/, ''), alt = (l, u) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${u}${at}">`; // 告诉搜索引擎这几页是同一页的几种语言
+      s = s.replace(/<title>/, alt('zh-CN', '') + Object.entries(TONGUES).map(([g, t]) => alt(t.tag, g + '/')).join('') + alt('x-default', '') + '<title>'); for (const g in TONGUES) { const page = path.join(out, g, path.relative(src, f)); fs.mkdirSync(path.dirname(page), { recursive: true }); fs.writeFileSync(page, english(FACES[g] ? s.replaceAll('shared/shell.css', `shared/shell.${g}.css`) : s, base, W[g], g)); } }
+    if (/shared[\\/]shell\.css$/.test(f)) for (const g in FACES) fs.writeFileSync(to.replace(/\.css$/, `.${g}.css`), faces(s, g));
     fs.writeFileSync(to, s); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
   const ver = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'level/worker.js'))).digest('hex').slice(0, 8); // 换了内容网址就变，不会配上浏览器里旧的那份

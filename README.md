@@ -2,7 +2,7 @@
 
 可视化《战双帕弥什》剧情里的地点、3D建模、年代和人物放到一张能转动的地图上。
 
-**在线看：<https://gray-raven-fan-club.github.io/pgr-story-map/>**　英文版 English: <https://gray-raven-fan-club.github.io/pgr-story-map/en/>
+**在线看：<https://gray-raven-fan-club.github.io/pgr-story-map/>**　[English](https://gray-raven-fan-club.github.io/pgr-story-map/en/) · [日本語](https://gray-raven-fan-club.github.io/pgr-story-map/ja/) · [한국어](https://gray-raven-fan-club.github.io/pgr-story-map/ko/) · [繁體中文](https://gray-raven-fan-club.github.io/pgr-story-map/tw/)
 
 > 全文剧透。没读完的话，先在左下角“菜单 → 读到哪里”选好进度，后面的内容会自动收起。
 
@@ -15,7 +15,7 @@
 | 台词 | 单拎出来也站得住的话，按主题、哪本书、谁说的来挑 |
 | 统计、几步之内、元素表、今天 | 几种换个角度看剧情的小玩法 |
 
-有中文和英文两种语言。三套样子可以换：白图（默认）、夜图、沙盘。电脑、手机横屏和竖屏都有专门的排版。
+有简体中文、英文、日文、韩文、繁体中文五种语言。三套样子可以换：白图（默认）、夜图、沙盘。电脑、手机横屏和竖屏都有专门的排版。
 
 ## 构建
 
@@ -51,7 +51,7 @@ npm run dev
 | `src/shared/` | 左栏、菜单、换样子、阅读进度 |
 | `scripts/` | 构建、预览、检查 |
 
-更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[英文版](docs/英文版.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)、[关卡](docs/关卡.md)。
+更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[多语言](docs/多语言.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)、[关卡](docs/关卡.md)。
 
 想做模型的，跟着 **[做一座地标](docs/做一座地标.md)** 从头走一遍：怎么找到游戏里的场景、怎么切、怎么补光影、怎么放到地图上。要用的工具和关卡场景在[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/releases/tag/models-20261223)（国内可以用[夸克网盘](https://pan.quark.cn/s/d4e688324bd0)，内容一样，要登录夸克），不用自己解包客户端。每座地标取自哪一关、哪些地点还缺模型，见[地标来源](docs/地标来源.md)。
 

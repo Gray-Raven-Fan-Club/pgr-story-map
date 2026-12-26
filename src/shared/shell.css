@@ -32,8 +32,8 @@ svg{width:1em;height:1em;display:block}
 .menu .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--s-line)}.menu select{max-width:230px}
 select,.field{background:var(--s-field);border:var(--edge);color:var(--s-ink);padding:0 10px;height:var(--h2)}select option,select optgroup{background:#fff;color:#111}
 .sheet{background:var(--s-bg);color:var(--s-ink)}
-/* 主题：左栏上点开，三个竖着排，前面一小块是那一套的底色和强调色 */
-#themes{width:auto;min-width:148px;padding:6px;display:grid;gap:2px}#themes button{display:flex;align-items:center;gap:10px;min-height:var(--h2);padding:0 12px;font-size:var(--t4)}#themes button:hover{background:var(--s-hover)}#themes [aria-pressed=true]{background:var(--sel);color:var(--sel-ink)}
+/* 主题和语言：左栏上点开，竖着排。主题前面一小块是那一套的底色和强调色 */
+:is(#themes,#tongues){width:auto;min-width:148px;padding:6px;display:grid;gap:2px}#themes button,#tongues button{display:flex;align-items:center;gap:10px;min-height:var(--h2);padding:0 12px;font-size:var(--t4)}#themes button:hover,#tongues button:hover{background:var(--s-hover)}#themes [aria-pressed=true],#tongues [aria-pressed=true]{background:var(--sel);color:var(--sel-ink)}
 .swatch{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid #8a9aa0;background:linear-gradient(135deg,var(--bg) 50%,var(--acc) 0)}.seg .swatch{display:none}
 .face{display:inline-grid;place-items:center;width:32px;height:32px;overflow:hidden;background:var(--s-hover);color:var(--s-ink);flex:none;font-size:var(--t3)}.face img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 
@@ -55,7 +55,7 @@ select,.field{background:var(--s-field);border:var(--edge);color:var(--s-ink);pa
 @media(max-width:600px) and (orientation:portrait){:root{--rail:0px;--foot:calc(64px + env(safe-area-inset-bottom))}
 #rail{inset:auto 0 0;width:auto;height:var(--foot);flex-direction:row;align-items:stretch;gap:0;padding:0 4px env(safe-area-inset-bottom);border:0!important;border-top:1px solid var(--line)!important;z-index:7}[data-look=paper] #rail{background:#f6f8f8;border-top:var(--edge)!important}
 .item{flex:1 1 0;width:auto!important;min-width:0;padding:0;align-content:center;gap:4px}.item svg{font-size:var(--i4)}.item span{font-size:var(--t1)}.item:is([aria-pressed=true],.on)::before,.item.now::before{content:"";position:absolute;left:22%;right:22%;top:-1px;height:3px;background:var(--acc)}
-#themes{display:none}#rail hr,#rail .gap,#rail .skin,#rail.has-tools .page,#rail .logo{display:none}#rail.has-tools .logo{display:block;position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;margin:0;z-index:4}
+#themes,#tongues{display:none}#rail hr,#rail .gap,#rail .skin,#rail.has-tools .page,#rail .logo{display:none}#rail.has-tools .logo{display:block;position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;margin:0;z-index:4}
 .menu{left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:var(--foot);width:auto;max-width:none;max-height:none;padding:16px 20px 20px;border-width:1px 0 0!important;z-index:8}.menu .pages{grid-template-columns:1fr;gap:0}.menu .pages a{min-height:50px;padding:0 10px;font-size:var(--t6);gap:16px}.menu .pages svg{font-size:var(--i4)}.menu .row{min-height:56px}.menu select{max-width:60vw}
 #snack{bottom:calc(var(--foot) + 70px);width:max-content;max-width:calc(100vw - 32px)}:is(.open,.panelled,.picked,.walking) #snack{bottom:auto;top:calc(100px + env(safe-area-inset-top))}/* 底下有卡片或面板时，提示条到上面去，不盖住按钮 */select,input[type=search],.field{font-size:var(--t5)!important}}
 /* 手机横着拿：有工具的页面，左栏先放全工具，去别的页面走菜单。 */
@@ -63,10 +63,10 @@ select,.field{background:var(--s-field);border:var(--edge);color:var(--s-ink);pa
 /* 去剧情站的链接：书本在前，离开本站的箭头在后 */
 .site{display:inline-flex;align-items:center;gap:8px;min-height:var(--h2);color:var(--acc);font-size:var(--t5)}.site:hover span{text-decoration:underline;text-underline-offset:4px}.site svg{font-size:var(--i3);flex:none}.site svg:last-child{font-size:var(--i1)}
 /* 换语言：左栏最下面一格，手机在菜单里和首页右上角 */
-.menu .langs button{min-width:88px}@media(max-height:760px){#rail.has-tools .tongue{display:none}}@media(max-height:560px),(max-width:600px) and (orientation:portrait){#rail .tongue{display:none}}
+@media(max-height:760px){#rail.has-tools .tongue{display:none}}@media(max-height:560px),(max-width:600px) and (orientation:portrait){#rail .tongue{display:none}}
 /* 英文比中文长：按词折行，左栏的字小一号 */
-:lang(en) .item span{font-size:11px;letter-spacing:-.01em;text-align:center}:lang(en) :is(h1,h2,h3,p,li,small,span){overflow-wrap:break-word}
-.tongue-top{display:none}@media(max-width:600px) and (orientation:portrait),(max-height:560px){.tongue-top{position:absolute;z-index:2;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;font-size:15px;color:var(--soft)}.tongue-top svg{font-size:20px}}
+:is(:lang(en),:lang(ja),:lang(ko)) .item span{font-size:11px;letter-spacing:-.01em;text-align:center}:lang(ko) :is(h1,h2,h3,p,li,small,span,b,button,a){word-break:keep-all}:lang(en) :is(h1,h2,h3,p,li,small,span){overflow-wrap:break-word}
+.tongue-top{display:none}@media(max-width:600px) and (orientation:portrait),(max-height:560px){.tongue-top{position:absolute;z-index:2;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;font-size:15px;color:var(--soft)}.tongue-top svg{font-size:20px}.tongue-top select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.tongue-top:focus-within{outline:2px solid var(--acc)}}
 @media(max-width:600px) and (orientation:portrait){:lang(en) #head .maps a{font-size:13px;letter-spacing:-.01em;white-space:nowrap}}
 /* 手机上按钮换行会把介绍挤没，排成一行横着滑。右边和底部渐隐，看得出还有；末尾空出同样宽，滑到头不会淡掉 */
 @media(max-width:600px) and (orientation:portrait),(max-height:560px){#card .views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:36px;--fade:linear-gradient(90deg,#000 calc(100% - 36px),transparent);-webkit-mask-image:var(--fade);mask-image:var(--fade)}#card .views button{flex:none;white-space:nowrap}#card .in-card{padding-bottom:24px;--fade:linear-gradient(#000 calc(100% - 24px),transparent);-webkit-mask-image:var(--fade);mask-image:var(--fade)}}
