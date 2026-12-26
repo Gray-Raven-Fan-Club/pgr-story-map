@@ -24,7 +24,7 @@ jobs:
       - run: npm ci --ignore-scripts && node node_modules/esbuild/install.js
       - run: npm run check
       - run: node scripts/levels.mjs
-      - run: node scripts/build.mjs --base=/pgr-story-map/
+      - run: node scripts/build.mjs --base=/pgr-story-map/ --votes=https://pgr.050818.xyz/map-marks --chat=https://pgr.050818.xyz/map-chat
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist, include-hidden-files: true }
