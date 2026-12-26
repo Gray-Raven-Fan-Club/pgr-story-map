@@ -7,7 +7,8 @@
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
 import { el, btn, icon, look as skin, fullBtn, input, tr } from '../shared/shell.mjs';
-const FOV = 55, D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
+import { FOV, fovOf } from './view.mjs';
+const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // 手感都在这里调。放大多少按“倍数的对数”累计，和一次滚多少、分几次滚没有关系：普通滚轮一格约 .14 到 .17
 const PUSH = .66, // 到底以后再放大这么多就进去，滚轮约四五格，双指约 1.9 倍
   LEAN = .15, // 快要进去时镜头跟着往前探多少
@@ -33,12 +34,12 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   // 正在换到另一处的，等换完再进，免得进错关卡
   // 已经在图上的地点，玩家标到别处的那座副本（带 moved）不能进，免得顶掉原来那座
   const spec = p => p && !p.moved && !p.turning && p.show !== false && p.mesh && levels[p.lm], hot = g => { let best = null, bd = 1.8; for (const p of m.places) if (spec(p)) { const d = Math.hypot(g[0] - p.x, g[1] - p.z) / p.r; if (d < bd) { bd = d; best = p; } } return best; }, nameOf = p => p.view?.name || p.name;
-  let look, land, mid, endD, pol1, az1, askFor = null; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = FOV; };
+  let look, land, mid, endD, pol1, az1, askFor = null; const free = { p: new T.Vector3(), q: new T.Quaternion(), fov: FOV }, aim = (a, b) => { const d = b.clone().sub(a).normalize(); return [Math.atan2(-d.x, -d.z), Math.asin(d.y)]; }, rest = () => { free.p.copy(land); free.q.setFromRotationMatrix(M4.lookAt(land, look, UP)); free.fov = fovOf(m.vw.w / m.vw.h); };
   const forget = () => { clearTimeout(drop); lv?.dispose(); lv = solid = null; S.ready = false; S.fail = ''; };
   const aimAt = p => { if (S.p === p && L === levels[p.lm]) return; forget(); S.p = p; L = levels[p.lm]; mid = new T.Vector3(L.mid[0], L.y0, L.mid[1]); look = V(L.look); land = V(L.eye); endD = land.distanceTo(look); pol1 = Math.acos(clamp((land.y - look.y) / endD, -1, 1)); az1 = Math.atan2(land.x - look.x, land.z - look.z); rest(); };
   // 下载：走到这里说明真的要进去了。失败以后再放大一次或点“重试”就重来；中途不进了，由 end 里的 forget 停掉下载
   const load = async () => { clearTimeout(drop); if (lv || S.busy) return; S.fail = ''; stall = 0; seen = -1; S.busy = true; const p = S.p, l = L, t0 = performance.now(); let me; try { kit ??= await code(); if (S.p !== p || L !== l || !S.on) return;
-      R ??= kit.roam({ c, ui, height: () => m.vw.h, exit: leave }); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; } }; if (m.small) me.post.samples = 2; me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: FOV }; S.busy = false; await me.load(); if (lv !== me) return; S.ready = true; api.ms = performance.now() - t0; }
+      R ??= kit.roam({ c, ui, height: () => m.vw.h, exit: leave }); m.crisp?.(true); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; } }; if (m.small) { me.post.samples = 2; me.post.smooth = true; } me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: free.fov }; S.busy = false; await me.load(); if (lv !== me) return; S.ready = true; api.ms = performance.now() - t0; }
     catch (e) { if (me ? lv === me : S.p === p && S.on) { S.fail = e.message || '下载失败'; lv?.dispose(); lv = solid = null; console.error('关卡没打开', e); } } finally { if (!me) S.busy = false; if (L !== l && S.on) load(); } };
   // 沙盘和关卡的换算：同一个点，两边只差平移、转角和大小
   const k = () => S.p.mesh.scale.x / L.R, turn = () => S.p.mesh.rotation.y + (L.yaw || 0) * D, toLevel = v => v.clone().sub(S.p.mesh.position).divideScalar(k()).applyAxisAngle(UP, -turn()).add(mid), toMap = v => v.clone().sub(mid).applyAxisAngle(UP, turn()).multiplyScalar(k()).add(S.p.mesh.position), TQ = new T.Quaternion();
@@ -53,7 +54,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   const shut = v => { for (const e of body.children) if (e !== ui && !/^(gl|ink)$/.test(e.id) && !/SCRIPT|STYLE/.test(e.tagName)) { if (v && !e.inert) { e.inert = true; e.dataset.dive = '1'; } else if (!v && e.dataset.dive) { e.inert = false; delete e.dataset.dive; } } };
   const begin = () => { if (S.on) return; S.on = true; S.near = S.going = false; S.s = S.v = S.t = 0; S.still = null; saveOff = { ...m.view }; m.view.off = m.view.down = 0; body.classList.add('dive'); shut(true); history.pushState({ ...history.state, dive: 1 }, ''); }; // 多记一笔历史：在关卡里按后退是回地图，不是离开网站
   addEventListener('popstate', () => { if (S.on && !history.state?.dive) leave(); });
-  const end = () => { const p = S.p; S.on = S.near = S.going = S.walk = false; S.s = S.v = S.t = S.leaving = 0; S.still = null; body.classList.remove('dive', 'inside'); shut(false); if (saveOff) Object.assign(m.view, saveOff); m.goal.dist = Math.max(m.goal.dist, NEAR); if (home) { Object.assign(m.goal, home); home = null; m.move(quiet.matches ? 60 : 3); } if (p?.mesh) p.mesh.visible = p.show !== false; if (p?.base) p.base.visible = p.show !== false; rest(); push = 0; lean = NEAR; mute = true; clearTimeout(drop); if (S.ready && !m.small) drop = setTimeout(forget, 20000); else forget(); };
+  const end = () => { const p = S.p; m.crisp?.(false); S.on = S.near = S.going = S.walk = false; S.s = S.v = S.t = S.leaving = 0; S.still = null; body.classList.remove('dive', 'inside'); shut(false); if (saveOff) Object.assign(m.view, saveOff); m.goal.dist = Math.max(m.goal.dist, NEAR); if (home) { Object.assign(m.goal, home); home = null; m.move(quiet.matches ? 60 : 3); } if (p?.mesh) p.mesh.visible = p.show !== false; if (p?.base) p.base.visible = p.show !== false; rest(); push = 0; lean = NEAR; mute = true; clearTimeout(drop); if (S.ready && !m.small) drop = setTimeout(forget, 20000); else forget(); };
   // 减少动态效果：不飞，淡出、换地方、再淡入
   const swap = f => { if (cutting) return; cutting = true; veil.classList.add('on'); setTimeout(() => { f(); setTimeout(() => { veil.classList.remove('on'); cutting = false; }, 80); }, 220); };
   // 退出时回到哪里：进去之前地图停着的地方。已经贴得很近的，退远一点，看得见这座地标
@@ -88,7 +89,7 @@ export function enter(m, c, { levels, url, tex, worker, still = false, body = do
   for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => { pts.delete(e.pointerId); two = null; }, { capture: true });
   addEventListener('keydown', e => { if (!S.on || R?.on || e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab' || /^F\d/.test(e.key) || /^(Enter| )$/.test(e.key) && ui.contains(document.activeElement)) return; if (e.key === 'Escape') leave(); eat(e); }, { capture: true });
   // 帧率不够就降一点清晰度
-  const pace = { t: 0, n: 0, slow: 0, scale: 1, age: 0 }, govern = dt => { if (still || (pace.age += dt) < 3) return; pace.t += dt; pace.n++; if (pace.t < 1) return; const ms = pace.t / pace.n * 1000; pace.t = pace.n = 0; if (ms > 24) { if (++pace.slow > 2) { pace.slow = 0; if (pace.scale > .55) pace.scale *= .85; } } else pace.slow = 0; };
+  const pace = { t: 0, n: 0, slow: 0, scale: 1, age: 0 }, govern = dt => { if (still || (pace.age += dt) < 3) return; pace.t += dt; pace.n++; if (pace.t < 1) return; const ms = pace.t / pace.n * 1000; pace.t = pace.n = 0; if (ms > 24) { if (++pace.slow > 1) { pace.slow = 0; pace.scale = Math.max(.5, pace.scale * clamp(Math.sqrt(18 / ms), .7, .88)); } } else pace.slow = 0; };
   // 每帧由地图引擎调用：先摆镜头，再决定画什么。返回 true 表示地图这帧不用画
   const pose = (cam, dt) => { if (!S.on) return; dt = Math.min(dt, .05);
     if (S.still != null) S.s = S.still;
