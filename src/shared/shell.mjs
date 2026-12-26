@@ -110,7 +110,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
   menu.append(el('label', 'row', el('span', '', '语言'), langPick()));
-  document.body.append(menu, themes.box, tongues.box); settle();
+  document.body.append(menu, themes.box, tongues.box); settle(); if (CHAT) import('./chat.mjs').then(m => m.chat(page)); // 右下角的聊天框，没接聊天室的不出现
   addEventListener('pointerdown', e => { for (const p of pops) if (!p.box.hidden && !p.box.contains(e.target) && !p.open.contains(e.target)) p.toggle(false); }, true);
   addEventListener('keydown', e => { const p = e.key === 'Escape' && pops.find(p => !p.box.hidden); if (p) { p.toggle(false); p.open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };
