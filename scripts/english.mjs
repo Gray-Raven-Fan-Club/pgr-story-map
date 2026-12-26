@@ -55,7 +55,7 @@ export function look(g = 'en') { const T = TABLE(g), J = n => `${g}/${n}.json`;
   for (const r of N) { if (seen.has(r.zh)) bad.push(`${T} 里“${r.zh}”写了两遍`); seen.add(r.zh); if (!/^(官方|非官方)$/.test(r.sure)) bad.push(`${T} 里“${r.zh}”要写“官方”或“非官方”`); }
   const { need, bare } = found ||= ui(); for (const [f, v] of bare) bad.push(`${f} 里带变量的字要写成 tr\`…\`，不然别的语言里是中文：${v.trim().slice(0, 40)}`); for (const k of need) if (!U[k] && !named[k]) miss('ui', k);
   const used = new Map(); for (const [n, pick] of Object.entries(DATA)) { const W = ONLY.has(n) ? {} : word(n, g), all = new Set(pick(JSON.parse(text(at('public/data', n + '.json')))).filter(v => typeof v === 'string' && HAN.test(v))); used.set(n, all); for (const k of all) if (!W[k] && !named[k] && !U[k]) miss(ONLY.has(n) ? 'names' : n, k); }
-  const server = fs.existsSync(at('server/door.mjs')) ? ['door', 'work'].map(n => text(at('server', n + '.mjs'))).join() : '';
+  const server = fs.existsSync(at('server/door.mjs')) ? ['door', 'work', 'votes'].map(n => text(at('server', n + '.mjs'))).join() : '';
   for (const n of ['ui', ...Object.keys(DATA).filter(n => !ONLY.has(n))]) { const W = word(n, g); for (const [k, v] of Object.entries(W)) { if (n === 'ui' ? !need.has(k) && !server.includes(k) && ![...used.values()].some(s => s.has(k)) : !used.get(n).has(k)) (spare[n] ||= new Set()).add(k);
     if (!v) continue; if (holes(k) !== holes(v) && n === 'ui') bad.push(`${J(n)} 里译文的 {0}、{1} 和原文对不上：${k.slice(0, 40)}`); const w = wrong(g, v); if (w) bad.push(`${J(n)} 的译文里${w}：${v.slice(0, 50)}`); } }
   for (const r of N) { const w = wrong(g, r.en); if (w) bad.push(`${T} 的译名里${w}：${r.en}`); }

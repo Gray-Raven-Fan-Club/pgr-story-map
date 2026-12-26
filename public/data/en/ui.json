@@ -783,5 +783,9 @@
 "上一步": "Back",
 "跳过引导": "Skip the tour",
 "引导": "Tour",
-"重看引导": "See it again"
+"重看引导": "See it again",
+"等太久了，再试一次": "Took too long. Try again",
+"没算对": "That check didn't work. Try again",
+"没有这个地点": "No such place",
+"位置不对": "That spot isn't valid"
 }
