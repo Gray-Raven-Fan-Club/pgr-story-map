@@ -521,7 +521,7 @@
 "展开看是哪些": "Show them",
 "选一个地方，选好在哪张图，再点出你觉得它该在的位置。已经在图上的也能标，原来的不会动。标的位置只存在这个浏览器里，复制下来才能给别人看。": "Pick a place, pick a map, then tap where you think it belongs. You can pin places already on the map too, and the originals won't move. Pins stay in this browser. Copy them to show others.",
 "不走了": "Stop",
-"停下": "Pause",
+"暂停": "Pause",
 "自动播放": "Autoplay",
 "沿路线走": "Walk the route",
 "还有{0}": "Also {0}",
