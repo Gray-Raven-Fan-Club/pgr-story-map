@@ -2,7 +2,7 @@
 
 可视化《战双帕弥什》剧情里的地点、3D建模、年代和人物放到一张能转动的地图上。
 
-**在线看：<https://gray-raven-fan-club.github.io/pgr-story-map/>**　[English](https://gray-raven-fan-club.github.io/pgr-story-map/en/) · [日本語](https://gray-raven-fan-club.github.io/pgr-story-map/ja/) · [한국어](https://gray-raven-fan-club.github.io/pgr-story-map/ko/) · [繁體中文](https://gray-raven-fan-club.github.io/pgr-story-map/tw/)
+**在线看：<https://atlas.050818.xyz/>**　[English](https://atlas.050818.xyz/en/) · [日本語](https://atlas.050818.xyz/ja/) · [한국어](https://atlas.050818.xyz/ko/) · [繁體中文](https://atlas.050818.xyz/tw/)
 
 > 全文剧透。没读完的话，先在左下角“菜单 → 读到哪里”选好进度，后面的内容会自动收起。
 
@@ -36,7 +36,7 @@ npm run dev
 会写代码、会画图、熟剧情，或者只是愿意挑错，都可以来。具体有哪些事、怎么做，看 **[参与说明](CONTRIBUTING.md)**。
 
 - QQ 群：1141312257
-- [报错或提建议](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/issues/new/choose)
+- [报错或提建议](https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose)
 
 ## 文件在哪
 
@@ -57,7 +57,7 @@ npm run dev
 
 想改现在的模型，在地图上点开那座，卡片上有“上传模型”和给 AI 的说明，不用账号，步骤见[模型](docs/模型.md#改现在的一座)。
 
-想从头做一座的，跟着 **[做一座地标](docs/做一座地标.md)** 从头走一遍：怎么找到游戏里的场景、怎么切、怎么补光影、怎么放到地图上。要用的工具和关卡场景在[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/releases/tag/models-20261223)（国内可以用[夸克网盘](https://pan.quark.cn/s/d4e688324bd0)，内容一样，要登录夸克），不用自己解包客户端。每座地标取自哪一关、哪些地点还缺模型，见[地标来源](docs/地标来源.md)。
+想从头做一座的，跟着 **[做一座地标](docs/做一座地标.md)** 从头走一遍：怎么找到游戏里的场景、怎么切、怎么补光影、怎么放到地图上。要用的工具和关卡场景在[开发资源包](https://github.com/Gray-Raven-Fan-Club/pgr-atlas/releases/tag/models-20261223)（国内可以用[夸克网盘](https://pan.quark.cn/s/d4e688324bd0)，内容一样，要登录夸克），不用自己解包客户端。每座地标取自哪一关、哪些地点还缺模型，见[地标来源](docs/地标来源.md)。
 
 ## 许可证
 

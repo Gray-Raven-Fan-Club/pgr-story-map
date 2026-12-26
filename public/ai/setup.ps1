@@ -1,7 +1,7 @@
 ﻿# 备好改地标模型要用的东西：Git、Node.js 22、Blender、仓库和依赖。已经有的不重装，可以反复运行。
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 [-Folder 放仓库的位置]
 # 软件只用 Windows 自带的 winget 从各自的官方来源装。安装时可能弹出系统的权限窗口，要由人来点。
-param([string]$Folder = (Join-Path (Get-Location) 'pgr-story-map'), [string]$Repo = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map.git', [string]$Branch = '')
+param([string]$Folder = (Join-Path (Get-Location) 'pgr-atlas'), [string]$Repo = 'https://github.com/Gray-Raven-Fan-Club/pgr-atlas.git', [string]$Branch = '')
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 function Stop-Here($t) { Write-Host "没备好：$t"; exit 1 }

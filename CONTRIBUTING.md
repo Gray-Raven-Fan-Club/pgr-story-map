@@ -15,7 +15,7 @@
 | 手机 | 竖屏排版；在真手机上试触屏和流畅度 | `src/map/map.css`、`src/docs/docs.css` | CSS，或者只要有手机 |
 | 无障碍 | 键盘操作、读屏、对比度 | `src/shared/`、`src/map/panels.mjs` | 前端 |
 | 翻译 | 校对英文、日文、韩文、繁体中文；[译名表](docs/多语言.md)里标着“非官方”的，知道官方叫法就换上 | `public/data/` 下的 `en`、`ja`、`ko`、`tw`，见[多语言](docs/多语言.md)。想加别的语言，先开 issue 说一声 | 那种语言 |
-| 试用反馈 | 哪里卡、哪里看不懂、哪里打不开 | [提 issue](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/issues/new/choose) | 不用会代码 |
+| 试用反馈 | 哪里卡、哪里看不懂、哪里打不开 | [提 issue](https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose) | 不用会代码 |
 
 想做的事不在表里也行，先开个 issue 说一声，免得两个人做重。
 
@@ -24,7 +24,7 @@
 - 改好了模型：在地图上点开那座，点卡片上的“上传模型”，选 `.glb`，写两行字就能交，不用账号。
 - 给没有模型的地点建了一座：把 `.glb` 发到 QQ 群 1141312257，写上地点和想署的名。
 - 别的事：进 QQ 群说一声，会有人帮你改进去。
-- 或者填[内容有误](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/issues/new?template=content.yml)，写清是哪个地点或哪一章、哪里不对、依据是哪一章哪一段。
+- 或者填[内容有误](https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new?template=content.yml)，写清是哪个地点或哪一章、哪里不对、依据是哪一章哪一段。
 
 ## 改代码或数据
 

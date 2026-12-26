@@ -18,20 +18,20 @@ Invoke-WebRequest '<网站>ai/setup.ps1' -OutFile setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-脚本不长，运行前先读一遍。它检查 Git、Node.js 22 和 Blender，缺哪个就用 winget 从官方来源装哪个，再把仓库下载到 `pgr-story-map` 文件夹，装好依赖。用不到 Python，也用不到游戏客户端。
+脚本不长，运行前先读一遍。它检查 Git、Node.js 22 和 Blender，缺哪个就用 winget 从官方来源装哪个，再把仓库下载到 `pgr-atlas` 文件夹，装好依赖。用不到 Python，也用不到游戏客户端。
 
 **对了会看到**：最后一行是“都备好了”。
 
 然后进入仓库，后面的命令都在这里运行：
 
 ```powershell
-cd pgr-story-map
+cd pgr-atlas
 ```
 
 提示找不到 `node` 或 `git`，是这个窗口还没认出刚装的软件，新开一个窗口就行。
 
 不是 Windows 的话，自己装好 Git、Node.js 22 以上、Blender 4.2 以上，再运行：
-`git clone --depth 1 https://github.com/Gray-Raven-Fan-Club/pgr-story-map`，进去以后 `npm ci`，再 `npm ci --prefix scripts/model`。苹果电脑和 Linux 还没有试过。
+`git clone --depth 1 https://github.com/Gray-Raven-Fan-Club/pgr-atlas`，进去以后 `npm ci`，再 `npm ci --prefix scripts/model`。苹果电脑和 Linux 还没有试过。
 
 ## 2. 取出现在的模型
 
@@ -148,7 +148,7 @@ git checkout -b model-<编号>
 git add public/lm public/data docs
 git -c user.name="$me" -c user.email="$no+$me@users.noreply.github.com" commit -F work/<编号>/说明.txt
 git push -u mine model-<编号>
-gh pr create --repo Gray-Raven-Fan-Club/pgr-story-map --head "${me}:model-<编号>" --title "标题" --body-file work/<编号>/正文.md
+gh pr create --repo Gray-Raven-Fan-Club/pgr-atlas --head "${me}:model-<编号>" --title "标题" --body-file work/<编号>/正文.md
 ```
 
 提交前先写好两个文件（UTF-8）：
