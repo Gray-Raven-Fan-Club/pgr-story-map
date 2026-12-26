@@ -150,7 +150,11 @@ const dots = x => { if (!layers.ev || followed || walker || line.diagram) { name
 const c = $('#ink'), pts = new Map(); let from = null, moved = false, two = null; const SLOP = { touch: 10, pen: 8 }; // 离按下的地方超过这么多像素才算拖，不然就是点；手指按着总会抖一点
 const onPlane = (x, y) => m.pick(x, y);
 // 对着地标一直放大，就走进它的整个关卡。要排在下面这些指针操作前面，进去以后由那边先接手
-m.plane = onPlane;  const dive = enter(m, c, { foot: () => tall ? m.cover() + (panel.now || picked || followed ? 12 : 14) : followed && !small && way !== 'line' ? deck.offsetHeight + 90 : small ? 62 : 84, levels, url: l => LEVELS + 'l/' + l.scene + '.' + l.v + '.lvl', tex: LEVELS + 't/', worker: WORKER, still }); m.X.pose = dive.pose; m.X.draw = dive.draw; m.X.close = p => !levels[p.lm];
+// 走进关卡以后的剧情点。同一处有好几个场景的，先找专门写这个场景的，没有就用整个地方的。没读到的章节不给，只有大概、还没读完的事也不给
+const inSpot = s => [s.id, stops[s.sid]?.same, stops[s.sid]?.in].filter(Boolean), tales = p => { const by = id => { const evs = d.events.filter(e => d.told(e) && d.whole(e) && e.places.includes(id)), told = new Set(evs.flatMap(e => e.now.map(n => n.id))), list = evs.map(e => ({ id: 'e-' + e.id, at: d.chapter(e)?.order ?? 1e4, eye: e.when, title: e.title, text: e.text, node: d.chapter(e), cast: d.cast(e).filter(n => d.faces[n]).slice(0, 6).map(n => ({ name: n, face: d.faces[n] })) })), few = [];
+    for (const c of follow) { const n = d.nodes.get(c.id); if (!d.done(n)) continue; const lines = c.groups.map(g => { const s = g.stops.find(s => s.say && inSpot(s).includes(id)); return s && [g.who, s.say]; }).filter(Boolean).slice(0, 3); if (lines.length) (told.has(c.id) ? few : list).push({ id: `c-${c.id}-${id}`, at: n.order ?? 1e4, eye: c.book, title: c.name, lines, node: n }); } if (list.length < 5) list.push(...few); /* 已经有事件的章节一般不再单列，内容少的地方才补上 */ return list.sort((a, b) => a.at - b.at); };
+  const own = p.view ? by(p.view.id) : [], list = own.length ? own : by(p.id), n = small || tall ? 8 : 12; return list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]); };
+m.plane = onPlane;  const dive = enter(m, c, { foot: () => tall ? m.cover() + (panel.now || picked || followed ? 12 : 14) : followed && !small && way !== 'line' ? deck.offsetHeight + 90 : small ? 62 : 84, levels, url: l => LEVELS + 'l/' + l.scene + '.' + l.v + '.lvl', tex: LEVELS + 't/', worker: WORKER, tales, still }); m.X.pose = dive.pose; m.X.draw = dive.draw; m.X.close = p => !levels[p.lm];
 // 看线走的时候，触屏上一指翻站、两指动地图（和 Mapbox、谷歌地图嵌在网页里时的“合作手势”一个道理）；鼠标照旧拖地图
 const paging = () => steps.on && steps.grab;
 // 记住抓的是地图上的哪一点
