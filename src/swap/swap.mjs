@@ -8,7 +8,7 @@ import { parse } from '../map/lm.mjs';
 import { DID, ask as tell } from '../map/credits.mjs';
 import { where } from '../shared/where.mjs';
 import { MAPS } from '../shared/maps.mjs';
-const API = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8788/' : 'https://pgr.050818.xyz/map-upload/', MAX = 25; // 收件的程序在 server/，本机预览时用本机的
+const API = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8788/' : UPLOAD, MAX = 25; // 收件的程序在 server/，本机预览时用本机的
 const q = new URLSearchParams(location.search), id = q.get('lm') || '', from = q.get('from') || '', main = $('main'); shell('swap');
 const [earth, boards, other] = await Promise.all(['earth', 'boards', 'other'].map(get)), all = [...earth, ...other]; let place;
 for (const [on, p] of [...earth.map(p => ['earth', p]), ...Object.entries(boards).flatMap(([k, b]) => b.places.map(p => [k, p]))]) for (const v of [p, ...(p.views || [])]) if (v.lm === id) { const n = p.name || all.find(o => o.id === (p.of || p.id))?.name; place ||= { at: `${MAPS[on][1]}#${v.id}`, name: v === p ? tr(n) : `${tr(n)} · ${tr(v.name)}`, own: /自己建的模型/.test(v.note || '') }; }

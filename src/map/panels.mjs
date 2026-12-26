@@ -6,7 +6,7 @@ import { MAPS, bid } from '../shared/maps.mjs';
 const BLURB = tr`战双的剧情，现在能在地图上看了。
 九龙、空中花园、卡塔尼亚……剧情里去过的地方放到了地图上，地标大多取自游戏关卡，也有玩家自己建的，可以转着看，还能走进去。还能顺着年表走，或者挑一章，看每拨人从哪里走到哪里。
 网页打开就能看，不用下载。没读完也不怕，设好读到哪里，后面的内容会收起来。
-https://gray-raven-fan-club.github.io/pgr-story-map/
+${HOME}
 玩家自制，非官方。想一起做的来 QQ 群 ${GROUP}，代码在 ${REPO}`;
 export function panels(ctx) {
   const { d, m, show, route } = ctx, box = document.body.appendChild(el('aside', 'panel sheet')); box.id = 'panel'; box.hidden = true; let now = null, who = '', only = false, lit = null, asked = '', cast = null; /* asked 是上次搜的，看完一条回来不用再打；cast 是人物表，第一次搜的时候才下载 */
