@@ -159,16 +159,16 @@ body.dive > #ink { cursor: default; touch-action: none; }
 /* 摇杆和按键：半透明的外形加图标，平时淡，按下、跑起来才用强调色发亮。发亮要比手指大一圈，不然被挡住看不见 */
 #dive .shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: rgb(8 10 18 / .3); stroke: rgb(255 255 255 / .6); stroke-width: 1.5px; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
 #dive .shape path { vector-effect: non-scaling-stroke; }
-#dive .stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; }
+#dive .stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; opacity: .7; transition: opacity .2s; }
 #dive .stick .shape { fill: rgb(8 10 18 / .18); }
 #dive .stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .82); color: #0a0b0d; font-size: 28px; transition: background .12s, box-shadow .12s; }
 #dive .stick i svg:last-child, #dive .stick.run i svg:first-child { display: none; }
 #dive .stick.run i svg:last-child { display: block; }
-#dive .stick.idle { left: calc(max(12px, env(safe-area-inset-left)) + 94px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 88px); opacity: .5; }
+#dive .stick.idle { left: calc(max(12px, env(safe-area-inset-left)) + 94px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 88px); opacity: .36; }
 #dive .stick.run .shape { stroke: var(--acc); }
-#dive .stick.run i { background: var(--acc); box-shadow: 0 0 16px var(--acc); }
+#dive .stick.run i { background: var(--acc); box-shadow: 0 0 8px var(--acc); }
 #dive .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 150px; height: 148px; }
-#dive .lift button { position: absolute; width: 58px; height: 58px; display: grid; place-items: center; color: #fff; font-size: 27px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .9; animation: walk-in .22s var(--ease, ease-out); }
+#dive .lift button { position: absolute; width: 58px; height: 58px; display: grid; place-items: center; color: #fff; font-size: 27px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .58; transition: opacity .2s; animation: walk-in .22s var(--ease, ease-out); }
 #dive .lift .hop { width: 76px; height: 76px; right: 4px; bottom: 66px; font-size: 36px; }
 #dive .lift .soar { right: 86px; bottom: 34px; }
 #dive .lift .sink { right: 13px; bottom: 0; }
@@ -177,7 +177,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .lift:not(.fly) :is(.hop, .soar) svg:last-child, #dive .lift.fly :is(.hop, .soar) svg:nth-child(2) { display: none; }
 #dive .lift.fly button { animation-name: fly-in; }
 #dive .lift.fly .shape { stroke: var(--acc); }
-#dive .lift button.on { opacity: 1; color: #0a0b0d; filter: drop-shadow(0 0 9px var(--acc)); scale: 1.08; }
+#dive .lift button.on { opacity: .78; color: #0a0b0d; filter: drop-shadow(0 0 5px var(--acc)); scale: 1.08; }
 #dive .lift button.on .shape { fill: var(--acc); stroke: #fff; }
 #dive .lift button.on svg:not(.shape) { filter: none; }
 #dive .lift button.no { animation: no .32s; }
@@ -218,7 +218,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .back, #dive .corner { opacity: .9; filter: drop-shadow(0 0 1px rgb(0 0 0 / .9)) drop-shadow(0 1px 4px rgb(0 0 0 / .7)); transition: opacity .5s; }
 @media (hover: hover) { #dive .back:hover, #dive .corner button:hover { background: rgb(8 10 18 / .5); } }
 #dive.calm:not(:has(:focus-visible)) :is(.back, .corner) { opacity: .28; }
-@media (prefers-contrast: more) { #dive .back, #dive .corner button { background: #000; } #dive .back, #dive .corner, #dive.calm:not(:has(:focus-visible)) :is(.back, .corner) { opacity: 1; } }
+@media (prefers-contrast: more) { #dive .back, #dive .corner button { background: #000; } #dive .back, #dive .corner, #dive.calm:not(:has(:focus-visible)) :is(.back, .corner), #dive .stick, #dive .lift button { opacity: 1; } }
 #dive .corner .lock[aria-pressed=true] { color: var(--acc); }
 #dive .corner { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
 #dive .corner button { min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--i3); background: none; color: #fff; }
