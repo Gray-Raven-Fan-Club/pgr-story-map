@@ -1,0 +1,21 @@
+name: 交一座新模型
+description: 给地图上还没有模型的地点建了一座
+labels: [模型]
+body:
+  - type: markdown
+    attributes: { value: "收下以后，那个地点的卡片上会写“建模”和你的名字。GitHub 不收 .glb，先压成 .zip，最大 25 MB；更大的放网盘，把链接贴上来。贴图连在“基础色”上，材质最多 64 种，导出时不要勾“压缩”。大小、居中和贴地不用管。这里所有人都能看到，请不要写邮箱、手机号和 QQ 号。" }
+  - type: input
+    id: where
+    attributes: { label: 哪个地点, placeholder: 例如：雅加达 }
+    validations: { required: true }
+  - type: textarea
+    id: file
+    attributes: { label: 模型文件和截图, placeholder: 把 .zip 和截图拖进来 }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: 照着什么做的, placeholder: 哪一章写到它；哪些是照正文做的，哪些是自己补的；用了别人的贴图，写明来源和许可 }
+    validations: { required: true }
+  - type: input
+    id: credit
+    attributes: { label: 署什么名, placeholder: 昵称，或者 GitHub 用户名；不想署名就写不署名 }

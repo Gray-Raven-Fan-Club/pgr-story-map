@@ -22,7 +22,7 @@ Write-Host '2/5 Node.js'
 if (-not (Test-Node)) { Install-App 'OpenJS.NodeJS.22' 'Node.js 22' 'https://nodejs.org/' }
 if (-not (Test-Node)) { Stop-Here '需要 Node.js 22 或更新的版本。装过旧版的先卸掉，再运行一次' }
 
-Write-Host '3/5 仓库（约 300 MB，第一次要等几分钟）'
+Write-Host '3/5 仓库（约 450 MB，第一次要等几分钟）'
 if (Test-Path (Join-Path $Folder 'scripts/model/take.mjs')) { Write-Host '已经有了，不重新下载' }
 elseif (Test-Path $Folder) { Stop-Here "$Folder 已经存在，但不是这个仓库的新版本。换个位置：-Folder 另一个文件夹" }
 else {

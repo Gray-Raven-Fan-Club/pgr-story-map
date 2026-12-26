@@ -3,7 +3,7 @@ description: 哪里缺了、歪了、不像，或者你改好了一版
 labels: [模型]
 body:
   - type: markdown
-    attributes: { value: "会用 AI 就能做：地图卡片上的“复制给 AI 的说明”可以直接粘贴给它，步骤在[做一座地标](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/blob/main/docs/做一座地标.md)。这里所有人都能看到，请不要写邮箱、手机号和 QQ 号。" }
+    attributes: { value: "改好了的，不用填这张表：在地图上点开那座，点卡片上的“上传模型”，直接交。会用 AI 就能改：卡片上的“复制给 AI 的说明”可以直接粘贴给它，步骤在[这里](https://github.com/Gray-Raven-Fan-Club/pgr-story-map/blob/main/public/ai/model.md)。收下以后，你的名字会写在那座的卡片上。这里所有人都能看到，请不要写邮箱、手机号和 QQ 号。" }
   - type: input
     id: where
     attributes: { label: 哪一座, placeholder: 例如：赫尔沃耶观测站（hervoya-station） }
@@ -17,4 +17,4 @@ body:
     attributes: { label: 署什么名, placeholder: 昵称，或者 GitHub 用户名；不想署名就写不署名 }
   - type: dropdown
     id: help
-    attributes: { label: 谁来改, options: ["我来改", "麻烦帮忙改", "改好了，文件附在上面"] }
+    attributes: { label: 谁来改, options: ["我来改", "麻烦帮忙改", "改好了，压成 .zip 附在上面"] }
