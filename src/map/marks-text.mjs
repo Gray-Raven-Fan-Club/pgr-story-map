@@ -28,6 +28,8 @@ export function read(h, known) { const out = new Map(); for (const s of h.replac
 
 // 两处隔着多远：地球当成球，沿球面量。只有都在地面上才算得出公里
 export const km = ([a, b], [c, d]) => { const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
+// 联网投票时，隔多远以内算标的是同一处：地面上 150 公里，差不多是图上一座模型那么宽；别的图没有公里数，用那张图自己的单位，画面上差不多大。网页和 server/votes-rules.mjs 共用
+export const apart = (a, b) => on(a) === 'earth' ? km(a, b) : Math.hypot(a[0] - b[0], a[1] - b[1]), near = (a, b) => on(a) === on(b) && apart(a, b) <= (on(a) === 'earth' ? 150 : 14);
 export const about = n => n < 1 ? '不到 1 公里' : `约 ${Math.round(n)} 公里`;
 const side = (v, a, b) => `${v < 0 ? b : a} ${Math.abs(v).toFixed(2)}°`;
 export const degrees = (la, lo, gap = ' ') => side(la, '北纬', '南纬') + gap + side(lo, '东经', '西经');
