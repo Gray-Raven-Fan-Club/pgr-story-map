@@ -104,7 +104,7 @@
 {"id":"weiyang-14","order":88,"code":"","name":"心映繁景","title":"心映繁景","kind":"涂装剧情","main":false,"cycle":1,"region":"未央","cast":["卡列尼娜"],"movie":"HD02501BA","words":"2.5万字"},
 {"id":"weiyang-15","order":89,"code":"","name":"长夏散记","title":"长夏散记","kind":"涂装剧情","main":false,"cycle":1,"region":"未央","cast":["赛琳娜","里","诺安"],"movie":"HD02601BA","words":"2.5万字"},
 {"id":"weiyang-16","order":90,"code":"","name":"镜焰迷城","title":"镜焰迷城","kind":"联动剧情","main":false,"cycle":1,"region":"未央","cast":["BLACK★ROCK SHOOTER","DEAD MASTER"],"movie":"ZX04001BA","words":"4.2万字"},
-{"id":"weiyang-17","order":91,"code":"27","name":"27 碑火筑脊","title":"碑火筑脊","kind":"主线","main":true,"cycle":1,"region":"未央","cast":["渡边","巴拉德","汉斯","妮特","信","特里尔德","粽子"],"movie":"ZX04101BA","cover":"covers/36.webp","words":"9.9万字"},
+{"id":"weiyang-17","order":91,"code":"27","name":"27 碑火铸脊","title":"碑火铸脊","kind":"主线","main":true,"cycle":1,"region":"未央","cast":["渡边","巴拉德","汉斯","妮特","信","特里尔德","粽子"],"movie":"ZX04101BA","cover":"covers/36.webp","words":"9.9万字"},
 {"id":"weiyang-18","order":92,"code":"28","name":"28 络勾陈","title":"络勾陈","kind":"主线","main":true,"cycle":1,"region":"未央","cast":["曲","舒尔茨","朗道"],"movie":"ZX04200EA","cover":"covers/37.webp","words":"19.1万字"},
 {"id":"weiyang-19","order":93,"code":"","name":"御电携鸣","title":"御电携鸣","kind":"涂装剧情","main":false,"cycle":1,"region":"未央","cast":["薇拉","21号","诺克提"],"movie":"HD02801BA","words":"1.9万字"},
 {"id":"bihuan-1","order":94,"code":"29","name":"29 源解信标","title":"源解信标","kind":"主线","main":true,"cycle":1,"region":"闭环","cast":["布偶熊","维多利亚","莱昂纳多","柯蕾多尔"],"movie":"ZX04301BA","cover":"covers/38.webp","words":"7.1万字"},
