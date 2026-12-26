@@ -42,7 +42,7 @@ let snack; export const say = text => { snack ||= document.body.appendChild(el('
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
 // 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
-export const REPO = 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map', LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
+export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
@@ -99,7 +99,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
   const home = link('logo', BASE); home.title = tr('首页'); home.setAttribute('aria-label', home.title);
   // 左栏上点开的小窗：菜单、主题、语言。开一个就收起另一个，点别处、按 Esc 都收起
-  const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); pops.push(p); return p; };
+  const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-controls', id); pops.push(p); return p; };
   const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题'), tongues = pop('tongues', ' tongue', 'translate', '语言');
   const choose = () => LOOKS.map(([v, n]) => { const s = el('i', 'swatch'), b = btn('', '', () => setLook(v), s, el('span', '', n)); s.dataset.look = v; b.setAttribute('aria-pressed', v === look); return b; });
   rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
@@ -110,7 +110,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
   menu.append(el('label', 'row', el('span', '', '语言'), langPick()));
-  document.body.append(menu, themes.box, tongues.box); settle();
+  document.body.append(menu, themes.box, tongues.box); settle(); if (CHAT) import('./chat.mjs').then(m => m.chat(page)); // 右下角的聊天框，没接聊天室的不出现
   addEventListener('pointerdown', e => { for (const p of pops) if (!p.box.hidden && !p.box.contains(e.target) && !p.open.contains(e.target)) p.toggle(false); }, true);
   addEventListener('keydown', e => { const p = e.key === 'Escape' && pops.find(p => !p.box.hidden); if (p) { p.toggle(false); p.open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };

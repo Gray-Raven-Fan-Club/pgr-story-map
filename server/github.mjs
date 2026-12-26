@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 const API = process.env.GH_API || 'https://api.github.com', RAW = process.env.GH_RAW || 'https://raw.githubusercontent.com', WEB = process.env.GH_WEB || 'https://github.com', FILE = process.env.APP_FILE || '/secret/app.json';
-export const REPO = process.env.REPO || 'Gray-Raven-Fan-Club/pgr-story-map', sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
+import { REPO as NAME } from '../scripts/names.mjs';
+export const REPO = process.env.REPO || NAME, sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 export const app = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return null; } }; // 每次现读，接上 App 以后不用重启
 const b64 = o => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 async function call(path, { token, method = 'GET', body } = {}) {

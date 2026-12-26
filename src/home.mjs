@@ -1,7 +1,7 @@
-import { $, el, langTop, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, btn, upto, READY, PAGES, thanks, AUTHOR, GROUP } from './shared/shell.mjs';
+import { $, el, langTop, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, btn, upto, READY, PAGES, thanks, AUTHOR, GROUP, REPO } from './shared/shell.mjs';
 import { resume } from './shared/last.mjs';
-import { dust } from './shared/dust.mjs';
-const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); shell('home', { data: d });
+import { dust } from './shared/dust.mjs'; import { fullHint, menuRows } from './shared/fullhint.mjs';
+const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); { const { toggle } = shell('home', { data: d }); $('#menu .row').before(...menuRows(fullHint(), () => toggle(false))); }
 const T = { map: ['地图', GAME ? '关卡里的城市、基地和海上设施，立在它们该在的位置上。' : '城市、基地和海上设施，放在它们该在的位置上。'], time: ['年表', '从大低谷到二周目，点一件事就飞过去。'], follow: ['跟着读', '一章章翻，看各拨人从哪里走到哪里。', BASE + 'map/#follow'], kin: ['关系', '姐妹、师徒、队友和对手，一张图连起来。'], people: ['人物', '按名字找人，看出身、同伴和走过的地方。'], stat: ['统计', '谁话最多，哪一章最长，哪里去得最勤。'], words: ['台词', '单拎出来也站得住的话。'], six: ['几步之内', '任选两个人，看中间隔着谁。'], table: ['元素表', '把人物排成一张周期表。'], today: ['今天', '剧情里的今天发生过什么。'] };
 const href = id => PAGES.find(p => p[0] === id)[3];
 // 第一屏给个起点：看过的接着看，没看过的从头跟着走；来找东西的直接去搜
@@ -9,7 +9,7 @@ const href = id => PAGES.find(p => p[0] === id)[3];
 // 最想让人先看到的两样：能走进去，能自己建。图和网址都直达
 const lead = (to, img, ico, h, p, open, ...more) => { const i = el('img'); i.src = `${BASE}looks/${img}.webp`; i.alt = ''; i.onerror = () => i.remove(); return el('div', 'tile', link('to', to, el('div', 'shot', i), el('div', '', el('h2', '', icon(ico), h), el('p', '', p), el('span', 'open', open, icon('arrow-right')))), ...more); };
 if (GAME) $('#hook').append(lead(BASE + 'map/#in-kowloon', 'inside', 'person-simple-walk', '走进地图里', '对着地标一直放大，就会落进游戏的关卡，能走、能跑、能飞。', '去九龙走走'),
-  lead(BASE + 'map/#rainbow-base', look + '-made', 'hammer', '自己建的地方', '游戏里没有这一关的，有玩家照着正文把模型建了出来。你也来建一座，收下以后卡片上会写你的名字。', '看看彩虹桥基地', off('more', 'https://github.com/Gray-Raven-Fan-Club/pgr-story-map/blob/main/docs/' + encodeURIComponent('做一座地标') + '.md#自己用-blender-建的模型', '学着建一座', icon('arrow-square-out')))); else $('#hook').remove();
+  lead(BASE + 'map/#rainbow-base', look + '-made', 'hammer', '自己建的地方', '游戏里没有这一关的，有玩家照着正文把模型建了出来。你也来建一座，收下以后卡片上会写你的名字。', '看看彩虹桥基地', off('more', REPO + '/blob/main/docs/' + encodeURIComponent('做一座地标') + '.md#自己用-blender-建的模型', '学着建一座', icon('arrow-square-out')))); else $('#hook').remove();
 $('#explore').append(...['map', 'time', 'follow', 'kin', 'people', 'stat'].filter(p => READY.has(p)).map(id => { const img = el('img'); img.src = `${BASE}looks/${look}-${id}.webp`; img.alt = ''; img.onerror = () => img.remove(); return link('tile', href(id), el('div', 'shot', img), el('div', '', el('h3', '', T[id][0]), el('p', '', T[id][1]), el('span', 'open', '打开', icon('arrow-right')))); }));
 $('#small').append(...['words', 'six', 'table', 'today'].filter(p => READY.has(p)).map(id => link('', href(id), icon(PAGES.find(p => p[0] === id)[2]), el('span', '', el('b', '', T[id][0]), el('small', '', T[id][1]))))); if (!$('#small').children.length) $('#more').remove();
 const books = [...new Set(follow.map(c => c.book))]; $('#books').append(...books.map(b => { const cs = follow.filter(c => c.book === b), n = d.nodes.get(cs[0].id); return link(n.cover ? '' : 'plain', BASE + 'map/#follow-' + cs[0].id, pic(n.cover), el('span', '', el('b', '', b), el('small', '', joined(cs.map(c => tr(c.name).replace(/^\d+ /, ''))))), icon('arrow-right')); }));

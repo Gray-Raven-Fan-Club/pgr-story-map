@@ -4,7 +4,7 @@
 import { near, apart } from '../src/map/marks-text.mjs';
 export const RULES = {
   sameNet: 3,                 // 同一个网络在一处最多计几票
-  stand: 3, standNets: 2,     // 领先的那处有这么多票、来自这么多个网络，模型才立过去；不够就只是一个带名字的点
+  stand: 3, standNets: 2,     // 领先的那处有这么多票、来自这么多个网络，原来有位置的才换过去；原来没位置的，一票网页就立过去
   rush: 20, rushIn: 36e5, freeze: 1728e5, // 一处在一小时内新来这么多人，领先的退回到涌来以前，两天内不换
 };
 

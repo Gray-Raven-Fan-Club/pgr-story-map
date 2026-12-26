@@ -5,10 +5,11 @@ import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { sign } from '../scripts/credits.mjs';
+import { SITES } from '../scripts/names.mjs';
 import { placeIn } from '../scripts/model/place.mjs';
 import { REPO, app, main, file, data, pull, askWho, whoIs, sha256 } from './github.mjs';
 const E = process.env, PORT = +(E.PORT || 8788), HOST = E.HOST || '0.0.0.0', STATE = E.STATE || '/state', JOBS = E.JOBS || '/jobs', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SELF = E.SELF || 'https://pgr.050818.xyz/map-upload', WHO = (E.REVIEWERS || '57851695').split(','); // WHO 是能审的人的 GitHub 编号，改用户名也不变
-const SITE = new URL(MAP).origin, HERE = new URL(SELF).origin, COOKIE = new URL(SELF).pathname + '/', MB = 1048576, MAX = 25 * MB, HOUR = 5, DAY = 60, PILE = 40, EXT = ['.lm2', '.far', '.webp', '.n.webp'], DAYS = 864e5;
+const SITE = [new URL(MAP).origin, ...SITES], HERE = new URL(SELF).origin, COOKIE = new URL(SELF).pathname + '/', MB = 1048576, MAX = 25 * MB, HOUR = 5, DAY = 60, PILE = 40, EXT = ['.lm2', '.far', '.webp', '.n.webp'], DAYS = 864e5;
 const no = (code, t) => Object.assign(Error(t), { code }), wait = ms => new Promise(r => setTimeout(r, ms)), box = id => path.join(STATE, id), today = () => new Date(Date.now() + 288e5).toISOString().slice(0, 16).replace('T', ' ');
 fs.mkdirSync(STATE, { recursive: true }); fs.mkdirSync(JOBS, { recursive: true });
 const KEY = (() => { const f = path.join(STATE, 'key'); if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 }); return fs.readFileSync(f, 'utf8'); })();
@@ -63,10 +64,10 @@ function list(tell) { const F = [...all.values()].sort((a, b) => b.time - a.time
 const busy = new Set(), CSP = `default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`;
 http.createServer({ requestTimeout: 18e4, headersTimeout: 2e4 }, async (req, res) => {
   const u = new URL(req.url, 'http://x'), P = u.pathname, jar = Object.fromEntries((req.headers.cookie || '').split(/; */).map(c => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)]; })), send = (c, t, b, h = {}) => { res.writeHead(c, { 'Content-Type': t, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store', ...h }); res.end(b); };
-  const cors = { 'Access-Control-Allow-Origin': SITE, Vary: 'Origin' }, json = (c, o) => send(c, 'application/json', JSON.stringify(o), cors), html = (c, b) => send(c, 'text/html; charset=utf-8', b, { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY' }), go = (to, ...cookie) => { res.writeHead(303, { Location: to, 'Cache-Control': 'no-store', ...(cookie.length ? { 'Set-Cookie': cookie } : {}) }); res.end(); }, set = (n, v, s) => `${n}=${v}; Path=${COOKIE}; Max-Age=${s}; HttpOnly; SameSite=Lax${HERE.startsWith('https') ? '; Secure' : ''}`; let m;
+  const cors = { 'Access-Control-Allow-Origin': SITE.includes(req.headers.origin) ? req.headers.origin : SITE[0], Vary: 'Origin' }, json = (c, o) => send(c, 'application/json', JSON.stringify(o), cors), html = (c, b) => send(c, 'text/html; charset=utf-8', b, { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY' }), go = (to, ...cookie) => { res.writeHead(303, { Location: to, 'Cache-Control': 'no-store', ...(cookie.length ? { 'Set-Cookie': cookie } : {}) }); res.end(); }, set = (n, v, s) => `${n}=${v}; Path=${COOKIE}; Max-Age=${s}; HttpOnly; SameSite=Lax${HERE.startsWith('https') ? '; Secure' : ''}`; let m;
   try {
     if (P === '/ok') return json(200, { open: !!app() });
-    if (P === '/submit' && req.method === 'POST') { if (req.headers.origin !== SITE) throw no(403, '要从地图网页提交'); return json(202, await submit(req)); }
+    if (P === '/submit' && req.method === 'POST') { if (!SITE.includes(req.headers.origin)) throw no(403, '要从地图网页提交'); return json(202, await submit(req)); }
     if (m = /^\/see\/([\w.-]+)$/.exec(P)) { const f = all.get(open('see', m[1])); if (!f) throw no(404, '没有这一份'); return json(200, { at: f.at === 'wait' || f.at === 'bad' ? f.at : 'done', why: f.why }); }
     if (m = /^\/files\/([\w.-]+)\/([a-z0-9.-]+)$/.exec(P)) { const f = all.get(open('files', m[1])), p = f && EXT.some(e => m[2] === f.lm + e) && path.join(box(f.id), m[2]); if (!p || !fs.existsSync(p)) throw no(404, '没有这个文件'); return send(200, 'application/octet-stream', fs.readFileSync(p), cors); }
     if (m = /^\/compare\/([0-9a-f]{10})\.jpg$/.exec(P)) { if (all.get(m[1])?.at !== 'pull') throw no(404, '没有这张图'); return send(200, 'image/jpeg', fs.readFileSync(path.join(box(m[1]), 'compare.jpg')), { 'Cache-Control': 'public, max-age=86400' }); }

@@ -8,7 +8,8 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { execFileSync, spawnSync } from 'node:child_process';
-const root = path.resolve(import.meta.dirname, '..'), host = process.env.PGR_DEPLOY_HOST || 'pgr-server', AT = '/opt/1panel/www/sites/atlas.050818.xyz', SITE = 'https://atlas.050818.xyz', [did, what] = process.argv.slice(2);
+import { OWN } from '../scripts/names.mjs';
+const root = path.resolve(import.meta.dirname, '..'), host = process.env.PGR_DEPLOY_HOST || 'pgr-server', AT = '/opt/1panel/www/sites/atlas.050818.xyz', SITE = OWN, [did, what] = process.argv.slice(2);
 const far = (cmd, input, show = true) => { const r = spawnSync('ssh', ['-o', 'BatchMode=yes', host, cmd], { input, maxBuffer: 1e9, stdio: ['pipe', show ? 'inherit' : 'pipe', 'inherit'] }); if (r.status !== 0) process.exit(r.status || 1); return r.stdout?.toString(); };
 // 程序本身当参数传过去，标准输入留给数据
 const py = fs.readFileSync(path.join(root, 'server/site/put.py')).toString('base64'), put = (args, input, show) => far(`python3 -c "import base64;exec(base64.b64decode('${py}'))" ${args}`, input, show);
@@ -22,7 +23,7 @@ await make({ base: '/', out, site: SITE, votes: '/map-marks', chat: '/map-chat',
 const sum = b => crypto.createHash('sha256').update(b).digest('hex'), files = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.join(e.parentPath, e.name)), name = f => path.relative(out, f).replaceAll('\\', '/');
 // 网页里引用的脚本和样式带上内容的代号，浏览器可以一直存着，更新以后又马上是新的
 const code = f => sum(fs.readFileSync(f)).slice(0, 8);
-for (const f of files) if (f.endsWith('.html')) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")(\/[^"?#]+\.(?:js|css))"/g, (a, b, u) => fs.existsSync(path.join(out, u)) ? `${b}${u}?v=${code(path.join(out, u))}"` : a));
+for (const f of files) if (f.endsWith('.html')) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")(\/(?!chunk\/)[^"?#]+\.(?:js|css))"/g, (a, b, u) => fs.existsSync(path.join(out, u)) ? `${b}${u}?v=${code(path.join(out, u))}"` : a));
 const list = files.map(f => [name(f), sum(fs.readFileSync(f)), f]), from = new Map(list.map(([, h, f]) => [h, f])), need = JSON.parse(put('need', JSON.stringify([...from.keys()]), false)); console.log(`${list.length} 个文件，要传 ${need.length} 个`);
 // 能压小一成以上的，连同压好的一起传
 const gzip = promisify(zlib.gzip), box = path.join(tmp, 'box'); fs.mkdirSync(box); let left = [...need], sent = 0;
