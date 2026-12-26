@@ -1,17 +1,20 @@
-// node scripts/play.mjs [--port=4173] [--votes-port=4299] [--state=.preview-votes] [--bots=24] [--live] [--base=/]
+// node scripts/play.mjs [--port=4173] [--votes-port=4299] [--chat-port=4298] [--state=.preview-votes] [--bots=24] [--live] [--base=/]
 // 联网标注的试玩：一条命令开好计票程序和网页，再放几个模拟玩家进来投票。--live 让他们一直投，隔几秒一次，看得到票数在变。
+// 聊天室一起开，话存在 .preview-chat 里，管理密码在它的 admin.txt；--chat-port=0 不开。
 // 票存在 --state 里，下次开还在；模拟玩家只在里面还没有票的时候投第一轮。按 Ctrl+C 一起关掉。只监听本机。
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { LOCKED } from '../src/map/marks-text.mjs';
 import { places } from './marks-table.mjs';
+import { open } from '../server/chat/room.mjs';
 const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), vp = +arg('votes-port', 4299), state = path.resolve(root, arg('state', '.preview-votes')), N = +arg('bots', 24), SITE = 'http://preview.test', url = `http://127.0.0.1:${vp}`, wait = ms => new Promise(r => setTimeout(r, ms));
 const kids = [], quit = c => { for (const k of kids) k.kill(); process.exit(c); }; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => quit(0)); process.on('exit', () => { for (const k of kids) k.kill(); });
 const run = (args, env) => new Promise(done => { const k = spawn(process.execPath, args, { cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'inherit'] }); kids.push(k); k.stdout.once('data', done); k.stdout.on('data', d => process.stdout.write(d)); k.once('exit', c => { console.error(`${args[0]} 停了（${c}）`); quit(1); }); });
 // 模拟玩家多，把每小时的上限放宽；算题也放简单，手机上开着更快。规则（同一网络几票、多少票立模型）照旧
 await run(['server/votes.mjs'], { PORT: vp, INNER: vp + 1, HOST: '127.0.0.1', STATE: state, SITE, DATA: path.join(root, 'public/data'), BITS: '10', LIMIT: '{"votes":2000,"netVotes":4000,"joins":60,"day":200000,"lives":60}', RULES: '{"rush":200}' });
-await run(['scripts/serve.mjs', `--port=${port}`, `--votes=${vp}`, `--base=${arg('base', '/')}`, ...process.argv.includes('--local') ? ['--local'] : []], { SITE });
+const cp = +arg('chat-port', 4298); if (cp) { const r = await open({ port: cp, state: path.resolve(root, arg('chat-state', '.preview-chat')) }); kids.push({ kill: () => r.close() }); r.gone.then(() => { console.error('聊天室停了'); quit(1); }); }
+await run(['scripts/serve.mjs', `--port=${port}`, `--votes=${vp}`, ...cp ? [`--chat=${cp}`] : [], `--base=${arg('base', '/')}`, ...process.argv.includes('--local') ? ['--local'] : []], { SITE });
 
 const post = async (p, o, ip) => { const r = await fetch(url + p, { method: 'POST', headers: { origin: SITE, 'content-type': 'text/plain', 'cf-connecting-ip': ip }, body: JSON.stringify(o) }), j = await r.json(); if (!r.ok) throw Error(`${p}：${j.error}`); return j; };
 const bot = async i => { const ip = `172.16.${i >> 8}.${i & 255}`, { salt, bits } = await (await fetch(url + '/start')).json(); let n = 0; while (crypto.createHash('sha256').update(salt + ':' + n).digest().readUInt32BE() >>> 32 - bits) n++; const { me } = await post('/join', { salt, n }, ip); return (id, at, why) => post('/vote', { me, id, at, why }, ip); };
