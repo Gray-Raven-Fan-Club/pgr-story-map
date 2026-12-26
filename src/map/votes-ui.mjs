@@ -1,6 +1,6 @@
 // 平时每个地点只有票最多的那一处。点开一个地点，大家标的每一处在地图上冒出气泡，卡片里列出同样编号的各处，投哪边都一样，再点一次撤掉。
 // 要标一个新的地方，从卡片、面板或链接进到“标”的状态：底下多一条，点气泡还是投，点空白处标到那里。电脑上卡片一直开着；手机地方小，收起卡片，底下那条能换回去。
-import { el, btn, icon, tr, say, input, copy, small, tall, en } from '../shared/shell.mjs';
+import { el, btn, icon, tr, say, input, copy, small, tall, lang } from '../shared/shell.mjs';
 import { MAPS, MARKED, bid } from '../shared/maps.mjs';
 import { on as mapOf, near, pin, inside, km, tidy, advert, WHY } from './marks-text.mjs';
 import { INK, FONT, spotter, ripples, strings } from './votes.mjs';
@@ -55,7 +55,7 @@ export function voting({ m, people, all, spot, dark, ui, mine, placing, leaf, fi
   // 一行里写：在哪国或哪片海、经纬度；第二行是票数、占几成、离哪里多远。原来就有位置的写离原位置多远，没有的写离最近的地标多远
   const spell = at => mapOf(at) === 'earth' ? [ui.name(...at, () => relist()), way(at[0], '北纬', '南纬') + ' ' + way(at[1], '东经', '西经')] : [tr(MAPS[mapOf(at)][0]), tr`横 ${Math.round(at[0])}，纵 ${Math.round(at[1])}`];
   const nearby = (id, at) => { if (mapOf(at) !== 'earth' || bid !== 'earth') return null; let best = null, d = Infinity; for (const p of m.places) { if (p.id === id || p.guess || p.dark || p.lat == null || !p.lm) continue; const k = km([p.lat, p.lon], at); if (k < d) { d = k; best = p; } } return best && [tr(best.name), Math.round(d)]; };
-  const facts = (id, c, old, share) => { const by = old && mapOf(old) === 'earth' && mapOf(c.at) === 'earth' ? [tr('原位置'), Math.round(km(old, c.at))] : old ? null : nearby(id, c.at), head = [el('span', '', tr`${c.n} 票`), el('span', '', share)], away = by && tr`${by[1]} 公里`; return !by ? head : [...head, el('span', 'far', ...en ? [away + ' from ', el('span', 'cut', by[0])] : ['离', el('span', 'cut', by[0]), ' ' + away])]; };
+  const facts = (id, c, old, share) => { const by = old && mapOf(old) === 'earth' && mapOf(c.at) === 'earth' ? [tr('原位置'), Math.round(km(old, c.at))] : old ? null : nearby(id, c.at), head = [el('span', '', tr`${c.n} 票`), el('span', '', share)], away = by && tr`${by[1]} 公里`; return !by ? head : [...head, el('span', 'far', ...{ en: [away + ' from ', el('span', 'cut', by[0])], ja: [el('span', 'cut', by[0]), 'から ' + away], ko: [el('span', 'cut', by[0]), '에서 ' + away] }[lang] || ['离', el('span', 'cut', by[0]), ' ' + away])]; };
   // 标的人写的原因：只露一行，点一下展开全部。别人写的字原样放进去，不翻译
   const quote = c => { const b = btn('says', '', () => { wide.has(c.id) ? wide.delete(c.id) : wide.add(c.id); b.setAttribute('aria-expanded', wide.has(c.id)); }); b.append(...c.why.map(t => { const s = document.createElement('span'); s.textContent = `“${t}”`; return s; })); b.setAttribute('aria-expanded', wide.has(c.id)); return b; };
   const wide = new Set(), kids = id => { const s = people.of(id) || { n: 0, keep: 0, c: [] }, me = people.my(id), old = spot(id), stop = people.closed, part = n => (s.n ? Math.round(n / s.n * 100) : 0) + '%';

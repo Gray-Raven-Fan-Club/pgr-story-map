@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { $, el, btn, link, get, shell, tr, num, en, copy, icon, pageUrl, say, GROUP } from '../shared/shell.mjs';
+import { $, el, btn, link, get, shell, tr, num, away, copy, icon, pageUrl, say, GROUP } from '../shared/shell.mjs';
 import { parse } from '../map/lm.mjs';
 import { DID, ask as tell } from '../map/credits.mjs';
 import { where } from '../shared/where.mjs';
@@ -45,7 +45,7 @@ else {
   const spread = o => { const out = [], v = new T.Vector3(); o.updateMatrixWorld(true); o.traverse(m => { if (!m.isMesh) return; const a = m.geometry.getAttribute('position'), I = m.geometry.index, n = I ? I.count : a.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(a, I ? I.getX(i) : i).applyMatrix4(m.matrixWorld); out.push(v.x, v.y, v.z); } }); return Float32Array.from(out); };
   const seek = el('div', 'seek'), go2 = (x, y, z, r) => { ctl.target.set(x, y, z); const d = r / Math.tan(cam.fov * Math.PI / 360) * (cam.aspect < 1 ? 1 / cam.aspect : 1); cam.position.set(x + d * .28, y + d * .57, z + d * .77); ctl.update(); draw(); }, far = () => go2(0, .12, 0, .95);
   // 找出改动的地方，直接转过去；几处就给几个按钮
-  const show = o => { const list = where(spread(now), spread(o)), pick = (b, f) => { for (const x of seek.children) x.setAttribute('aria-pressed', x === b); f(); }; seek.replaceChildren(...list.map((q, i) => { const b = btn('', '', () => pick(b, () => go2(q.x, q.y, q.z, q.r * 1.3)), list.length > 1 ? tr`改动 ${en ? i + 1 : '一二三'[i]}` : '改动处'); return b; }), list.length ? (() => { const b = btn('', '', () => pick(b, far), '全貌'); return b; })() : ''); if (list.length) seek.firstChild.click(); else far(); };
+  const show = o => { const list = where(spread(now), spread(o)), pick = (b, f) => { for (const x of seek.children) x.setAttribute('aria-pressed', x === b); f(); }; seek.replaceChildren(...list.map((q, i) => { const b = btn('', '', () => pick(b, () => go2(q.x, q.y, q.z, q.r * 1.3)), list.length > 1 ? tr`改动 ${away ? i + 1 : '一二三'[i]}` : '改动处'); return b; }), list.length ? (() => { const b = btn('', '', () => pick(b, far), '全貌'); return b; })() : ''); if (list.length) seek.firstChild.click(); else far(); };
   stage.append(seek); far(); const now = await current(BASE + 'lm/'); got(); set(0, now); { const n = now.children.length; much.textContent = n < 64 ? tr`这座现在用了 ${n} 种材质，还能加 ${64 - n} 种。` : tr('这座已经用满 64 种材质，不能再加新的。新做的东西直接用原有的材质（L00、L01……）。'); } const count = n => num(Math.round(n));
   if (from) { const m = /^([\w-]+)\/([\w.-]+)@([0-9a-f]{7,40})$/.exec(from), l = /^upload:([\w.-]+)$/.exec(from); try { if (!m && !l) throw Error('网址不对'); const o = await current(l ? `${API}files/${l[1]}/` : `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/public/lm/`); set(1, o); show(o); form.append(el('p', 'note', tr`三角形 ${count(now.userData.tris)} → ${count(o.userData.tris)}`)); } catch { form.append(el('p', 'warn', '改过的模型没下来。链接可能过期了，或者网络不通。')); } }
   else {

@@ -1,9 +1,9 @@
 // 鼠标指到哪里，旁边淡淡地写出那是哪国、哪片海和经纬度；手指点一下，就在点的那里写，留一个小圈。数据由 scripts/where.mjs 做出来，第一次用到才下载。
-import { el, tr, en } from '../shared/shell.mjs';
+import { el, tr, lang } from '../shared/shell.mjs';
 import { grab } from '../shared/net.mjs';
 const W = 3600, H = 1800;
 const load = async () => { const [d, b] = await Promise.all([grab(BASE + 'data/where.json'), grab(BASE + 'geo/where.bin.gz', 'blob')]), a = new Uint8Array(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), g = new Uint16Array(W * H); let i = 0, o = 0; const num = () => { let v = 0, k = 0, c; do { c = a[i++]; v |= (c & 127) << k; k += 7; } while (c > 127); return v; }; while (i < a.length) { const n = num(); g.fill(num(), o, o += n); }
-  return (la, lo) => (en ? d.en : d.zh)[g[Math.max(0, Math.min(H - 1, Math.floor((90 - la) * 10))) * W + Math.max(0, Math.min(W - 1, Math.floor((lo + 180) * 10)))]]; };
+  return (la, lo) => d[lang][g[Math.max(0, Math.min(H - 1, Math.floor((90 - la) * 10))) * W + Math.max(0, Math.min(W - 1, Math.floor((lo + 180) * 10)))]]; };
 // on：画地图的那一层。at(x, y)：屏幕上这一点落在地图的哪里 [横, 纵]，不在地图上就是 null。where(横, 纵)：{ geo 经纬度, name 名字, spot 位置 }，地面那张图给 geo，别的图给 name。
 // to(横, 纵)：画到屏幕哪里。hush()：这会儿该不该收起来，busy()：正在拖
 export function pointer(on, { at, where, to, hush, busy }) {

@@ -14,9 +14,9 @@ export function png(size) { const raw = Buffer.alloc(size * (size * 3 + 1)), S =
   const head = Buffer.alloc(13); head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4); head.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]); }
 
-const SIZES = [180, 192, 512], NAME = { zh: ['战双剧情地图', '剧情地图'], en: ['PGR Story Map', 'Story Map'] };
+const SIZES = [180, 192, 512], NAME = { zh: ['战双剧情地图', '剧情地图'], en: ['PGR Story Map', 'Story Map'], ja: ['パニグレ ストーリーマップ', 'ストーリーマップ'], ko: ['퍼니싱 스토리 지도', '스토리 지도'], tw: ['戰雙劇情地圖', '劇情地圖'] };
 export function icons(out) { fs.mkdirSync(path.join(out, 'app'), { recursive: true }); for (const s of SIZES) fs.writeFileSync(path.join(out, `app/icon-${s}.png`), png(s)); }
 // 写好这一页的说明文件，返回要放进网页里的几行。at 是这一页在站里的位置，例如 en/map/
-export function app(out, base, at, lang) { const [name, short_name] = NAME[lang], url = base + at;
-  fs.writeFileSync(path.join(out, at, 'app.webmanifest'), JSON.stringify({ id: url, name, short_name, lang: lang === 'en' ? 'en' : 'zh-CN', start_url: url, scope: base, display: 'standalone', display_override: ['fullscreen', 'standalone'], background_color: '#e2e7e8', theme_color: '#e2e7e8', icons: [192, 512].flatMap(s => ['any', 'maskable'].map(purpose => ({ src: `${base}app/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))) }));
+export function app(out, base, at, lang, tag) { const [name, short_name] = NAME[lang], url = base + at;
+  fs.writeFileSync(path.join(out, at, 'app.webmanifest'), JSON.stringify({ id: url, name, short_name, lang: tag, start_url: url, scope: base, display: 'standalone', display_override: ['fullscreen', 'standalone'], background_color: '#e2e7e8', theme_color: '#e2e7e8', icons: [192, 512].flatMap(s => ['any', 'maskable'].map(purpose => ({ src: `${base}app/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))) }));
   return `<link rel="manifest" href="${url}app.webmanifest"><link rel="apple-touch-icon" href="${base}app/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${short_name}">`; }

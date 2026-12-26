@@ -1,7 +1,7 @@
 // 每页共用：左栏、总菜单、换主题、剧情数据、读到哪里。
 import { MORE } from './icons.mjs'; import { grab } from './net.mjs';
-import { en, tr, joined, joinDots, num, finds, pageUrl, setLang, wordsFor } from './lang.mjs';
-export { en, tr, joined, joinDots, num, finds, pageUrl } from './lang.mjs';
+import { en, lang, away, TAGS, NAMES, tr, joined, joinDots, num, finds, pageUrl, setLang, wordsFor } from './lang.mjs';
+export { en, lang, away, TAGS, tr, joined, joinDots, num, finds, pageUrl } from './lang.mjs';
 const tr1 = x => tr(x); // 收到的字按现在的语言显示
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false).map(tr1)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -17,15 +17,15 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = pageUrl(href); return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => Math.min(...[p.name, tr(p.name)].map(s => { const n = s.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; }));
-// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样。英文版带上 lang=en，那边就用英文打开
-const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover${en ? '&lang=en' : ''}` : null;
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样。别的语言带上 lang=，那边就用同一种语言打开
+const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover${away ? '&lang=' + lang : ''}` : null;
 // 反过来，剧情站的编号是这里的哪一章
 export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
 // 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
 const toReader = a => { a.rel = 'opener'; return a; }, stamp = (a, u) => { const f = () => { a.href = u + '&map=' + encodeURIComponent(location.pathname.slice(BASE.length) + location.hash); }; for (const n of ['click', 'auxclick', 'contextmenu']) a.addEventListener(n, f, true); return a; };
 // 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
 export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = tr`去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
-export const readHome = c => READER ? toReader(off(c, READER + (en ? '/?lang=en' : '/'), icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
+export const readHome = c => READER ? toReader(off(c, READER + (away ? '/?lang=' + lang : '/'), icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
 
 // 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
 // 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
@@ -62,9 +62,12 @@ export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !=
 export const leave = [];
 export function setLook(v) { if (v === look) return; for (const f of leave) f(); try { localStorage.setItem('pgr-map-look', v); } catch { /* 只影响这一次 */ } const u = new URL(location); u.searchParams.delete('look'); u.searchParams.delete('still'); history.replaceState(null, '', u); location.reload(); }
 
-// 换语言：两种语言各有自己的网址，换过去还是这一页、这一处。按钮上写的是要换成的那种语言，用它自己的文字，看不懂现在这种的人才认得出来
-const other = en ? 'zh' : 'en', NAME = { zh: '中文', en: 'English' }; export const switchLang = () => { for (const f of leave) f(); setLang(other); };
-export const langBtn = c => { const b = btn(c, '', switchLang, icon('translate')); b.append(raw(NAME[other])); b.lang = other === 'en' ? 'en' : 'zh-CN'; b.title = en ? '换成中文' : 'Read in English'; b.setAttribute('aria-label', b.title); return b; }, raw = s => { const x = el('span'); x.textContent = s; return x; };
+// 换语言：每种语言有自己的网址，换过去还是这一页、这一处。名字用各自的文字写，看不懂现在这种的人才认得出来
+export const switchLang = v => { if (v === lang) return; for (const f of leave) f(); setLang(v); }, raw = s => { const x = el('span'); x.textContent = s; return x; };
+const tongueTitle = tr('语言') + (en ? '' : ' / Language');
+// 手机上用系统自带的选单：首页右上角和菜单里
+export const langPick = () => { const s = el('select'); s.setAttribute('aria-label', tongueTitle); for (const k in NAMES) { const o = el('option'); o.value = k; o.lang = TAGS[k]; o.textContent = NAMES[k]; s.append(o); } s.value = lang; s.onchange = () => switchLang(s.value); return s; };
+export const langTop = c => { const b = el('label', c, icon('translate'), raw(NAMES[lang])); b.append(langPick()); return b; };
 // 换过来以后回到原来滑到的地方。两种文字长短不一样，按滑了几成算
 const settle = () => { let v = null; try { v = sessionStorage.getItem('pgr-map-scroll'); sessionStorage.removeItem('pgr-map-scroll'); } catch { /* 同上 */ } if (+v) requestAnimationFrame(() => requestAnimationFrame(() => { const h = document.documentElement; h.scrollTop = v * (h.scrollHeight - innerHeight); })); };
 
@@ -95,18 +98,19 @@ export function shell(page, { tools = [], data = null } = {}) {
   const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', tr('主导航'));
   const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
   const home = link('logo', BASE); home.title = tr('首页'); home.setAttribute('aria-label', home.title);
-  // 左栏上点开的小窗：菜单和主题。开一个就收起另一个，点别处、按 Esc 都收起
+  // 左栏上点开的小窗：菜单、主题、语言。开一个就收起另一个，点别处、按 Esc 都收起
   const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); pops.push(p); return p; };
-  const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题');
+  const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题'), tongues = pop('tongues', ' tongue', 'translate', '语言');
   const choose = () => LOOKS.map(([v, n]) => { const s = el('i', 'swatch'), b = btn('', '', () => setLook(v), s, el('span', '', n)); s.dataset.look = v; b.setAttribute('aria-pressed', v === look); return b; });
   rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
-  rail.append(langBtn('item tongue')); // 换语言单独占左栏最下面一格
+  // 换语言单独占左栏最下面一格
+  rail.append(tongues.open); tongues.open.title = tongueTitle; tongues.box.append(...Object.keys(NAMES).map(k => { const b = btn('', '', () => switchLang(k), raw(NAMES[k])); b.lang = TAGS[k]; b.setAttribute('aria-pressed', k === lang); return b; }));
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
   if (data) menu.append(el('label', 'row', el('span', '', '读到哪里'), upto(data, 'upto')));
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
-  { const now = btn('', '', () => {}); now.append(raw(NAME[en ? 'en' : 'zh'])); now.setAttribute('aria-pressed', 'true'); const to = btn('', '', switchLang); to.append(raw(NAME[other])); to.setAttribute('aria-pressed', 'false'); to.lang = other === 'en' ? 'en' : 'zh-CN'; menu.append(el('div', 'row', el('span', '', '语言'), el('div', 'seg langs', en ? [to, now] : [now, to]))); }
-  document.body.append(menu, themes.box); settle();
+  menu.append(el('label', 'row', el('span', '', '语言'), langPick()));
+  document.body.append(menu, themes.box, tongues.box); settle();
   addEventListener('pointerdown', e => { for (const p of pops) if (!p.box.hidden && !p.box.contains(e.target) && !p.open.contains(e.target)) p.toggle(false); }, true);
   addEventListener('keydown', e => { const p = e.key === 'Escape' && pops.find(p => !p.box.hidden); if (p) { p.toggle(false); p.open.focus(); e.stopImmediatePropagation(); } }, true);
   return { rail, toggle };

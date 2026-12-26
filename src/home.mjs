@@ -1,4 +1,4 @@
-import { $, el, langBtn, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, btn, upto, READY, PAGES, thanks, AUTHOR, GROUP } from './shared/shell.mjs';
+import { $, el, langTop, pic, icon, link, off, read, readHome, tr, joined, pageUrl, get, look, story, shell, btn, upto, READY, PAGES, thanks, AUTHOR, GROUP } from './shared/shell.mjs';
 import { resume } from './shared/last.mjs';
 import { dust } from './shared/dust.mjs';
 const [d, follow, days] = await Promise.all([story(), get('route'), get('days').catch(() => [])]); shell('home', { data: d });
@@ -16,5 +16,5 @@ const books = [...new Set(follow.map(c => c.book))]; $('#books').append(...books
 $('#books').before(readHome('site'));
 // 今天：有写明日期的就放当天的，没有就放接下来最近的一天。
 let peeped = false; const draw = () => { const box = $('#day'), now = new Date(), key = (now.getMonth() + 1) * 100 + now.getDate(), ok = days.filter(x => d.done(d.nodes.get(x.node))).map(x => ({ ...x, k: x.month * 100 + x.day })).sort((a, b) => a.k - b.k), x = ok.find(x => x.k >= key) || ok[0]; if (!x) { box.hidden = true; return; } box.hidden = false; const same = x.k === key, n = d.nodes.get(x.node), top = [el('p', 'eye', same ? '剧情里的今天' : '剧情里的下一个日子'), el('h3', '', tr`${x.month} 月 ${x.day} 日`)]; /* 没选过读到哪里的，先不把后面章节的事摆出来 */ if (!d.picked && !peeped) { box.replaceChildren(...top, el('p', '', '可能是你还没读到的剧情。'), btn('open', '', () => { peeped = true; draw(); }, '看看是什么', icon('arrow-right'))); return; } box.replaceChildren(...top, el('p', '', el('strong', '', x.title)), el('p', '', x.text), el('p', 'eye', n.name), read('open', n), READY.has('today') ? link('open', BASE + 'today/', '看其他日子', icon('arrow-right')) : ''); }; draw(); d.onRead(draw);
-$('main .top').append(langBtn('tongue-top')); $('#foot').prepend(...thanks(), el('p', '', tr`${GAME ? '地图上的地标大部分切自游戏关卡，一部分是玩家自己建的，卡片上有注明。' : ''}头像、封面、画面和台词来自游戏，没有放语音。`), el('p', '', tr`联系作者：QQ ${AUTHOR}　一起玩、一起做：QQ 群 ${GROUP}`));
+$('main .top').append(langTop('tongue-top')); $('#foot').prepend(...thanks(), el('p', '', tr`${GAME ? '地图上的地标大部分切自游戏关卡，一部分是玩家自己建的，卡片上有注明。' : ''}头像、封面、画面和台词来自游戏，没有放语音。`), el('p', '', tr`联系作者：QQ ${AUTHOR}　一起玩、一起做：QQ 群 ${GROUP}`));
 dust($('#dust'), (s, on) => { const a = $('.shape'); a.style.opacity = on ? 1 : 0; if (on) { a.href = pageUrl(BASE + 'map/' + (s.id ? '#' + s.id : '')); a.replaceChildren(icon('map-pin'), tr(s.name)); } }); document.documentElement.dataset.ready = '1';
