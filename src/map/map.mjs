@@ -194,8 +194,10 @@ addEventListener('hashchange', () => { cur = location.hash; if (skip) { skip = f
 Object.assign(window, { dive, map: m, steps, showPlace: (id, v) => { const p = m.byId.get(id); show.place(p, true, p.views?.find(o => o.id === v) || null); }, route, panel, line, marking: pins }); document.documentElement.dataset.ready = '1';
 // 手机上怎么全屏。第一次来的说明还在时先不出现，关掉说明再说
 const hint = fullHint(); $('#menu .row').before(fullRow(hint, () => menuOpen(false)));
-// 第一次打开地图：说清这是什么、从哪里开始，顺便问读到哪里。选过进度、按过“知道了”就不再出现；开着面板、卡片、路线时先让开
-if (page === 'map' && !board && !still && !location.hash && !d.picked) { const KEY = 'pgr-map-hi'; let met = false; try { met = !!localStorage.getItem(KEY); } catch { /* 存不了就每次都问 */ }
+// 第一次打开地图：说清这是什么、从哪里开始，顺便问读到哪里。选过进度、按过“知道了”就不再出现；开着面板、卡片、路线时先让开。
+// 暂时不问，直接进地图，没选过的全部显示；要恢复就把 GREET 改成 true。读到哪里在菜单和首页里随时能选
+const GREET = false;
+if (GREET && page === 'map' && !board && !still && !location.hash && !d.picked) { const KEY = 'pgr-map-hi'; let met = false; try { met = !!localStorage.getItem(KEY); } catch { /* 存不了就每次都问 */ }
   if (!met) { const box = document.body.appendChild(el('section', 'sheet')), bye = () => { box.remove(); hint.show(); try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } }; box.id = 'hi'; box.setAttribute('aria-label', tr('第一次来')); box.append(el('p', '', '玩家做的剧情地图，点地标看介绍。没读完的话，先选读到哪里。'), upto(d), el('div', 'row', btn('main', '', () => { bye(); route.chapter(follow[0].id); }, '从序章跟着走'), btn('', '', bye, '知道了'))); d.onRead(bye); } }
 if (!still && !$('#hi')) hint.show();
 // 换走法：一个小按钮，写着现在是哪种，点开选。换了要重开这一页，停在同一站
