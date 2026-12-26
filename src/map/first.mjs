@@ -7,7 +7,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 // 用到的功能不在、按钮这时候看不见，那一步就跳过，步数跟着少。
 import { el, btn, icon, tr } from '../shared/shell.mjs';
 const KEY = 'pgr-map-tour', seen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; /* 存不了就别每次都来 */ } }, done = () => { try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } };
-const wait = ms => new Promise(f => setTimeout(f, ms)), shown = e => !!e?.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.offsetWidth > 0;
+const tall = e => !!e && e.offsetHeight > e.offsetWidth, wait = ms => new Promise(f => setTimeout(f, ms)), shown = e => !!e?.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.offsetWidth > 0;
 
 // m 地图，at(x, y) 说屏幕上这一点能点开哪个地点，votes 能不能投票，models 有没有模型，clear 把开着的东西都收起来，idle 现在是不是什么都没开
 export function first({ m, at, votes, models, clear, idle }) {
@@ -15,7 +15,7 @@ export function first({ m, at, votes, models, clear, idle }) {
   // 地点画在画布上，没有元素可指：找一座露在外面、点得到、离画面中间近的，在它身上放一个看不见的框。不写名字，免得剧透
   const spot = () => { const e = document.querySelector('#rail').getBoundingClientRect(), side = e.width < e.height, x0 = side ? e.right : 0, y1 = side ? innerHeight : e.top, X = (x0 + innerWidth) / 2, Y = (90 + y1) / 2; let best = null, near = 1e9;
     for (const p of m.places) { if (!p.mesh || p.show === false || p.dark) continue; const [x, y, z] = m.project(p.x, p.y, p.z), top = m.project(p.x, p.top ?? p.y, p.z)[1], r = Math.max(22, Math.abs(m.project(p.x + p.mesh.scale.x, p.y, p.z)[0] - x)); if (z >= 1 || x - r < x0 + 20 || x + r > innerWidth - 20 || top < 100 || y + 22 > y1 - 90) continue;
-      const cy = (Math.min(top, y - 22) + y + 10) / 2, d = Math.hypot(x - X, cy - Y); if (d < near && at(x, y) === p) { near = d; best = { x: x - r, y: Math.min(top, y - 22), w: 2 * r, h: y + 10 - Math.min(top, y - 22) }; } }
+      const cy = (Math.min(top, y - 22) + y + 10) / 2, d = Math.hypot(x - X, cy - Y) + 90 * m.places.filter(o => o !== p && o.show !== false && o.x != null && Math.hypot(...m.project(o.x, o.y, o.z).slice(0, 2).map((v, i) => v - (i ? y : x))) < r + 34).length /* 挤在一起的靠后，亮的那块里只有它 */; if (d < near && at(x, y) === p) { near = d; best = { x: x - r, y: Math.min(top, y - 22), w: 2 * r, h: y + 10 - Math.min(top, y - 22) }; } }
     if (!best) return null; const box = document.body.appendChild(el('div', '')); box.id = 'first-spot'; box.style.cssText = `left:${best.x}px;top:${best.y}px;width:${best.w}px;height:${best.h}px`; return box; };
   const tool = n => document.querySelector(`#rail [data-n=${n}]`);
   const list = () => [
@@ -32,7 +32,7 @@ export function first({ m, at, votes, models, clear, idle }) {
       const steps = again || idle() ? list() : []; if (!steps.length) { css.remove(); return false; } // 下载的时候已经点开别的了，就不打断，下次再说
       // 框里的字直接写进去，不走它的 innerHTML；“跳过”从右上角挪到按钮那一排
       const fill = (p, { index }) => { const [, name, text] = steps[index], last = index === steps.length - 1; p.title.textContent = tr(name); p.description.textContent = tr(text); p.title.style.display = p.description.style.display = 'block'; p.closeButton.textContent = tr('跳过'); p.closeButton.hidden = last; p.footerButtons.prepend(p.closeButton); p.previousButton.hidden = !index; p.wrapper.classList.add('sheet'); };
-      tour = driver({ steps: steps.map(([element]) => ({ element, popover: { title: ' ', description: ' ' } })), animate: true, duration: 250, overlayColor: '#05070c', overlayOpacity: .32, stagePadding: 6, stageRadius: 0, popoverOffset: 10, smoothScroll: false, disableActiveInteraction: true, showProgress: true, progressText: '{{current}} / {{total}}', nextBtnText: tr('下一步'), prevBtnText: tr('上一步'), doneBtnText: tr('知道了'), closeBtnLabel: tr('跳过引导'), onPopoverRender: fill, onDestroyed: () => { done(); over(true); } });
+      tour = driver({ steps: steps.map(([element]) => ({ element, popover: { title: ' ', description: ' ', ...tall(element.closest('#rail')) && { side: 'right', align: 'center' } /* 左栏的放右边，不压住别的按钮 */ } })), animate: true, duration: 250, overlayColor: '#05070c', overlayOpacity: .32, stagePadding: 6, stageRadius: 0, popoverOffset: 10, smoothScroll: false, disableActiveInteraction: true, showProgress: true, progressText: '{{current}} / {{total}}', nextBtnText: tr('下一步'), prevBtnText: tr('上一步'), doneBtnText: tr('知道了'), closeBtnLabel: tr('跳过引导'), onPopoverRender: fill, onDestroyed: () => { done(); over(true); } });
       tour.drive(); return await end;
     } catch (e) { console.error(e); css?.remove(); return false; } // 没下来就算了，不耽误看地图
     finally { tour = null; busy = false; document.getElementById('first-spot')?.remove(); }
