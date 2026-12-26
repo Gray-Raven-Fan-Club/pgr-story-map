@@ -1,13 +1,14 @@
 // 沿着路线走。几个人的头像像棋子一样立在同一张图上，按剧情里的先后一个一个往前走；点一个人，就只跟着他走。
 //   打开就自动播放；点了上一站、下一站、头像、小图，或者动了地图，就停下来由人自己点。人先走，走到了再出那里发生的事；走到一半再点一下，就直接走到。
 //   地图一直占满屏幕。文字是底下的一两行字幕（#tale），没有底板；电脑上操作条（#walk）在字幕下面，手机上缩在右上角。
-//   图上没有的地方，是贴着屏幕四边的小图（#dock），虚线从那里接到地图上，人就站在小图旁边。小图不跟着地图动，免得让人以为它就在底下那个位置。
-//   电脑上放左右两边和上边，天上的放上边；手机横着放左右，竖着放上下。一次放不下的，只放眼下用得着的几处。
+//   图上没有的地方，是一张张小图（#dock），挨着它前后相连的地方放，虚线接过去，人就站在小图上。怎么挑位置见 near.mjs：一个镜头排一次，中间跟着地图一起动。
+//   一次放不下的，只放眼下用得着的几处。
 // 分镜：打开时先看整章的线，然后一段路一个镜头。先把这段路的两头都让进画面，人再动身，镜头跟着往他要去的地方慢慢挪；两头本来就看得清，镜头就不先动。
 //   飞的弧线见 engine.mjs 的 arc（van Wijk 和 Nuij），快慢两头加减速、中间匀速。
 import { el, btn, icon, face, small, tall, tr } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 import { clamp } from './engine.mjs';
+import { place } from './near.mjs';
 const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), glide = t => { const r = .22, v = 1 / (1 - r); return t < r ? v * t * t / 2 / r : t > 1 - r ? 1 - v * (1 - t) ** 2 / 2 / r : v * (t - r / 2); };
 const FAR = 2600, WALK = [3, 6]; // 镜头最远退到哪；一段路走几秒
 
@@ -15,14 +16,14 @@ const FAR = 2600, WALK = [3, 6]; // 镜头最远退到哪；一段路走几秒
 export function walk({ m, line, ui }) {
   const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', tr('沿路线走')); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
   // stations 是所有的站，一拨人挨着一拨人；order 是按剧情先后排的次序；list 是现在这种看法要走的站；only 是只跟着第几拨，null 是一起看；T 是每一拨走到了第几步
-  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), seats = new Map(), full = false, plan = '', held = null, run = 0, names = new Set();
+  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), seats = new Map(), adrift = 0, held = null, run = 0, names = new Set();
   const hand = () => small || tall, main = s => line.placed(s.stops[0]) || s.stops.map(line.placed).find(Boolean) || null, spots = s => s.stops.map(line.placed).filter(Boolean), lost = s => s.stops.filter(q => !line.placed(q)), key = q => line.keyOf(q), of = (i, k) => stations.find(s => s.i === i && s.k === k);
   const rest = () => { clearTimeout(timer); timer = 0; };
   // 自动播放：走到了，留够读完这段字的时间再走
   const again = () => { rest(); if (playing && !moving) timer = setTimeout(() => { if (document.hidden || !peek.hidden || body.classList.contains('open')) again(); else if (at < list.length - 1) go(at + 1); else pause(); }, 3600 + Math.min(8000, list[at].text.length * 150)); };
 
   // 镜头
-  const edge = () => { const [l, r] = m.sides(); return { l: l + 60, r: innerWidth - r - 60, t: many('top') ? Math.max(...[...seats].filter(([, s]) => s.side === 'top').map(([k]) => tiles.get(k).getBoundingClientRect().bottom)) + 76 : hand() ? 96 : 150, b: innerHeight - room() - 30 }; }, xy = p => m.project(p.x, p.mesh ? p.y : Math.max(0, m.ground(p.x, p.z)) + 1, p.z);
+  const edge = () => { const [l, r] = m.sides(); const pad = tiles.size && !tall ? 100 : 60; /* 旁边留点地方给小图 */ return { l: l + pad, r: innerWidth - r - pad, t: hand() ? 110 : 150, b: innerHeight - room() - 30 }; }, xy = p => m.project(p.x, p.mesh ? p.y : Math.max(0, m.ground(p.x, p.z)) + 1, p.z);
   const seen = p => { const [x, y, z] = xy(p), e = edge(); return z < 1 && x > e.l && x < e.r && y > e.t && y < e.b; };
   // 把几处一起放进画面，不比 least 更近。over 是最远也装不下时差几倍
   const frame = (ps, least, most = FAR) => { const f = k => { const v = ps.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = f('x'), [z0, z1] = f('z'), e = edge(), w = Math.max(160, e.r - e.l), h = Math.max(120, e.b - e.t), far = Math.max(x1 - x0, z1 - z0), pol = far > 900 ? .55 : .75, need = Math.max(least, (x1 - x0) * innerHeight / (.689 * w), (z1 - z0) * innerHeight / (.689 * h)) * 1.1; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: Math.min(most, need), pol, az: 0, up: 0, over: need / most }; };
@@ -49,26 +50,24 @@ export function walk({ m, line, ui }) {
 
   // 小图
   const thumb = q => { const src = ui.shot(q); if (!src) return el('div', 'shot none', icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; i.onerror = () => i.replaceWith(icon('cube')); return i; };
-  const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', tr(ui.label(q)) + tr('，') + tr(ui.where(q)), () => open(q), thumb(q), el('span', '', ui.label(q))); b.sky = q; tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); seats = new Map(); plan = ''; seat(); };
-  // 四边各放得下几个，第 j 个（一共 n 个）放在哪。同一边的匀着排开
-  const many = side => { let n = 0; for (const s of seats.values()) n += s.side === side; return n; };
-  const sides = () => { const W = innerWidth, H = innerHeight, t = [...tiles.values()], w = Math.max(...t.map(b => b.offsetWidth), 78), h = Math.max(...t.map(b => b.offsetHeight), 60), gap = hand() ? 6 : 22, say = tale.offsetHeight, fit = (a, z, s) => Math.max(0, Math.floor((z - a + gap) / (s + gap))), even = (a, z, s, j, n) => { const step = Math.min((z - a - s * n) / n, s * 1.4) + s; return (a + z) / 2 + (j - (n - 1) / 2) * step - s / 2; };
-    const row = (side, a, z, y, most) => ({ side, n: Math.min(most, fit(a, z, w)), put: (b, j, n) => { b.style.left = even(a, z, w, j, n) + 'px'; b.style.top = side === 'top' ? y + 'px' : ''; b.style.bottom = side === 'top' ? '' : y; } }), col = (side, x, a, z) => ({ side, n: Math.min(3, fit(a, z, h)), put: (b, j, n) => { b.style.left = x + 'px'; b.style.top = even(a, z, h, j, n) + (h - b.offsetHeight) / 2 + 'px'; b.style.bottom = ''; } });
-    if (tall) return [row('top', 8, W - 8, 88, 3), row('bottom', 8, W - 8, 'calc(var(--say) + 4px)', 3)];
-    if (hand()) return [col('left', 12, 50, H - say), col('right', W - 12 - w, 50, H - say)];
-    const g = document.createRange(), l = ui.left(), side = (W - l - tale.offsetWidth) / 2 > w + 90, z = side ? H - 24 : H - say - box.offsetHeight - 40; g.selectNodeContents(document.querySelector('#head h1'));
-    return [row('top', l + 28 + g.getBoundingClientRect().width + 40, W - 150, 18, 3), col('left', l + 22, 110, z), col('right', W - 22 - w, 130, z)]; };
-  // 一次放不下时先放哪些：每个人现在在的、刚离开的，再是接下来要去的，最后是走过的
+  const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', tr(ui.label(q)) + tr('，') + tr(ui.where(q)), () => open(q), thumb(q), el('span', '', ui.label(q))); b.sky = aloft(q); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); seats = new Map(); for (const b of tiles.values()) { b.w = b.offsetWidth; b.h = b.offsetHeight; b.hidden = true; } };
+  // 一次最多放几张。先放每个人现在在的、刚离开的，再是接下来要去的，最后是走过的
   const near4 = n => { const out = new Set(), add = s => { for (const q of s ? lost(s) : []) if (!q.none && out.size < n) out.add(key(q)); }, s = list[Math.max(0, at)]; add(s); add(of(s.i, s.k - 1)); groups.forEach((g, i) => { if (only == null || only === i) add(of(i, Math.max(0, T[i]))); }); for (let j = at + 1; j < list.length; j++) add(list[j]); for (let j = at - 1; j >= 0; j--) add(list[j]); return out; };
-  // 谁坐哪边：天上的放上边；其余按他前后去的地方在东在西分到两边，同一边从北往南排，虚线少交叉
-  const seat = () => { if (!tiles.size) return; const S = sides(), cap = S.reduce((a, s) => a + s.n, 0), sign = S.map(s => s.side + s.n).join(); full = tiles.size > cap; const want = full ? near4(cap) : new Set(tiles.keys());
-    if (sign !== plan) { plan = sign; seats = new Map(); const at0 = new Map(), all = []; for (const s of list) { const ps = [-1, 1].map(d => of(s.i, s.k + d)).map(q => q && main(q)).filter(Boolean); all.push(...spots(s)); for (const q of lost(s)) if (want.has(key(q))) at0.set(key(q), [...at0.get(key(q)) || [], ...ps]); }
-      const mean = (ps, k) => ps.length ? ps.reduce((a, p) => a + p[k], 0) / ps.length : null, mid = { x: mean(all, 'x') || 0, z: mean(all, 'z') || 0 }, seated = [...want].map(k => ({ k, x: mean(at0.get(k) || [], 'x') ?? mid.x, z: mean(at0.get(k) || [], 'z') ?? mid.z, sky: aloft(tiles.get(k).sky) })), by = {}; for (const s of S) by[s.side] = []; const room = Object.fromEntries(S.map(s => [s.side, s.n]));
-      const rest = seated.filter(t => !(t.sky && by.top && by.top.length < room.top && by.top.push(t))), [a, b] = tall ? ['top', 'bottom'] : ['left', 'right'], ax = tall ? 'z' : 'x'; rest.sort((p, q) => p[ax] - q[ax]);
-      let na = rest.length === 1 && !tall ? +(rest[0].x <= mid.x) : tall ? Math.floor(seated.length / 2) - by.top.length : Math.round(rest.length / 2); na = clamp(na, Math.max(0, Math.min(rest.length - room[b], room[a] - by[a].length)), room[a] - by[a].length); by[a].push(...rest.splice(0, na)); by[b].push(...rest.splice(0, room[b])); if (by.top) by.top.push(...rest);
-      for (const s of S) by[s.side].sort((p, q) => /top|bottom/.test(s.side) ? p.x - q.x : p.z - q.z).forEach((t, j) => seats.set(t.k, { side: s.side, j })); }
-    else if (full) { for (const k of seats.keys()) if (!want.has(k)) seats.delete(k); const free = S.flatMap(s => Array.from({ length: s.n }, (_, j) => ({ side: s.side, j }))).filter(q => ![...seats.values()].some(s => s.side === q.side && s.j === q.j)); for (const k of want) if (!seats.has(k)) seats.set(k, free.shift()); }
-    const n = Object.fromEntries(S.map(s => [s.side, full ? s.n : many(s.side)])); for (const [k, b] of tiles) { const q = seats.get(k); b.hidden = !q; if (q) S.find(s => s.side === q.side).put(b, q.j, n[q.side]); } };
+  const field = () => [tall ? 6 : ui.left() + 12, hand() ? 46 : 14, innerWidth - (tall ? 6 : 12), innerHeight - (hand() ? tale.offsetHeight : 20)], high = p => p.mesh ? p.y : Math.max(0, m.ground(p.x, p.z)) + 1, box4 = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  // 按镜头停下来以后的画面排一次。seats 记的是离哪个地方（p）多远：地图动，小图跟着动；o 慢慢变成 to
+  const seat = cut => { if (at < 0 || !tiles.size) return; adrift = 0; const now = list[at], want = near4(hand() ? 4 : 7), see = m.foresee(m.goal), spot = p => see(p.x, high(p), p.z), T2 = steps(at), here = new Map(), W = innerWidth, H = innerHeight, on = ([x, y, z], e = 0) => z < 1 && x > -e && x < W + e && y > -e && y < H + e;
+    const g = document.createRange(); g.selectNodeContents(document.querySelector('#head h1')); const hard = [box4(g), ...[box, tale.querySelector('.words'), document.querySelector('#compass')].filter(e => e?.checkVisibility()).map(box4)], things = [], lines = [];
+    groups.forEach((g, i) => { if (only != null && only !== i) return; const s = of(i, Math.max(0, T2[i])), p = main(s); if (!p) { const k = key(s.stops[0]); here.set(k, (here.get(k) || 0) + 1); return; } const [x, y, z] = spot(p); if (z < 1) hard.push([x - 26, y - 66, x + 26, y + 10]); });
+    for (const p of m.places) if (p.lm && p.x != null && !p.dark) { const q = spot(p); if (on(q, 90)) { things.push({ x: q[0], y: q[1], r: Math.min(90, Math.abs(see(p.x + p.r, high(p), p.z)[0] - q[0]) * .9) }); if (names.has(p.id)) { const y = see(p.x, p.top || high(p), p.z)[1] - 15, w = tr(p.name).length * 8 + 8; things.push({ x: q[0] - w / 2, y, r: 14 }, { x: q[0] + w / 2, y, r: 14 }); } } }
+    const items = new Map(); for (const k of want) { const b = tiles.get(k), w = seats.get(k), n = here.get(k) || 0, from = w && (w.p ? spot(w.p) : [W / 2, H / 2, 0]); items.set(k, { key: k, w: Math.max(b.w, n > 1 ? n * 40 + 12 : 0), h: b.h, head: n ? hand() ? 38 : 46 : 0, up: b.sky, links: [], was: from && from[2] < 1 ? [from[0] + w.to[0], from[1] + w.to[1]] : null }); }
+    for (const s of list) { const p = main(s), a = of(s.i, s.k - 1); if (!a) continue; const q = main(a), hot = s === now ? 1.6 : 1; if (p && q) { if (p !== q) { const way = line.bend(q, p, s.i, s.k); lines.push(Array.from({ length: 33 }, (_, j) => see(...way(j / 32))).filter(v => on(v))); } continue; }
+      const link = (s, p, o) => { const it = !main(s) && items.get(key(s.stops[0])); if (!it) return; if (p) { const v = spot(p); if (v[2] < 1) it.links.push({ x: v[0], y: v[1], r: 10, w: on(v) ? hot : hot * .3, p }); } else if (key(o.stops[0]) !== it.key && items.has(key(o.stops[0]))) it.links.push({ key: key(o.stops[0]), w: hot }); }; link(s, q, a); link(a, p, s); }
+    const got = place([...items.values()], { box: field(), hard, things, lines });
+    // 记成离最近那个相连的地方多远；只连着别的小图的，就跟着那张小图的地方
+    const root = (k, seen = new Set()) => { seen.add(k); const it = items.get(k), [x, y] = got.get(k), ps = it.links.filter(l => l.p).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); if (ps.length) return ps[0].p; for (const l of it.links) if (l.key != null && !seen.has(l.key)) { const p = root(l.key, seen); if (p) return p; } return null; };
+    for (const [k, b] of tiles) { const c = got.get(k), was = seats.get(k); b.hidden = !c; if (!c) { seats.delete(k); continue; } const p = root(k), v = p ? spot(p) : [W / 2, H / 2], to = [c[0] - v[0], c[1] - v[1]]; let o = [...to]; if (!cut && was?.x != null) { const n = p ? m.project(p.x, high(p), p.z) : [W / 2, H / 2, 0]; if (n[2] < 1) o = [was.x - n[0], was.y - n[1]]; } seats.set(k, { p, to, o, x: was?.x, y: was?.y, head: items.get(k).head }); } ride(0); };
+  // 每一帧：小图跟着它挨着的地方走，出了画面就停在边上
+  const ride = dt => { if (at < 0 || !seats.size) return; if (adrift && !m.flying && (adrift += dt) > .5) { seat(); return; } const f = 1 - Math.exp(-dt * 4), z = field(); for (const [k, s] of seats) { const b = tiles.get(k), v = s.p ? m.project(s.p.x, high(s.p), s.p.z) : [innerWidth / 2, innerHeight / 2, 0]; for (const i of [0, 1]) s.o[i] += (s.to[i] - s.o[i]) * f; if (v[2] < 1) { s.x = clamp(v[0] + s.o[0], z[0] + b.w / 2, z[2] - b.w / 2); s.y = clamp(v[1] + s.o[1], z[1] + b.h / 2 + s.head, z[3] - b.h / 2); } if (s.x == null) continue; b.style.transform = `translate(${(s.x - b.w / 2).toFixed(1)}px,${(s.y - b.h / 2).toFixed(1)}px)`; } };
   const aloft = q => { const p = m.other.get(q.id) || m.other.get(q.at); return !!p?.on && p.on !== 'lost'; };
   const light = s => { const on = new Set(lost(s).map(key)); for (const [k, b] of tiles) b.classList.toggle('now', on.has(k)); };
 
@@ -87,23 +86,23 @@ export function walk({ m, line, ui }) {
   const scenery = q => { const s = list[at], src = s?.stops.includes(q) && ui.pic(s); if (!src) return ''; const i = el('img', 'scene'); i.src = src; i.alt = ''; i.onerror = () => i.remove(); return i; };
   const open = q => { pause(true); peek.replaceChildren(btn('x', '关闭', close, icon('x')), scenery(q), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
   const steps = k => groups.map((_, i) => { let t = -1; for (let j = 0; j <= k; j++) if (list[j].i === i) t = list[j].k; return t; });
-  const go = (k, cut) => { const s = list[k]; if (!s) return; close(); rest(); const me = ++run, ahead = !cut && k === at + 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); if (full) seat(); ui.moved(); ui.at();
+  const go = (k, cut) => { const s = list[k]; if (!s) return; close(); rest(); const me = ++run, ahead = !cut && k === at + 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
     const done = () => { if (me !== run) return; moving = false; T[s.i] = s.k; tale.classList.remove('away'); again(); };
-    if (cut === 'still') { const to = still(); if (to) m.go(to); m.settle(); done(); return; }
-    if (!ahead) { done(); const to = still(); if (to) m.fly(to, { least: 1.4 }); return; }
-    const f = film(s); moving = true; if (s.k > 0) T[s.i] = s.k - 1; tale.classList.add('away'); m.fly(f.to, { sec: f.sec, track: f.track || (() => ({})), each: (t, end) => { if (me !== run) return; if (s.k > 0) T[s.i] = s.k - 1 + f.who(t); if (end) done(); } }); };
+    if (cut === 'still') { const to = still(); if (to) m.go(to); m.settle(); done(); seat(true); return; }
+    if (!ahead) { done(); const to = still(); if (to) m.fly(to, { least: 1.4 }); seat(); return; }
+    const f = film(s); moving = true; if (s.k > 0) T[s.i] = s.k - 1; tale.classList.add('away'); m.fly(f.to, { sec: f.sec, track: f.track || (() => ({})), each: (t, end) => { if (me !== run) return; if (s.k > 0) T[s.i] = s.k - 1 + f.who(t); if (end) done(); } }); seat(); };
   // 往前往后一站。人还在走时再点“下一站”，就直接走到
   const step = d => { pause(true); if (d > 0 && moving) m.land(); else go(at + d); };
   // 换看法：i 是只跟着第几拨，null 是一起看。尽量停在同一站
   const view = (i, n) => { pause(true); const s = n ?? list[at]; only = i; list = i == null ? order.map(j => stations[j]) : stations.filter(s => s.i === i); at = -1; T = groups.map(() => -1); lay(); let k = list.indexOf(s); if (k < 0) { const seenAt = order.indexOf(stations.indexOf(s)); k = Math.max(0, list.findLastIndex(q => order.indexOf(stations.indexOf(q)) <= seenAt)); } go(k, true); };
   // hand 是人自己停的：记住，标完位置回到同一章时不接着放
   const pause = hand => { if (hand) held = groups; if (!playing) return; playing = false; rest(); draw(); }, play = () => { held = null; playing = true; if (moving) draw(); else if (at === list.length - 1) go(0, true); else go(at + 1); };
-  tale.onclick = e => { if (hand() && !e.target.closest('button')) tale.querySelector('.main').click(); }; addEventListener('resize', () => { if (at >= 0) { draw(); seat(); ui.moved(); } });
+  tale.onclick = e => { if (hand() && !e.target.closest('button')) tale.querySelector('.main').click(); }; addEventListener('resize', () => { if (at >= 0) { draw(); for (const b of tiles.values()) { const h = b.hidden; b.hidden = false; b.w = b.offsetWidth; b.h = b.offsetHeight; b.hidden = h; } ui.moved(); seat(); } });
   m.pickPawn = i => { if (at < 0) return; view(only === i && groups.length > 1 ? null : i); };
-  // 小图在屏幕上的哪里：x、y 是虚线接上去的那一点，dx、dy 是人站的地方离那一点多远，dir 是几个人往哪边排
-  m.tile = q => { const s = seats.get(key(q)), b = s && tiles.get(key(q)); if (!b || dock.hidden) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, half = hand() ? 22 : 26, c = [x, y, r.height / 2 + 4]; return s.side === 'left' ? { c, x: r.right, y, dx: half + 6, dy: half + 12, dir: 1 } : s.side === 'right' ? { c, x: r.left, y, dx: -half - 6, dy: half + 12, dir: -1 } : s.side === 'top' ? { c, x, y: r.bottom, dx: 0, dy: half * 2 + 16, dir: 0 } : { c, x, y: r.top + 4, dx: 0, dy: 0, dir: 0, on: true }; };
-  const room = () => tale.offsetHeight + (hand() ? many('bottom') ? 138 : 0 : box.offsetHeight + 20);
-  return { get on() { return at >= 0; }, get playing() { return playing; }, get moving() { return moving; }, get now() { return list[at]; }, get at() { return at; }, get only() { return only; }, get count() { return list.length; }, get places() { return at < 0 ? null : names; }, get peeking() { return !peek.hidden; }, go, step, view, play, pause, open, close, redraw: draw, aim, room, seat, top: () => many('top') ? 76 : 0, side: d => { const s = ['left', 'right'][d]; return many(s) ? Math.max(...[...seats].filter(([, q]) => q.side === s).map(([k]) => tiles.get(k).offsetWidth)) + (hand() ? 12 : 22) : 0; },
+  // 小图在屏幕上的哪里：虚线从正中间接出去，被小图盖住一截，看着就是从边上出来的；dx、dy 是人站的地方，在小图上沿
+  m.tile = q => { const k = key(q), s = seats.get(k), b = s && tiles.get(k); return !b || dock.hidden || s.x == null ? null : { c: [s.x, s.y, b.h / 2 + 4], x: s.x, y: s.y, dx: 0, dy: 14 - b.h / 2, dir: 0, on: true }; };
+  const room = () => tale.offsetHeight + (hand() ? 0 : box.offsetHeight + 20);
+  return { get on() { return at >= 0; }, get playing() { return playing; }, get moving() { return moving; }, get now() { return list[at]; }, get at() { return at; }, get only() { return only; }, get count() { return list.length; }, get places() { return at < 0 ? null : names; }, get peeking() { return !peek.hidden; }, go, step, view, play, pause, open, close, redraw: draw, aim, room, seat, ride,
     // 现在停在第几站：mark 写进网址，一起看是“~第几个”，只跟一拨人是“@第几站”，编号都从 1 开始
     get mark() { return at < 0 ? '' : only == null ? at ? '~' + (at + 1) : '' : '@' + (stations.indexOf(list[at]) + 1); },
     // gs：[{who, chars, stops}]，all：每一站 {i 第几拨, k 第几步, stops 这一站的几个地方, who, name, text}，seq：按剧情先后的次序，mark：从哪一站开始
@@ -111,5 +110,5 @@ export function walk({ m, line, ui }) {
     // fresh 是读者自己不走了：下次打开同一章，照样自动播放
     stop(fresh) { if (fresh) held = null; run++; rest(); m.land(); at = -1; list = []; playing = moving = false; m.far = 0; for (const e of all4) e.hidden = true; tale.classList.remove('away'); body.classList.remove('walking', 'docked', 'peeking', 'hand'); },
     // 自己动了地图：自动播放停下，镜头交给他，人照样走完
-    free() { if (at >= 0) pause(true); } };
+    free() { if (at >= 0) { pause(true); adrift = 1e-3; } } };
 }
