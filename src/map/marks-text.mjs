@@ -8,6 +8,8 @@ export const inside = ([a, b, k = 'earth']) => k === 'earth' ? Math.abs(a) <= 85
 // 在哪张图的哪里，收成存下来的样子
 export const pin = (a, b, k = 'earth') => k === 'earth' ? [fix(a), fix(b)] : [Math.round(a) || 0, Math.round(b) || 0, k];
 
+// 不投票的地点：正文直接写了经纬度。网页和计票程序都看这一份，要放开哪处就删掉它的编号
+export const LOCKED = new Set(['lopratos', 'nellis-spaceport']);
 // 能标的地点：数据里有名字的都算，地面上的大区和海除外，再加上路线里没有编号、只有 sid 的站。编号对 { data 资料, at 现在的位置（没有就是 null）, near 大概在哪张图, from 哪一章的 }。
 // stops 是 stops.json：写了 same（和别的站是同一处）或 in（在某个地点里面）的不用单独标
 export function places({ earth, other, boards, route, stops }) { const info = new Map([...earth, ...other].map(p => [p.id, p])), out = new Map(), wide = p => /region|sea/.test(p.kind);
@@ -28,6 +30,8 @@ export function read(h, known) { const out = new Map(); for (const s of h.replac
 
 // 两处隔着多远：地球当成球，沿球面量。只有都在地面上才算得出公里
 export const km = ([a, b], [c, d]) => { const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
+// 联网投票时，隔多远以内算标的是同一处：地面上 150 公里，差不多是图上一座模型那么宽；别的图没有公里数，用那张图自己的单位，画面上差不多大。网页和 server/votes-rules.mjs 共用
+export const apart = (a, b) => on(a) === 'earth' ? km(a, b) : Math.hypot(a[0] - b[0], a[1] - b[1]), near = (a, b) => on(a) === on(b) && apart(a, b) <= (on(a) === 'earth' ? 150 : 14);
 export const about = n => n < 1 ? '不到 1 公里' : `约 ${Math.round(n)} 公里`;
 const side = (v, a, b) => `${v < 0 ? b : a} ${Math.abs(v).toFixed(2)}°`;
 export const degrees = (la, lo, gap = ' ') => side(la, '北纬', '南纬') + gap + side(lo, '东经', '西经');
@@ -44,3 +48,6 @@ export function parse(line) { const s = flat(line); if (s.includes(flat(HEAD).sl
   const map = /^[^\d北南横(-]*/.exec(to)[0].replace(/[^\p{L}\p{N}]/gu, ''), k = map ? MARKED.find(k => flat(MAPS[k][0]) === map) : 'earth'; if (!k) return { bad: `没有叫“${map}”的图` };
   const n = /(-?\d+(?:\.\d+)?)[,、;](-?\d+(?:\.\d+)?)/.exec(to), w = k === 'earth' ? /([北南])纬:?(\d+(?:\.\d+)?)[°度]?[,、;]?([东西])经:?(\d+(?:\.\d+)?)/.exec(to) : /横:?(-?\d+(?:\.\d+)?)[,、;]?纵:?(-?\d+(?:\.\d+)?)/.exec(to), a = n && pin(+n[1], +n[2], k), b = w && (k === 'earth' ? pin(w[1] === '南' ? -w[2] : w[2], w[3] === '西' ? -w[4] : w[4]) : pin(+w[1], +w[2], k)), at = a || b;
   if (!at) return { bad: '新位置没看懂' }; if (a && b && (Math.abs(a[0] - b[0]) > .02 || Math.abs(a[1] - b[1]) > .02)) return { bad: '新位置的两种写法对不上' }; if (!inside(at)) return { bad: '新位置不在地图范围里' }; return { id, at }; }
+// 标的时候可以写的一句原因。没有人审，所以只收短短一行，链接和联系方式不收；网页和计票程序用同一套
+export const WHY = 60, tidy = s => typeof s === 'string' ? [...s.normalize('NFC').replace(/[\p{C}\p{Z}\s]+/gu, ' ').replace(/\p{M}{3,}/gu, '').trim()].slice(0, WHY).join('').trim() : '';
+export const advert = s => /https?:|www\.|[a-z0-9]\.(com|cn|net|org|top|xyz|cc|io|me|vip|shop|club|site|info|link|app)(?![a-z])|\S@\S+\.|\d[\d\s-]{4,}\d|(加|\+)\s*(v|q|微|群)|微信|薇信|qq|群号|telegram|discord/i.test(s.normalize('NFKC'));
